@@ -8,14 +8,17 @@ Play it at https://miharek.github.io/living-world/
 
 ## What works so far
 
-Milestone M0, the skeleton:
+Milestones M0 and M1:
 
-- A small hand-made slab of land floating in a soft sky: grass, sand, a pond, a forest and a
-  rock outcrop with snowy peaks, with a grass lip, soil and stone on its sides.
-- Isometric orthographic camera, framed to fit any screen.
+- A world generated from a seed: grass, sand, water, forest and rock, with a start area
+  that always has forest and water close by. Each load makes a new world until saving
+  arrives in M3; add `?seed=123` to the URL to open a particular one.
+- The start area floats in a soft sky as a slab with a grass lip, soil and stone on its
+  sides. Faint outlined tiles around it mark the frontier, the land you can explore later.
+- Drag to pan, pinch or use the mouse wheel to zoom, tap a tile to select it.
 - Day and night lighting: a sun that crosses the sky with shadows, warm dawn and dusk, a dim
   blue night, and a sky gradient that follows the time of day.
-- A debug time slider at the bottom drives the clock.
+- A debug card at the bottom shows the world's name, a time slider and the selected tile.
 - The scene is drawn on demand, not every frame.
 
 ## Run

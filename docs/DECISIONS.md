@@ -2,6 +2,34 @@
 
 A short log of decisions made while building. Newest milestone first.
 
+## M1, 16 December 2026
+
+- **"Within radius r" is a rounded disc**: `dx² + dy² <= r² + r`. It is used for reveals and
+  the start checks, and will be used for exploring. Radius 3 covers 37 tiles.
+- **Each noise octave hashes with its own seed**, and moisture adds a fixed salt to the seed,
+  so octaves and the two fields are not correlated.
+- **Terrain thresholds are tuned** in `balance.ts` to water 0.377, sand 0.40, rock 0.667 and
+  forest moisture 0.538. The spec's starting values passed the 5-point test, but water and
+  sand were 3 points off; the tuned values land within half a point of every target.
+- **A snapshot test pins the terrain of seed 1.** Changing generation moves every saved
+  world, so that test should only be updated on purpose.
+- **The start search walks square rings outward**, nearest tiles first in each ring. It
+  gives up after 300 rings; no seed tested comes close.
+- **Each load makes a new random world until saving arrives in M3.** `?seed=` pins one; the
+  tests and screenshots use seed 1.
+- **Zoom 1 shows 10 tiles across the shorter side of the screen**, so the start area fits a
+  phone's width. Pinch and wheel zoom about the fingers or the pointer.
+- **Panning stops 2 tiles past the revealed land**, so the island cannot be lost.
+- **Frontier tiles are a faint mist with a fine outline**, a little below ground level.
+  Fuller tiles washed out the cliffs they stand in front of.
+- **Picking intersects the tap with the ground plane** (SPEC section 18). Tapping a tall
+  tree can select the tile behind it; that is expected.
+- **Selection is a white frame on the tile**, and the debug card names the tile until the
+  tile sheet arrives in M2.
+- **Open question:** rock is guaranteed within radius 5 of the start, but only radius 3 is
+  revealed, so many worlds start with no rock in sight. SPEC section 4 says the player sees
+  a rock outcrop. Left as specced until decided.
+
 ## Before M1, 16 December 2026: solo first, multiplayer in mind
 
 - **0.1 stays single-player and offline.** Co-op worlds (play in one world with friends or
