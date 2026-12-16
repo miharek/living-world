@@ -13,8 +13,8 @@ export async function setHour(page: Page, hour: number): Promise<void> {
   );
 }
 
-/** Opens the game and waits for its first frame. */
+/** Opens the game on a fixed seed and waits for its first frame. */
 export async function open(page: Page): Promise<void> {
-  await page.goto('/');
+  await page.goto('/?seed=1');
   await page.waitForSelector('#scene canvas[data-frames]');
 }

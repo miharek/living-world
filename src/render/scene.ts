@@ -6,32 +6,26 @@ import {
   InstancedMesh,
   type Material,
   Matrix4,
+  Mesh,
+  MeshBasicMaterial,
   MeshLambertMaterial,
   Object3D,
-  OrthographicCamera,
   PCFSoftShadowMap,
   Scene,
   Vector3,
   WebGLRenderer,
 } from 'three';
 import { hash2 } from '../sim/hash';
-import type { Terrain, Tile } from '../sim/world';
+import { key, type Terrain, type Tile } from '../sim/world';
+import { createCamera } from './camera';
+import { attachInput } from './input';
 import { lightDirection, lightingAt } from './lighting';
 import * as models from './models';
 import { PALETTE as P } from './palette';
 
-const YAW = Math.PI / 4;
-const PITCH = (35 * Math.PI) / 180;
-const VIEW_DIR = new Vector3(
-  Math.sin(YAW) * Math.cos(PITCH),
-  Math.sin(PITCH),
-  Math.cos(YAW) * Math.cos(PITCH),
-);
-// shortcut: fixed seed for visual variation until the world has its own seed (M1).
-const SEED = 1;
-/** Empty space kept around the slab when framing it. */
-const MARGIN = 1.12;
 const WATER_DEPTH = -0.06;
+/** Frontier tiles sit a little below the land, faint, so they read as not yet known. */
+const FRONTIER_DEPTH = -0.03;
 /** The four sides of a tile: step to the neighbour, and the turn that faces a +z wall that way. */
 const SIDES = [
   [0, 1, 0],
@@ -57,10 +51,21 @@ interface Batch {
 
 export interface WorldView {
   setHour(hour: number): void;
+  /** Highlights a tile, or nothing. */
+  select(tile: { x: number; y: number } | null): void;
 }
 
-/** Draws a set of tiles into `container`, redrawing only when something changes. */
-export function createScene(container: HTMLElement, tiles: Tile[]): WorldView {
+/**
+ * Draws revealed land and its frontier into `container`, redrawing only when something changes.
+ * `onTap` gets the revealed or frontier tile that was tapped, or null for empty sky.
+ */
+export function createScene(
+  container: HTMLElement,
+  seed: number,
+  tiles: Tile[],
+  frontier: [number, number][],
+  onTap: (tile: { x: number; y: number } | null) => void,
+): WorldView {
   const renderer = new WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setClearColor(0x000000, 0);
@@ -69,10 +74,14 @@ export function createScene(container: HTMLElement, tiles: Tile[]): WorldView {
   container.append(renderer.domElement);
 
   const scene = new Scene();
-  const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
-  camera.position.copy(VIEW_DIR).multiplyScalar(60);
-  camera.lookAt(0, 0, 0);
-  camera.updateMatrixWorld();
+  const view = createCamera();
+  const { camera } = view;
+  view.setBounds({
+    minX: Math.min(...tiles.map((t) => t.x)),
+    maxX: Math.max(...tiles.map((t) => t.x)),
+    minY: Math.min(...tiles.map((t) => t.y)),
+    maxY: Math.max(...tiles.map((t) => t.y)),
+  });
 
   const hemi = new HemisphereLight();
   const sun = new DirectionalLight();
@@ -82,8 +91,11 @@ export function createScene(container: HTMLElement, tiles: Tile[]): WorldView {
   sun.shadow.normalBias = 0.02;
   scene.add(hemi, sun, sun.target);
 
-  const { batches, center, radius } = layout(tiles);
+  const { batches, center, radius } = layout(seed, tiles, frontier);
   for (const b of batches) scene.add(instanced(b));
+  const highlight = new Mesh(models.frame(0.08), new MeshBasicMaterial({ color: 0xffffff }));
+  highlight.visible = false;
+  scene.add(highlight);
 
   sun.target.position.copy(center);
   const shadowCam = sun.shadow.camera;
@@ -106,37 +118,35 @@ export function createScene(container: HTMLElement, tiles: Tile[]): WorldView {
     });
   }
 
-  const corners = tiles.flatMap(({ x, y }) =>
-    [-0.5, 0.5].flatMap((dx) =>
-      [-0.5, 0.5].flatMap((dz) => [0.9, -2].map((h) => new Vector3(x + dx, h, y + dz))),
-    ),
-  );
-  function fit() {
+  function resize() {
     const w = container.clientWidth;
     const h = container.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h);
-    const min = new Vector3(Infinity, Infinity, 0);
-    const max = new Vector3(-Infinity, -Infinity, 0);
-    const p = new Vector3();
-    for (const c of corners) {
-      p.copy(c).applyMatrix4(camera.matrixWorldInverse);
-      min.min(p);
-      max.max(p);
-    }
-    const aspect = w / h;
-    const half = Math.max((max.y - min.y) / 2, (max.x - min.x) / 2 / aspect) * MARGIN;
-    const cx = (min.x + max.x) / 2;
-    const cy = (min.y + max.y) / 2;
-    camera.left = cx - half * aspect;
-    camera.right = cx + half * aspect;
-    camera.top = cy + half;
-    camera.bottom = cy - half;
-    camera.updateProjectionMatrix();
+    view.resize(w, h);
     requestRender();
   }
-  new ResizeObserver(fit).observe(container);
-  fit();
+  new ResizeObserver(resize).observe(container);
+  resize();
+
+  const height = new Map(
+    tiles.map((t) => [key(t.x, t.y), t.terrain === 'water' ? WATER_DEPTH : 0]),
+  );
+  for (const [x, y] of frontier) height.set(key(x, y), FRONTIER_DEPTH);
+  attachInput(renderer.domElement, {
+    pan(dx, dy) {
+      view.pan(dx, dy);
+      requestRender();
+    },
+    zoomAt(factor, px, py) {
+      view.zoomAt(factor, px, py);
+      requestRender();
+    },
+    tap(px, py) {
+      const tile = view.tileAt(px, py);
+      onTap(height.has(key(tile.x, tile.y)) ? tile : null);
+    },
+  });
 
   return {
     setHour(hour) {
@@ -148,6 +158,12 @@ export function createScene(container: HTMLElement, tiles: Tile[]): WorldView {
       hemi.groundColor.copy(l.hemiGround);
       hemi.intensity = l.hemiIntensity;
       container.style.background = `linear-gradient(#${l.skyTop.getHexString()}, #${l.skyBottom.getHexString()})`;
+      requestRender();
+    },
+    select(tile) {
+      highlight.visible = tile !== null;
+      if (tile)
+        highlight.position.set(tile.x, (height.get(key(tile.x, tile.y)) ?? 0) + 0.01, tile.y);
       requestRender();
     },
   };
@@ -163,7 +179,7 @@ function instanced({ geometry, material, matrices, colors, castShadow }: Batch):
 }
 
 /** Turns tiles into instance batches: one per terrain type and one per prop type. */
-function layout(tiles: Tile[]) {
+function layout(seed: number, tiles: Tile[], frontier: [number, number][]) {
   const smooth = new MeshLambertMaterial({ vertexColors: true });
   const faceted = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
   const batch = (geometry: BufferGeometry, material = smooth, castShadow = false): Batch => ({
@@ -190,6 +206,11 @@ function layout(tiles: Tile[]) {
   const peaks = batch(models.peak(), faceted, true);
   const stones = batch(models.rocks(), faceted, true);
   const glints = batch(models.glint());
+  // Frontier tiles: a faint mist with a fine outline, so they read as tappable but unknown.
+  const ghost = (opacity: number) =>
+    new MeshLambertMaterial({ vertexColors: true, transparent: true, opacity, depthWrite: false });
+  const unknown = batch(top, ghost(0.2));
+  const unknownEdge = batch(models.frame(0.025, 0.02), ghost(0.7));
 
   const dummy = new Object3D();
   const put = (b: Batch, x: number, y: number, z: number, rot = 0, s = 1, sy = s) => {
@@ -200,12 +221,16 @@ function layout(tiles: Tile[]) {
     b.matrices.push(dummy.matrix.clone());
   };
 
+  for (const [x, y] of frontier) {
+    put(unknown, x, FRONTIER_DEPTH, y);
+    put(unknownEdge, x, FRONTIER_DEPTH + 0.002, y);
+  }
   const at = new Map(tiles.map((t) => [`${t.x},${t.y}`, t.terrain]));
   const center = new Vector3();
   const plain = new Color(1, 1, 1);
 
   for (const { x, y, terrain: kind } of tiles) {
-    const r = (n: number) => hash2(SEED + n, x, y);
+    const r = (n: number) => hash2(seed + n, x, y);
     center.x += x / tiles.length;
     center.z += y / tiles.length;
 
@@ -228,7 +253,9 @@ function layout(tiles: Tile[]) {
       const next = at.get(`${x + dx},${y + dy}`);
       if (!next) {
         edge = true;
-        put(lip, x, 0, y, rot);
+        // Water's lip starts at its surface; the cliff below starts at the same depth for all.
+        if (kind === 'water') put(lip, x, WATER_DEPTH, y, rot, 1, 0.5);
+        else put(lip, x, 0, y, rot);
         lip.colors.push(new Color(LIP[kind]));
         put(cliff, x, 0, y, rot);
       } else if (next === 'water' && kind !== 'water') {
@@ -258,7 +285,19 @@ function layout(tiles: Tile[]) {
     }
   }
 
-  const all = [...Object.values(terrain), lip, cliff, under, round, pines, peaks, stones, glints];
+  const all = [
+    ...Object.values(terrain),
+    unknown,
+    unknownEdge,
+    lip,
+    cliff,
+    under,
+    round,
+    pines,
+    peaks,
+    stones,
+    glints,
+  ];
   // Every batch gets instance colours so all share one material setup; props stay as painted.
   for (const b of all) while (b.colors.length < b.matrices.length) b.colors.push(plain);
   const radius = Math.max(...tiles.map((t) => Math.hypot(t.x - center.x, t.y - center.z))) + 1.5;

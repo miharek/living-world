@@ -7,6 +7,7 @@ import {
   CylinderGeometry,
   DodecahedronGeometry,
   PlaneGeometry,
+  RingGeometry,
   SphereGeometry,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -108,4 +109,11 @@ export function glint(): BufferGeometry {
     new CircleGeometry(0.06, 12).rotateX(-Math.PI / 2).scale(2.6, 1, 1),
     P.waterHighlight,
   );
+}
+
+/** A square frame lying on a tile, `width` thick, inset a little from the tile's edge. */
+export function frame(width: number, inset = 0.04): BufferGeometry {
+  const outer = (0.5 - inset) * Math.SQRT2;
+  const ring = new RingGeometry(outer - width * Math.SQRT2, outer, 4, 1, Math.PI / 4);
+  return paint(ring.rotateX(-Math.PI / 2), '#ffffff');
 }

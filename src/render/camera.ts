@@ -1,0 +1,92 @@
+import { OrthographicCamera, Plane, Raycaster, Vector2, Vector3 } from 'three';
+
+const YAW = Math.PI / 4;
+const PITCH = (35 * Math.PI) / 180;
+/** From the look-at point towards the camera: the classic isometric angle (SPEC section 18). */
+const VIEW_DIR = new Vector3(
+  Math.sin(YAW) * Math.cos(PITCH),
+  Math.sin(PITCH),
+  Math.cos(YAW) * Math.cos(PITCH),
+);
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 2.5;
+/** At zoom 1 the shorter side of the screen spans this many world units. */
+const UNITS_ON_SHORT_SIDE = 10;
+/** How far past the revealed land the view centre may be dragged, in tiles. */
+const PAN_MARGIN = 2;
+const GROUND = new Plane(new Vector3(0, 1, 0), 0);
+
+export interface Bounds {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+}
+
+/** The orthographic camera with pan, zoom about a point, and picking on the ground plane. */
+export function createCamera() {
+  const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
+  const target = new Vector3();
+  const raycaster = new Raycaster();
+  const ndc = new Vector2();
+  let width = 1;
+  let height = 1;
+  let bounds: Bounds = { minX: 0, maxX: 0, minY: 0, maxY: 0 };
+
+  function place() {
+    target.x = Math.min(Math.max(target.x, bounds.minX - PAN_MARGIN), bounds.maxX + PAN_MARGIN);
+    target.z = Math.min(Math.max(target.z, bounds.minY - PAN_MARGIN), bounds.maxY + PAN_MARGIN);
+    camera.position.copy(target).addScaledVector(VIEW_DIR, 60);
+    camera.lookAt(target);
+    camera.updateMatrixWorld();
+  }
+
+  /** The point on the ground plane under a pixel of the canvas. */
+  function groundAt(px: number, py: number, out = new Vector3()): Vector3 {
+    raycaster.setFromCamera(ndc.set((px / width) * 2 - 1, 1 - (py / height) * 2), camera);
+    return raycaster.ray.intersectPlane(GROUND, out) ?? out.copy(target);
+  }
+
+  const a = new Vector3();
+  const b = new Vector3();
+  place();
+
+  return {
+    camera,
+    setBounds(next: Bounds) {
+      bounds = next;
+      place();
+    },
+    resize(w: number, h: number) {
+      width = w;
+      height = h;
+      const unit = Math.min(w, h) / UNITS_ON_SHORT_SIDE;
+      camera.left = -w / 2 / unit;
+      camera.right = w / 2 / unit;
+      camera.top = h / 2 / unit;
+      camera.bottom = -h / 2 / unit;
+      camera.updateProjectionMatrix();
+    },
+    /** Moves the view so the ground follows a drag of (dx, dy) pixels. */
+    pan(dx: number, dy: number) {
+      groundAt(width / 2, height / 2, a);
+      groundAt(width / 2 - dx, height / 2 - dy, b);
+      target.add(b.sub(a));
+      place();
+    },
+    /** Zooms by `factor`, keeping the ground under the pixel (px, py) in place. */
+    zoomAt(factor: number, px: number, py: number) {
+      groundAt(px, py, a);
+      camera.zoom = Math.min(Math.max(camera.zoom * factor, MIN_ZOOM), MAX_ZOOM);
+      camera.updateProjectionMatrix();
+      groundAt(px, py, b);
+      target.add(a.sub(b));
+      place();
+    },
+    /** The tile under a pixel of the canvas. */
+    tileAt(px: number, py: number): { x: number; y: number } {
+      const p = groundAt(px, py, a);
+      return { x: Math.round(p.x), y: Math.round(p.z) };
+    },
+  };
+}
