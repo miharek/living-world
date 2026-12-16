@@ -94,6 +94,9 @@ function act(action: Action) {
     saveNow();
   }
   notice.value = result.ok ? null : result.reason;
+  // A landmark is a moment: say so.
+  const news = action.type === 'build' && result.ok ? BUILDINGS[action.building].news : undefined;
+  if (news) toasts.value = [...toasts.peek(), news];
   // New land is the reward for exploring: close the sheet and bring the land into view.
   if (result.ok && action.type === 'explore') {
     selected.value = null;

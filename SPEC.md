@@ -248,7 +248,9 @@ Rules:
 - When a cost is more than the stores can hold, the reason says so: "Needs
   room for 700 stone", not "Not enough stone".
 - A landmark that already stands gives "Only one can be built" on every tile,
-  and its card leaves the build row.
+  and its card leaves the build row. Building one is told in a toast, from its
+  `news` in the buildings table: "The lighthouse is lit. Its light reaches far
+  over the water."
 - Costs rise: each building of a kind already standing makes the next one of
   that kind cost 15% more, rounded. The table gives the first one's cost. The
   tenth woodcutter costs 35 wood. This keeps something worth saving for at any

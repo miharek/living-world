@@ -246,3 +246,8 @@ describe('rising costs (SPEC section 11)', () => {
     ).toBeNull();
   });
 });
+
+it('gives every landmark, and only a landmark, news to tell when it is built', () => {
+  for (const [id, def] of Object.entries(BUILDINGS))
+    expect(Boolean(def.news), id).toBe(Boolean(def.unique));
+});

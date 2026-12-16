@@ -328,13 +328,18 @@ export const buildingModels = {
       paint(new CylinderGeometry(0.09, 0.09, 0.12, 8).translate(0, 1.03, 0), P.light),
       paint(new ConeGeometry(0.13, 0.14, 8).translate(0, 1.16, 0), P.roofs[0]),
     ),
+  // A timber hall on a stone base, with a tall roof, horns at both ends and a banner.
   'long-hall': () =>
     merge(
-      box(0.86, 0.32, 0.44, 0, 0, 0, P.walls, P.wallShade),
-      box(0.16, 0.24, 0.02, 0, 0, 0.22, P.trunk),
-      ...[-0.28, 0.28].map((x) => box(0.1, 0.1, 0.02, x, 0.14, 0.22, P.wallShade)),
-      prism(0.58, 0.96, 0, 0.32, 0, P.roofs[1]),
-      box(0.04, 0.22, 0.04, 0.4, 0.46, 0, P.trunk),
+      box(0.94, 0.06, 0.52, 0, 0, 0, P.stone[1], P.stone[0]),
+      box(0.86, 0.3, 0.44, 0, 0.06, 0, P.plank, P.trunk),
+      ...[-0.43, -0.15, 0.15, 0.43].map((x) => box(0.05, 0.3, 0.05, x, 0.06, 0.22, P.trunk)),
+      box(0.16, 0.24, 0.02, 0, 0.06, 0.225, P.trunk),
+      ...[-0.28, 0.28].map((x) => box(0.1, 0.08, 0.02, x, 0.16, 0.225, P.wallShade)),
+      prism(0.6, 1.0, 0, 0.36, 0, P.hallRoof),
+      ...[-0.5, 0.5].map((x) => box(0.04, 0.18, 0.04, x, 0.76, 0, P.trunk)),
+      box(0.02, 0.62, 0.02, 0.44, 0, 0.36, P.trunk),
+      box(0.12, 0.16, 0.01, 0.38, 0.42, 0.36, P.roofs[0]),
     ),
   tower: () =>
     merge(

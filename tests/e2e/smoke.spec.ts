@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Action } from '../../src/sim/actions';
 import { findHere } from '../../src/sim/finds';
+import { INSIGHTS } from '../../src/sim/insights';
 import { AROUND, disc, revealed, terrain } from '../../src/sim/world';
 import { START_RESOURCES } from '../../src/balance';
 import { toSave } from '../../src/save/format';
@@ -416,6 +417,33 @@ test('clearing a forest tile turns it to grass you can build on', async ({ page 
   await page.waitForSelector('#scene canvas[data-frames]');
   await page.mouse.click(at.x, at.y);
   await expect(sheet(page).getByRole('heading')).toHaveText('Grass');
+});
+
+test('building a landmark is told in a toast', async ({ page }) => {
+  const base = grow(1, ['hut']).state;
+  const world = {
+    ...base,
+    insights: INSIGHTS.map((i) => i.id),
+    resources: { wood: 1000, stone: 1000, food: 1000, supplies: 1000 },
+  };
+  await page.addInitScript(
+    (save) => localStorage.setItem('living-world.save', JSON.stringify(save)),
+    toSave(world, Date.now()),
+  );
+  await page.goto('/?still');
+  await page.waitForSelector('#scene canvas[data-frames]');
+  const free = disc(0, 0, 3).find(
+    ([x, y]) =>
+      terrain(world, x, y) === 'grass' && !world.buildings.some((b) => b.x === x && b.y === y),
+  )!;
+  await page.evaluate(
+    ([x, y]) =>
+      (window as unknown as Hooks).act({ type: 'build', building: 'tower', x: x!, y: y! }),
+    free,
+  );
+  await expect(page.getByRole('status')).toHaveText(
+    'The stone tower stands. It can be seen from far away.',
+  );
 });
 
 test('a find on explored land is searched once, from its sheet', async ({ page }) => {

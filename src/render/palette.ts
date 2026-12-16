@@ -15,6 +15,8 @@ export const PALETTE = {
   walls: '#F6E8CC',
   wallShade: '#DBC49E',
   roofs: ['#E4684A', '#EDBB52', '#4F97CB'],
+  /** The long hall's roof, in a colour no other building has. */
+  hallRoof: '#5A8C72',
   light: '#FFD66B',
   idle: '#9AA3AE',
   shirt: '#3E6E9E',

@@ -12,8 +12,9 @@ interface Rules {
   placedOn: readonly Terrain[];
   /** What must be on one of the 8 tiles around, on explored land; land is anything but water. */
   needsNearby?: Terrain | 'land';
-  /** A landmark: only one may stand in a world. */
+  /** A landmark: only one may stand in a world, and `news` is told when it is built. */
   unique?: true;
+  news?: string;
 }
 
 const RULES: Record<BuildingId, Rules> = {
@@ -36,9 +37,20 @@ const RULES: Record<BuildingId, Rules> = {
     placedOn: ['grass', 'sand'],
     needsNearby: 'water',
     unique: true,
+    news: 'The lighthouse is lit. Its light reaches far over the water.',
   },
-  'long-hall': { name: 'Long hall', placedOn: ['grass', 'sand'], unique: true },
-  tower: { name: 'Stone tower', placedOn: ['grass', 'sand'], unique: true },
+  'long-hall': {
+    name: 'Long hall',
+    placedOn: ['grass', 'sand'],
+    unique: true,
+    news: 'The long hall stands. Your people gather there in the evenings.',
+  },
+  tower: {
+    name: 'Stone tower',
+    placedOn: ['grass', 'sand'],
+    unique: true,
+    news: 'The stone tower stands. It can be seen from far away.',
+  },
 };
 
 export interface BuildingDef extends Rules {
