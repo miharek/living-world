@@ -1,6 +1,7 @@
 import { apply, type Action } from '../../src/sim/actions';
 import { BUILDINGS, type BuildingId } from '../../src/sim/buildings';
 import { newWorld, type State } from '../../src/sim/state';
+import { findHere } from '../../src/sim/finds';
 import { AROUND, disc, key, revealed, terrain, type Terrain } from '../../src/sim/world';
 
 /** The insights that unlock buildings, and nothing else. */
@@ -67,6 +68,7 @@ export function around(state: State, x: number, y: number, kind: Terrain): numbe
 export function place(state: State, building: BuildingId): State {
   const def = BUILDINGS[building];
   const fits = (x: number, y: number, t: Terrain) =>
+    !findHere(state, x, y) &&
     (def.placedOn as readonly Terrain[]).includes(t) &&
     (!def.needsNearby || near(state, x, y, def.needsNearby));
   const needs = def.needsNearby;

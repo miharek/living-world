@@ -106,7 +106,7 @@ A new agent with no earlier reviews played the bot's worlds at 30, 60 and 120 mi
 | Build cards don't say what homes, storage and landmarks do.                            | Done: "Home for 2", "+200 to every store", "Landmark".                                                     |
 | No direction after the last insight; great works doesn't name the landmarks.           | Done: a hint about the landmark still to build, then the far land; the news names all three.               |
 | Landmarks feel flat; the long hall looks like a woodcutter.                            | Open: next batch.                                                                                          |
-| Exploring and finds stop mattering against big stores.                                 | Open: next batch.                                                                                          |
+| Exploring and finds stop mattering against big stores.                                 | Done: each find makes what it gives 3% faster, for good.                                                   |
 | The build row keeps built landmarks and offers gathering into a full store.            | Done: built landmarks leave the row; gathering is disabled with the reason.                                |
 | Clearing gives nothing silently at the cap, and lowers output beside it unannounced.   | Done: the sheet says both before you clear.                                                                |
 | Broken: see-through panes and cliff strips stand in the water by an explored corridor. | Done: the frontier's mist no longer draws over land; its outline still shows, so those tiles can be found. |

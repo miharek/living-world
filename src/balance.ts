@@ -168,6 +168,9 @@ export const FINDS = {
   cairn: { on: ['rock'], gives: { supplies: 15 } },
 } as const;
 
+/** Each find searched makes each resource it gives this much faster to make, for good. */
+export const FIND_BOOST = 0.03;
+
 /** The share of land tiles that hold a find. */
 export const FIND_CHANCE = 0.05;
 

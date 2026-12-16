@@ -29,8 +29,11 @@ and building homes only cost food. These changes answer that.
   island sit over its cliffs from this camera, so their translucent panes laid glass over
   brown rock. Land now marks the stencil buffer and the mist draws only where it is not; the
   outline still draws everywhere, so those tiles can still be seen and tapped.
-- **Not changed yet:** the long hall looks too much like a woodcutter, and late
-  exploring and finds are too cheap against big stores. They are next.
+- **Each find searched makes what it gives 3% faster, for good** (`FIND_BOOST`). Linear
+  gifts fell behind a growing economy: 46 tiles out a ruin gave five minutes of stone. A
+  lasting step grows with the economy, so exploring stays worth it and supplies have a
+  use forever. It is worked out from the save's `found` list, so no save migration.
+- **Not changed yet:** the long hall looks too much like a woodcutter.
 
 ## Where you build matters, 17 December 2026
 

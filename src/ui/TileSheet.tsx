@@ -1,6 +1,6 @@
 import type { Signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
-import { CLEAR, GATHER } from '../balance';
+import { CLEAR, FIND_BOOST, FINDS, GATHER, SEASON_FACTORS } from '../balance';
 import { cannotClear, cannotGather, type Action } from '../sim/actions';
 import {
   BUILDINGS,
@@ -13,12 +13,11 @@ import {
 import { cannotExplore, exploreCost } from '../sim/explore';
 import { boost, unlocked } from '../sim/insights';
 import { caps, helpers, hunger, rates } from '../sim/economy';
-import { FIND_NAMES, findGifts, findHere } from '../sim/finds';
+import { FIND_NAMES, findBonus, findGifts, findHere } from '../sim/finds';
 import { season, type Season } from '../sim/time';
-import { SEASON_FACTORS } from '../balance';
 import { RESOURCES, type Resource, type State } from '../sim/state';
 import { key, revealed, terrain } from '../sim/world';
-import { amounts, capital, num } from './text';
+import { amounts, capital, listOf, num } from './text';
 
 type Tile = { x: number; y: number };
 
@@ -70,6 +69,7 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
         now={season(s)}
         work={hunger(s)}
         refund={costOf(s, type, s.buildings.filter((b) => b.type === type).length - 1)}
+        lasting={findBonus(s)}
         tile={t}
         act={act}
       />
@@ -85,6 +85,10 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
         <button class="primary" onClick={() => act({ type: 'search', ...t })}>
           Search · {amounts(findGifts(find, t.x, t.y))}
         </button>
+        <p class="note">
+          And for good: {listOf(Object.keys(FINDS[find].gives))} made {num(FIND_BOOST * 100)}%
+          faster.
+        </p>
       </>
     );
   } else {
@@ -195,8 +199,12 @@ function what(id: BuildingId): string | null {
 /** What a building would make a minute on this tile, before season and hunger: "12 wood here". */
 function yieldHere(s: State, id: BuildingId, t: Tile, land: Set<string>): string {
   const factor = boost(s, { type: id, ...t }, () => land) * surroundings(s, id, t.x, t.y, land);
+  const lasting = findBonus(s);
   const made = Object.fromEntries(
-    Object.entries(BUILDINGS[id].produces).map(([res, n]) => [res, num(n * factor)]),
+    Object.entries(BUILDINGS[id].produces).map(([res, n]) => [
+      res,
+      num(n * factor * (1 + (lasting[res as Resource] ?? 0))),
+    ]),
   );
   return `${amounts(made)} a minute here`;
 }
@@ -253,6 +261,7 @@ function BuildingInfo(props: {
   now: Season;
   work: number;
   refund: Partial<Record<Resource, number>>;
+  lasting: Partial<Record<Resource, number>>;
   tile: Tile;
   act: Props['act'];
 }) {
@@ -268,7 +277,7 @@ function BuildingInfo(props: {
   const made = Object.fromEntries(
     Object.entries(def.produces).map(([res, n]) => [
       res,
-      num(n * factor * (res === 'food' ? 1 : work)),
+      num(n * factor * (1 + (props.lasting[res as Resource] ?? 0)) * (res === 'food' ? 1 : work)),
     ]),
   );
   if (def.workers) {

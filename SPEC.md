@@ -374,6 +374,11 @@ A gentle survival layer. Hard rule 4 still holds: nothing is ever lost.
   fills the store past its cap, so it is never wasted; the cap never takes back
   what is above it.
 - A find blocks building on its tile until it is searched.
+- Each find searched also makes each resource it gives 3% faster to make, for
+  good: a ruin makes stone and supplies 3% faster. The steps add up. This keeps
+  exploring worth its supplies however big the stores grow. The bonus follows
+  from `found`, so the save does not change. The find's sheet says it, and the
+  world panel lists what finds gave so far.
 - The save keeps the searched tiles as `found`. Save version 2 adds it; a
   version 1 save loads with nothing searched.
 

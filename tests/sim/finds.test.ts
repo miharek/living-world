@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { FIND_CHANCE, FIND_MIN_DISTANCE, FINDS } from '../../src/balance';
 import { apply } from '../../src/sim/actions';
 import { canBuild } from '../../src/sim/buildings';
-import { findAt, findGifts } from '../../src/sim/finds';
+import { findAt, findBonus, findGifts } from '../../src/sim/finds';
+import { rates } from '../../src/sim/economy';
+import { fromSave, toSave } from '../../src/save/format';
 import { newWorld, type State } from '../../src/sim/state';
 import { disc, terrain } from '../../src/sim/world';
-import { rich } from './helpers';
+import { must, place, rich } from './helpers';
 
 /** The world with everything within `radius` of the start explored. */
 const opened = (state: State, radius = 30): State => ({ ...state, reveals: [[0, 0, radius]] });
@@ -103,5 +105,35 @@ describe('searching', () => {
     const searched = apply(world, { type: 'search', x: buildable.x, y: buildable.y });
     if (!searched.ok) throw new Error(searched.reason);
     expect(canBuild(searched.state, 'hut', buildable.x, buildable.y)).toBeNull();
+  });
+});
+
+describe('lasting finds (SPEC section 14a)', () => {
+  const world = place(opened(rich(3, 1000)), 'hut');
+  const all = findsNear(world);
+  const search = (s: State, f: { x: number; y: number }) => must(s, { type: 'search', ...f });
+
+  it('make each resource a find gives 3% faster to make, for good', () => {
+    const ruin = all.find((f) => f.find === 'ruins')!;
+    const working = place(place(world, 'quarry'), 'camp');
+    const before = rates(working);
+    const after = rates(search(working, ruin));
+    expect(after.stone).toBeCloseTo(before.stone * 1.03);
+    expect(after.supplies).toBeCloseTo(before.supplies * 1.03);
+    expect(findBonus(search(working, ruin))).toEqual({ stone: 0.03, supplies: 0.03 });
+  });
+
+  it('add up, one step for each find searched, and touch nothing else', () => {
+    const ruins = all.filter((f) => f.find === 'ruins').slice(0, 2);
+    const s = ruins.reduce(search, world);
+    expect(findBonus(s)).toEqual({ stone: 0.06, supplies: 0.06 });
+    expect(findBonus(world)).toEqual({});
+  });
+
+  it('are kept by the save, which already lists what was searched', () => {
+    const s = search(world, all[0]!);
+    expect(findBonus(fromSave(JSON.parse(JSON.stringify(toSave(s, 1)))).state)).toEqual(
+      findBonus(s),
+    );
   });
 });

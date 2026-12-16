@@ -257,6 +257,7 @@ test('the world panel shows the leans, what was learned and a hint', async ({ pa
   const panel = page.getByRole('dialog', { name: 'Mossford' });
   await expect(panel).toContainText('What your world leans to');
   await expect(panel).toContainText('Nothing yet.');
+  await expect(panel).toContainText('Each find you search makes what it gives faster, for good.');
   await expect(panel).toContainText('Your people keep looking at the water.');
   await panel.getByRole('button', { name: 'Close' }).click();
   await expect(panel).toHaveCount(0);
@@ -433,10 +434,14 @@ test('a find on explored land is searched once, from its sheet', async ({ page }
   await page.mouse.click(at.x, at.y);
   const search = sheet(page).getByRole('button', { name: /^Search · / });
   await expect(sheet(page)).toContainText('Search it before you build.');
+  await expect(sheet(page)).toContainText(/And for good: .+ made 3% faster\./);
   await search.click();
   await expect(page.locator('.pop')).toBeVisible();
   await expect(sheet(page)).not.toContainText('Search it before you build.');
   await expect(sheet(page).getByRole('button', { name: /^Search/ })).toHaveCount(0);
+  // The world panel keeps count of what finds gave for good.
+  await page.locator('.title-card').click();
+  await expect(page.getByRole('dialog')).toContainText(/3% faster, from 1 find\./);
 });
 
 test('a nudge comes once when food is running low', async ({ page }) => {

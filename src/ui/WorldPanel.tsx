@@ -3,13 +3,14 @@ import { useState } from 'preact/hooks';
 import type { Settings } from '../save/settings';
 import { importText } from '../save/transfer';
 import { BUILDINGS, type BuildingId } from '../sim/buildings';
+import { findBonus } from '../sim/finds';
 import { INSIGHTS, nextHint } from '../sim/insights';
 import { AGE_NAMES, lean, type Age } from '../sim/lean';
-import type { State } from '../sim/state';
+import { RESOURCES, type State } from '../sim/state';
 import { clock } from '../sim/time';
 import { worldName } from '../sim/world';
 import { Modal } from './Modal';
-import { capital, num } from './text';
+import { capital, listOf, num } from './text';
 
 const LEANS = [
   ['water', 'Water'],
@@ -77,9 +78,21 @@ function Overview({ state: s }: Props) {
       ) : (
         <p>Nothing yet.</p>
       )}
+      <h3>What your finds gave for good</h3>
+      <p>{lastingText(s)}</p>
       <p class="hint">{hint ? capital(hint.hint) : whatNext(s)}</p>
     </>
   );
+}
+
+/** "Stone and supplies 6% faster, from 2 finds." */
+function lastingText(s: State): string {
+  const bonus = findBonus(s);
+  const kinds = RESOURCES.filter((res) => bonus[res]);
+  if (!kinds.length)
+    return 'Nothing yet. Each find you search makes what it gives faster, for good.';
+  const parts = kinds.map((res) => `${res} ${num(bonus[res]! * 100)}%`);
+  return `${capital(listOf(parts))} faster, from ${s.found.length} ${s.found.length === 1 ? 'find' : 'finds'}.`;
 }
 
 /** Once every insight is found: a landmark still to build, or the land still to explore. */

@@ -1,6 +1,6 @@
-import { FIND_CHANCE, FIND_GROWTH, FIND_MIN_DISTANCE, FINDS } from '../balance';
+import { FIND_BOOST, FIND_CHANCE, FIND_GROWTH, FIND_MIN_DISTANCE, FINDS } from '../balance';
 import { hash2 } from './hash';
-import type { Resources } from './state';
+import type { Resource, Resources } from './state';
 import { key, natural, type Land, type Terrain } from './world';
 
 export type FindId = keyof typeof FINDS;
@@ -26,6 +26,22 @@ export function findAt(land: Land, x: number, y: number): FindId | null {
   const fits = KINDS.filter((k) => (FINDS[k].on as readonly Terrain[]).includes(here));
   if (!fits.length) return null;
   return fits[Math.floor(hash2(land.seed ^ KIND_SALT, x, y) * fits.length)]!;
+}
+
+/**
+ * The lasting bonus from every find searched: 3% for each find that gave a resource
+ * (SPEC section 14a). It follows from the save's list of searched tiles.
+ */
+export function findBonus(state: Land & { found: string[] }): Partial<Record<Resource, number>> {
+  const bonus: Partial<Record<Resource, number>> = {};
+  for (const tile of state.found) {
+    const [x, y] = tile.split(',').map(Number) as [number, number];
+    const find = findAt(state, x, y);
+    if (!find) continue;
+    for (const res of Object.keys(FINDS[find].gives) as Resource[])
+      bonus[res] = Math.round(((bonus[res] ?? 0) + FIND_BOOST) * 1e6) / 1e6;
+  }
+  return bonus;
 }
 
 /** A find not yet searched, or null. */
