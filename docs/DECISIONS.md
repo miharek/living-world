@@ -2,6 +2,21 @@
 
 A short log of decisions made while building. Newest milestone first.
 
+## Phone checks, 16 December 2026
+
+- **The smoke test also runs in WebKit**, Safari's engine, so iPhone problems show up before
+  release. All tests pass there except the pinch, which sends two-finger touches through a
+  Chrome-only channel and is skipped in WebKit. Real iOS Safari is still untested.
+- **Frame rate, measured on a real GPU:** the 2,000-tile world at night, at full phone
+  resolution (1170 by 2532), draws at 60 frames a second, with shadows or without, and
+  still does with the CPU slowed four times. The GPU was a laptop's (Apple M3 Pro), so a
+  phone's GPU remains the one thing unmeasured; the Shadows setting is there for it.
+- **Phones zoom in a little closer by default:** never fewer than 50 pixels to a world unit,
+  so a tile is about 71 by 36 px at 390 px wide, up from 55 by 28, and the whole start island
+  still fits across. A full 44 px tile height would crop the start island, so map tiles fall
+  short of the 44 px touch rule at default zoom; a wrong tap only selects the next tile, the
+  white frame shows which, and pinching zooms up to 2.5 times. Buttons all meet the rule.
+
 ## M8, 16 December 2026
 
 - **Why:** after about 30 minutes everything was built and nothing new could be learned.

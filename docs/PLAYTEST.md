@@ -56,3 +56,11 @@ Played a fresh world (seed 5) from the intro: tapped the start tile, gathered, b
 | After about 30 minutes everything is built and there is nothing left to learn.        | Done in M8: four more insights and three buildings. |
 | With full stores, finds could not be searched, so late in the game they were useless. | Done: finds fill the store past its cap.            |
 | Four-digit amounts ran together in the resource bar on a phone.                       | Done: 1.2k.                                         |
+
+## Review 6, 16 December 2026 (phone checks)
+
+| Finding                                                    | Status                                                                                                  |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Tiles about 55 by 28 px on a 390 px phone are hard to tap. | Done: 71 by 36 px; see DECISIONS.                                                                       |
+| Safari never tested.                                       | Done in WebKit: 15 of 16 browser tests pass; the pinch can't run there. Real iOS still open.            |
+| Frame rate never measured.                                 | Done on a laptop GPU at phone resolution: 60 fps, also with a 4 times slower CPU. Phone GPU still open. |

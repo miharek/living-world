@@ -12,6 +12,11 @@ const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 2.5;
 /** At zoom 1 the shorter side of the screen spans this many world units. */
 const UNITS_ON_SHORT_SIDE = 10;
+/**
+ * But never fewer pixels than this to a world unit, so tiles on a phone stay easy to tap
+ * (71 by 36 px at 390 px wide) while the whole start island still fits across.
+ */
+const MIN_UNIT_PX = 50;
 /** How far past the revealed land the view centre may be dragged, in tiles. */
 const PAN_MARGIN = 2;
 const GROUND = new Plane(new Vector3(0, 1, 0), 0);
@@ -60,7 +65,7 @@ export function createCamera() {
     resize(w: number, h: number) {
       width = w;
       height = h;
-      const unit = Math.min(w, h) / UNITS_ON_SHORT_SIDE;
+      const unit = Math.max(Math.min(w, h) / UNITS_ON_SHORT_SIDE, MIN_UNIT_PX);
       camera.left = -w / 2 / unit;
       camera.right = w / 2 / unit;
       camera.top = h / 2 / unit;

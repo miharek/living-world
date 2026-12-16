@@ -123,7 +123,8 @@ test.describe('on a phone', () => {
     await expect(sheet(page)).toHaveAttribute('data-tile', '0,0');
   });
 
-  test('a pinch zooms and does not select', async ({ page }) => {
+  test('a pinch zooms and does not select', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'two-finger touches are sent through Chrome only');
     await open(page);
     const canvas = page.locator('#scene canvas');
     const before = await canvas.screenshot();
