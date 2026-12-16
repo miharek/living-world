@@ -37,11 +37,11 @@ A short log of decisions made while building. Newest milestone first.
   resolution (1170 by 2532), draws at 60 frames a second, with shadows or without, and
   still does with the CPU slowed four times. The GPU was a laptop's (Apple M3 Pro), so a
   phone's GPU remains the one thing unmeasured; the Shadows setting is there for it.
-- **Phones zoom in a little closer by default:** never fewer than 50 pixels to a world unit,
-  so a tile is about 71 by 36 px at 390 px wide, up from 55 by 28, and the whole start island
-  still fits across. A full 44 px tile height would crop the start island, so map tiles fall
-  short of the 44 px touch rule at default zoom; a wrong tap only selects the next tile, the
-  white frame shows which, and pinching zooms up to 2.5 times. Buttons all meet the rule.
+- **Phones zoom in closer by default, so tiles meet the 44 px touch rule:** never fewer than
+  55 pixels to a world unit, so a tile is 78 by 45 px at 390 px wide, up from 55 by 32. The
+  start island still fits across but for its outermost tips. (A first try at 50 px a unit
+  came from a wrong estimate of tile height and stayed under 44 px; a browser test now
+  measures it.)
 
 ## M8, 16 December 2026
 

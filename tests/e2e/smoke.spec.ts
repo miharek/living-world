@@ -116,6 +116,18 @@ test('a click selects a tile, a drag pans instead, and the wheel zooms', async (
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
+  test('a tile is at least 44 px tall, the touch target rule', async ({ page }) => {
+    await page.goto('/?seed=1&still');
+    await page.waitForSelector('#scene canvas[data-frames]');
+    const tall = await page.evaluate(() => {
+      const { screenOf } = window as unknown as {
+        screenOf: (x: number, y: number) => { x: number; y: number };
+      };
+      return screenOf(1, 1).y - screenOf(0, 0).y;
+    });
+    expect(tall).toBeGreaterThanOrEqual(44);
+  });
+
   test('a tap selects the start tile', async ({ page }) => {
     await open(page);
     const c = centre(page);
