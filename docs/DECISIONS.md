@@ -26,9 +26,10 @@ A short log of decisions made while building. Newest milestone first.
   tree can select the tile behind it; that is expected.
 - **Selection is a white frame on the tile**, and the debug card names the tile until the
   tile sheet arrives in M2.
-- **Open question:** rock is guaranteed within radius 5 of the start, but only radius 3 is
-  revealed, so many worlds start with no rock in sight. SPEC section 4 says the player sees
-  a rock outcrop. Left as specced until decided.
+- **Rock is guaranteed within radius 3 of the start, not 5**, so it is in sight from the
+  first minute, as SPEC section 4 describes, and stone can be gathered without exploring
+  first. With radius 5, 3 of 4 sampled worlds started with no rock in sight. SPEC section 8
+  updated.
 
 ## Before M1, 16 December 2026: solo first, multiplayer in mind
 

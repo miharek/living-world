@@ -69,15 +69,18 @@ describe('terrain', () => {
 });
 
 describe('start position', () => {
-  it('meets its guarantees for 200 seeds', () => {
+  it('is grass with forest, water and rock in sight, for 200 seeds', () => {
     for (let i = 0; i < 200; i++) {
       const world = newWorld(seedFor(i));
-      const near = (kind: Terrain, r: number) =>
-        disc(0, 0, r).filter(([x, y]) => terrain(world, x, y) === kind).length;
+      const inSight = [...revealed(world)].map((k) => {
+        const [x, y] = k.split(',').map(Number) as [number, number];
+        return terrain(world, x, y);
+      });
+      const count = (kind: Terrain) => inSight.filter((t) => t === kind).length;
       expect(terrain(world, 0, 0)).toBe('grass');
-      expect(near('forest', START.nearRadius)).toBeGreaterThanOrEqual(START.minForest);
-      expect(near('water', START.nearRadius)).toBeGreaterThanOrEqual(START.minWater);
-      expect(near('rock', START.rockRadius)).toBeGreaterThanOrEqual(START.minRock);
+      expect(count('forest')).toBeGreaterThanOrEqual(START.minForest);
+      expect(count('water')).toBeGreaterThanOrEqual(START.minWater);
+      expect(count('rock')).toBeGreaterThanOrEqual(START.minRock);
     }
   });
 });

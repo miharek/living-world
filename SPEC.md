@@ -170,9 +170,9 @@ Tune the thresholds in `balance.ts` until a sample of 100,000 tiles lands within
 ### Start position
 
 Search outward from the noise origin for the nearest grass tile that has, within
-radius 3, at least 3 forest tiles and 2 water tiles, and within radius 5, at
-least 1 rock tile. Store the offset in the state so that this tile becomes
-`(0, 0)`.
+radius 3, at least 3 forest tiles, 2 water tiles and 1 rock tile. Radius 3 is
+also what a new world reveals, so all of them are in sight from the start.
+Store the offset in the state so that this tile becomes `(0, 0)`.
 
 ### Revealed land
 

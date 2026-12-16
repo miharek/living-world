@@ -78,7 +78,7 @@ function findStart(seed: number): { x: number; y: number } {
         at(x, y) === 'grass' &&
         count(x, y, START.nearRadius, 'forest') >= START.minForest &&
         count(x, y, START.nearRadius, 'water') >= START.minWater &&
-        count(x, y, START.rockRadius, 'rock') >= START.minRock
+        count(x, y, START.nearRadius, 'rock') >= START.minRock
       ) {
         return { x, y };
       }

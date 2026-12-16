@@ -29,12 +29,11 @@ export const TERRAIN = {
   forestMoistureAbove: 0.538,
 };
 
-/** What a new world reveals and guarantees around its start tile (SPEC section 8). */
+/** What a new world reveals and guarantees in sight of its start tile (SPEC section 8). */
 export const START = {
   revealRadius: 3,
   nearRadius: 3,
   minForest: 3,
   minWater: 2,
-  rockRadius: 5,
   minRock: 1,
 };
