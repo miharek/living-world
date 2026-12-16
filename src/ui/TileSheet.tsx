@@ -5,7 +5,8 @@ import type { Action } from '../sim/actions';
 import { BUILDINGS, canBuild, staffed, type BuildingId } from '../sim/buildings';
 import { cannotExplore, exploreCost } from '../sim/explore';
 import { boost, unlocked } from '../sim/insights';
-import { hunger } from '../sim/economy';
+import { caps, hunger } from '../sim/economy';
+import { FIND_NAMES, findGifts, findHere, type FindId } from '../sim/finds';
 import { season, type Season } from '../sim/time';
 import { SEASON_FACTORS } from '../balance';
 import type { Resource, State } from '../sim/state';
@@ -13,6 +14,15 @@ import { key, revealed, terrain } from '../sim/world';
 import { amounts, capital, num } from './text';
 
 type Tile = { x: number; y: number };
+
+/** Why a find can't be searched now: only a full store stops it on explored land. */
+function searchBlocked(s: State, find: FindId, t: Tile): string | null {
+  const cap = caps(s);
+  const full = Object.keys(findGifts(find, t.x, t.y)).find(
+    (res) => s.resources[res as Resource] >= cap,
+  );
+  return full ? `${capital(full)} storage is full` : null;
+}
 
 interface Props {
   state: Signal<State>;
@@ -61,6 +71,25 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
         tile={t}
         act={act}
       />
+    );
+  } else if (findHere(s, t.x, t.y)) {
+    const find = findHere(s, t.x, t.y)!;
+    title = FIND_NAMES[find];
+    const why = searchBlocked(s, find, t);
+    body = (
+      <>
+        <p class="status">
+          Something lies here on the {terrain(s, t.x, t.y)}. Search it before you build.
+        </p>
+        <button
+          class="primary"
+          disabled={why !== null}
+          onClick={() => act({ type: 'search', ...t })}
+        >
+          Search · {amounts(findGifts(find, t.x, t.y))}
+        </button>
+        {why && <p class="why">{why}</p>}
+      </>
     );
   } else {
     const kind = terrain(s, t.x, t.y);

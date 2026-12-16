@@ -302,6 +302,18 @@ A gentle survival layer. Hard rule 4 still holds: nothing is ever lost.
   making insight the radius is 3.
 - Each exploration is counted for insights.
 
+### 14a. Finds (added after 0.1, milestone M7)
+
+- About 3.5% of land tiles at least 5 tiles from the start hold a find, chosen
+  by the seed: old ruins on grass, a berry thicket in forest, driftwood on
+  sand, a stone cairn on rock. A gold marker floats above each.
+- `{ type: 'search', x, y }` searches a find once, on explored land. It gives
+  its resources, plus 10% for each tile of distance beyond the first 5. A full
+  store refuses, as gathering does, so nothing is wasted.
+- A find blocks building on its tile until it is searched.
+- The save keeps the searched tiles as `found`. Save version 2 adds it; a
+  version 1 save loads with nothing searched.
+
 ## 15. Insights
 
 Insights replace a preset tech tree. The player is never shown a list of what
@@ -532,6 +544,12 @@ Build in this order. Each milestone ends deployed and playable.
 - Done when: the balance bot still finds all six insights within 60 simulated
   minutes and is never stuck, one large `advance` equals many small ones across
   seasons and hunger, and the screenshots look right in every season.
+
+**M7. Finds** (after 0.1)
+
+- Finds, searching and the save change as section 14a describes.
+- Done when: finds are deterministic and as rare as set, version 1 saves load,
+  and the balance bot still passes.
 
 ## 23. Later phases, not part of 0.1
 

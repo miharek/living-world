@@ -2,6 +2,22 @@
 
 A short log of decisions made while building. Newest milestone first.
 
+## M7, 16 December 2026
+
+- **Why:** exploring found only more of the same land. Finds give a reason to go farther,
+  since they are worth more the farther out they lie.
+- **Finds come from the seed, not from a list in the save.** Only the searched tiles are
+  saved (`found`), so old worlds gain finds on land they explore after updating, and the
+  save stays small. Save version 2 adds `found`; the version 1 sample still loads.
+- **Searching is refused when the store is full**, like gathering, so a find is never used
+  up for nothing.
+- **A find blocks building on its tile** until searched, so it can't be hidden under a hut.
+- **No finds within 5 tiles of the start**: the start area is the same as before, and the
+  first finds come with the first explorations.
+- **Find ids** `ruins`, `berries`, `driftwood` and `cairn` are kept in no save, but treat them
+  as stable anyway.
+- **The tapped tile is kept in view sideways too**, not only above the sheet.
+
 ## M6, 16 December 2026
 
 - **Why:** the goal for the game now includes survival and strategy. Seasons were proposed

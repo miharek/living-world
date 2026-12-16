@@ -25,6 +25,11 @@ describe('save', () => {
     }
   });
 
+  it('gives a version 1 world an empty list of searched finds', () => {
+    expect(fromSave(sample(1)).state.found).toEqual([]);
+    expect(fromSave(sample(2)).state.found).toEqual(['5,-2']);
+  });
+
   it('refuses what is not a save, and saves from a newer game', () => {
     expect(() => fromSave('nope')).toThrow('This save could not be read');
     expect(() => fromSave({ ...sample(1), buildings: 'x' })).toThrow('This save could not be read');

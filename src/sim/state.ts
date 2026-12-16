@@ -26,6 +26,8 @@ export interface State extends Land {
   insights: string[];
   /** The age the world is in; ties between leans keep it (SPEC section 16). */
   age: string;
+  /** Tiles whose find has been searched, as "x,y" (SPEC section 14a). */
+  found: string[];
 }
 
 export const noResources = (): Resources => ({ wood: 0, stone: 0, food: 0, supplies: 0 });
@@ -42,5 +44,6 @@ export function newWorld(seed: number): State {
     buildings: [],
     insights: [],
     age: 'first',
+    found: [],
   };
 }

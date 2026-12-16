@@ -1,5 +1,6 @@
 import { BUILDING_NUMBERS } from '../balance';
 import { RESOURCES, type Resource, type State } from './state';
+import { findHere } from './finds';
 import { unlocked } from './insights';
 import { AROUND, key, revealed, terrain, type Terrain } from './world';
 
@@ -59,6 +60,7 @@ export function canBuild(
   if (!unlocked(state, type)) return 'Not discovered yet';
   if (!land.has(key(x, y))) return 'Explore this land first';
   if (state.buildings.some((b) => b.x === x && b.y === y)) return 'Something is already built here';
+  if (findHere(state, x, y)) return 'Search here first';
   const here = terrain(state, x, y);
   if (!def.placedOn.includes(here)) return `${def.name} can't be built on ${here}`;
   const needs = def.needsNearby;

@@ -3,6 +3,7 @@ import { apply, type Action } from '../../src/sim/actions';
 import { BUILDINGS, canBuild, type BuildingId } from '../../src/sim/buildings';
 import { advance, caps, helpers } from '../../src/sim/economy';
 import { cannotExplore, exploreCost } from '../../src/sim/explore';
+import { findGifts, findHere } from '../../src/sim/finds';
 import { unlocked } from '../../src/sim/insights';
 import { newWorld, RESOURCES, type Resource, type State } from '../../src/sim/state';
 import { AROUND, frontier, key, revealed, terrain } from '../../src/sim/world';
@@ -63,6 +64,15 @@ export function usefulMoves(state: State, wants: BuildingId[]): Action[] {
       (a, b) => exploreCost(...a) - exploreCost(...b) || Math.hypot(...a) - Math.hypot(...b),
     )[0];
   if (edge) moves.push({ type: 'explore', x: edge[0], y: edge[1] });
+  // Any find in reach is worth a tap.
+  for (const [x, y] of tiles) {
+    const find = findHere(state, x, y);
+    if (
+      find &&
+      Object.keys(findGifts(find, x, y)).every((r) => state.resources[r as Resource] < cap)
+    )
+      moves.push({ type: 'search', x, y });
+  }
   for (const [x, y] of tiles) {
     const gives = GATHER[terrain(state, x, y) as keyof typeof GATHER] as
       Partial<Record<Resource, number>> | undefined;

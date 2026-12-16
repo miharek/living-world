@@ -86,6 +86,8 @@ export interface WorldView {
   /** Redraws the buildings, with a grey marker over each idle one. Call when either changes. */
   setBuildings(buildings: Placed[], idle: boolean[]): void;
   setShadows(on: boolean): void;
+  /** Draws the finds not yet searched on explored land. */
+  setFinds(finds: { x: number; y: number; kind: keyof typeof models.findModels }[]): void;
   /** Highlights a tile, or nothing. */
   select(tile: { x: number; y: number } | null): void;
   /** Where a tile shows on the canvas, in CSS pixels. */
@@ -217,6 +219,8 @@ export function createScene(
   let bulbs = empty(new PlaneGeometry(0.42, 0.42), glow(0));
   const buildingGeometry = new Map<Placed['type'], BufferGeometry>();
   let buildingMeshes: InstancedMesh[] = [];
+  let findMeshes: InstancedMesh[] = [];
+  const findGeometry = new Map<keyof typeof models.findModels, BufferGeometry>();
   const dummy = new Object3D();
 
   function placeSun() {
@@ -227,14 +231,18 @@ export function createScene(
   return {
     screenOf: (x, y) => view.screenOf(x, y),
     keepInView(tile, top, bottom) {
-      const y = view.screenOf(tile.x, tile.y).y;
+      const { x, y } = view.screenOf(tile.x, tile.y);
       const shift = y > bottom ? y - bottom : y < top ? y - top : 0;
-      if (!shift) return;
+      // Sideways too, with a margin wide enough to show the whole tile.
+      const side = Math.min(80, container.clientWidth / 4);
+      const right = container.clientWidth - side;
+      const across = x > right ? x - right : x < side ? x - side : 0;
+      if (!shift && !across) return;
       const still = document.documentElement.classList.contains('reduce-motion');
       const steps = still ? 1 : 12;
       let done = 0;
       const step = () => {
-        view.pan(0, -shift / steps);
+        view.pan(-across / steps, -shift / steps);
         requestRender();
         if (++done < steps) requestAnimationFrame(step);
       };
@@ -266,6 +274,32 @@ export function createScene(
       terrainOf = new Map(tiles.map((t) => [key(t.x, t.y), t.terrain]));
       height = new Map(tiles.map((t) => [key(t.x, t.y), t.terrain === 'water' ? WATER_DEPTH : 0]));
       for (const [x, y] of frontier) height.set(key(x, y), FRONTIER_DEPTH);
+      requestRender();
+    },
+    setFinds(finds) {
+      for (const mesh of findMeshes) {
+        scene.remove(mesh);
+        mesh.dispose();
+      }
+      const byKind = new Map<string, typeof finds>();
+      for (const f of finds) byKind.set(f.kind, [...(byKind.get(f.kind) ?? []), f]);
+      findMeshes = [...byKind].map(([kind, list]) => {
+        const type = kind as keyof typeof models.findModels;
+        let geometry = findGeometry.get(type);
+        if (!geometry) findGeometry.set(type, (geometry = models.findModels[type]()));
+        const mesh = new InstancedMesh(geometry, buildingMaterial, list.length);
+        // Trees and peaks fill a tile's middle, so a find there sits at the front corner.
+        const aside = type === 'berries' || type === 'cairn' ? 0.26 : 0;
+        list.forEach((f, i) => {
+          dummy.position.set(f.x + aside, 0, f.y + aside);
+          dummy.rotation.set(0, 0, 0);
+          dummy.updateMatrix();
+          mesh.setMatrixAt(i, dummy.matrix);
+        });
+        mesh.castShadow = mesh.receiveShadow = true;
+        return mesh;
+      });
+      if (findMeshes.length) scene.add(...findMeshes);
       requestRender();
     },
     setShadows(on) {

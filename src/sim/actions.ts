@@ -2,6 +2,7 @@ import { GATHER } from '../balance';
 import { BUILDINGS, canBuild, type BuildingId } from './buildings';
 import { addCapped, caps } from './economy';
 import { cannotExplore, explore } from './explore';
+import { findAt, findGifts } from './finds';
 import { settle } from './progress';
 import type { Resource, State } from './state';
 import { key, revealed, terrain } from './world';
@@ -11,7 +12,8 @@ export type Action =
   | { type: 'build'; building: BuildingId; x: number; y: number }
   | { type: 'remove'; x: number; y: number }
   | { type: 'gather'; x: number; y: number }
-  | { type: 'explore'; x: number; y: number };
+  | { type: 'explore'; x: number; y: number }
+  | { type: 'search'; x: number; y: number };
 
 export type Result = { ok: true; state: State } | { ok: false; reason: string };
 
@@ -32,6 +34,8 @@ function move(state: State, action: Action): Result {
       return remove(state, action.x, action.y);
     case 'gather':
       return gather(state, action.x, action.y);
+    case 'search':
+      return search(state, action.x, action.y);
     case 'explore': {
       const reason = cannotExplore(state, action.x, action.y);
       return reason ? fail(reason) : { ok: true, state: explore(state, action.x, action.y) };
@@ -62,6 +66,20 @@ function remove(state: State, x: number, y: number): Result {
 }
 
 /** One tap of gathering on a tile (SPEC section 13). */
+/** Searches a find once, for what it holds (SPEC section 14a). */
+function search(state: State, x: number, y: number): Result {
+  if (!revealed(state).has(key(x, y))) return fail('Explore this land first');
+  const find = findAt(state, x, y);
+  if (!find) return fail('Nothing to find here');
+  if (state.found.includes(key(x, y))) return fail('Already searched');
+  const gives = findGifts(find, x, y);
+  const full = (Object.keys(gives) as Resource[]).find(
+    (res) => state.resources[res] >= caps(state),
+  );
+  if (full) return fail(`${capital(full)} storage is full`);
+  return { ok: true, state: { ...addCapped(state, gives), found: [...state.found, key(x, y)] } };
+}
+
 function gather(state: State, x: number, y: number): Result {
   if (!revealed(state).has(key(x, y))) return fail('Explore this land first');
   if (state.buildings.some((b) => b.x === x && b.y === y)) return fail('Something is built here');

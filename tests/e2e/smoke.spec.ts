@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Action } from '../../src/sim/actions';
-import { AROUND, revealed, terrain } from '../../src/sim/world';
+import { findHere } from '../../src/sim/finds';
+import { AROUND, disc, revealed, terrain } from '../../src/sim/world';
 import { toSave } from '../../src/save/format';
 import { bigWorld } from '../sim/big';
 import { grow } from '../sim/player';
@@ -312,4 +313,26 @@ test('the title card names the season and says when the food has run out', async
   const card = page.locator('.title-card');
   await expect(card).toContainText('Day 10 · winter · midday');
   await expect(card).toContainText('Out of food · work at 50%');
+});
+
+test('a find on explored land is searched once, from its sheet', async ({ page }) => {
+  // Land explored out to 12 tiles, so the nearest finds are in reach.
+  const world = { ...grow(1, ['hut']).state, reveals: [[0, 0, 12]] as [number, number, number][] };
+  const find = disc(0, 0, 12)
+    .filter(([x, y]) => findHere(world, x, y))
+    .sort((a, b) => Math.hypot(...a) - Math.hypot(...b))[0]!;
+  await page.addInitScript(
+    (save) => localStorage.setItem('living-world.save', JSON.stringify(save)),
+    toSave(world, Date.now()),
+  );
+  await page.goto('/?still');
+  await page.waitForSelector('#scene canvas[data-frames]');
+  const at = await page.evaluate(([x, y]) => (window as unknown as Hooks).screenOf(x!, y!), find);
+  await page.mouse.click(at.x, at.y);
+  const search = sheet(page).getByRole('button', { name: /^Search · / });
+  await expect(sheet(page)).toContainText('Search it before you build.');
+  await search.click();
+  await expect(page.locator('.pop')).toBeVisible();
+  await expect(sheet(page)).not.toContainText('Search it before you build.');
+  await expect(sheet(page).getByRole('button', { name: /^Search/ })).toHaveCount(0);
 });

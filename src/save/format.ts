@@ -2,12 +2,15 @@ import { BUILDINGS } from '../sim/buildings';
 import { RESOURCES, type State } from '../sim/state';
 
 /** The save format version. Raising it needs a migration below and a sample in tests/sim/saves. */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export type Save = State & { version: number; savedAt: number };
 
 /** Turns `old` of version n into version n + 1. Never edit one once it has shipped. */
-const MIGRATIONS: Record<number, (old: Record<string, unknown>) => Record<string, unknown>> = {};
+const MIGRATIONS: Record<number, (old: Record<string, unknown>) => Record<string, unknown>> = {
+  // Version 2 adds finds (M7): nothing has been searched in an older world.
+  1: (old) => ({ ...old, version: 2, found: [] }),
+};
 
 export function toSave(state: State, savedAt: number): Save {
   return { version: SAVE_VERSION, ...structuredClone(state), savedAt };
@@ -46,6 +49,8 @@ export function fromSave(raw: unknown): { state: State; savedAt: number } {
     Array.isArray(s.insights) &&
     s.insights.every((i) => typeof i === 'string') &&
     typeof s.age === 'string' &&
+    Array.isArray(s.found) &&
+    s.found.every((k) => typeof k === 'string') &&
     isNum(s.savedAt);
   if (!ok) throw new Error(UNREADABLE);
   const state = structuredClone(s) as unknown as Partial<Save>;

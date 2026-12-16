@@ -117,3 +117,23 @@ export const EAT_PER_MINUTE = 0.5;
 
 /** The slowest other work gets when the food runs out: half speed. Nothing else is lost. */
 export const HUNGER_FLOOR = 0.5;
+
+/**
+ * Finds on explored land (SPEC section 14a): the terrain each lies on and what searching it
+ * gives, before the bonus for distance.
+ */
+export const FINDS = {
+  ruins: { on: ['grass'], gives: { stone: 30, supplies: 8 } },
+  berries: { on: ['forest'], gives: { food: 40 } },
+  driftwood: { on: ['sand'], gives: { wood: 40 } },
+  cairn: { on: ['rock'], gives: { supplies: 15 } },
+} as const;
+
+/** The share of land tiles that hold a find. */
+export const FIND_CHANCE = 0.035;
+
+/** No finds closer than this to the start, so the first ones reward exploring. */
+export const FIND_MIN_DISTANCE = 5;
+
+/** Each tile of distance from the start adds this share to what a find gives. */
+export const FIND_GROWTH = 0.1;

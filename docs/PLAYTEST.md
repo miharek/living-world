@@ -29,3 +29,5 @@ explored the edge.
 | Winter trees looked grey rather than snowy.                                     | Done: brighter crowns.                                           |
 | On a phone the island sits low, with empty sky above it, when no sheet is open. | Open.                                                            |
 | Farm fields stay green in winter.                                               | Open, small.                                                     |
+| Exploring only finds more of the same land.                                     | Done in M7: finds, worth more farther out.                       |
+| A tapped tile at the screen's side stayed half off screen.                      | Done: the view pans sideways too.                                |

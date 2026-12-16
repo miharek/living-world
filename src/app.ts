@@ -17,6 +17,7 @@ import { newWorld, type State } from './sim/state';
 import { clock, season } from './sim/time';
 import { frontier, revealed, revealedTiles, worldName } from './sim/world';
 import { BUILDINGS, staffed } from './sim/buildings';
+import { findHere } from './sim/finds';
 import { INSIGHTS } from './sim/insights';
 import { RESOURCES } from './sim/state';
 import { loadSettings, saveSettings } from './save/settings';
@@ -92,7 +93,7 @@ function act(action: Action) {
     saveNow();
   }
   notice.value = result.ok ? null : result.reason;
-  if (result.ok && action.type === 'gather') {
+  if (result.ok && (action.type === 'gather' || action.type === 'search')) {
     const at = view.screenOf(action.x, action.y);
     const text = RESOURCES.filter((r) => result.state.produced[r] > before.produced[r])
       .map((r) => `+${Math.round(result.state.produced[r] - before.produced[r])} ${r}`)
@@ -161,6 +162,17 @@ effect(() => {
   view.setLand(revealedTiles(land, tiles), frontier(land, tiles), now.value);
 });
 effect(() => view.setHour(clock(state.value).hour));
+// Finds still to search on explored land; changes only when land is explored or a find searched.
+const found = computed(() => state.value.found);
+effect(() => {
+  const { seed, origin } = state.peek();
+  const land = { seed, origin, reveals: reveals.value, found: found.value };
+  const list = revealedTiles(land).flatMap((t) => {
+    const kind = findHere(land, t.x, t.y);
+    return kind ? [{ x: t.x, y: t.y, kind }] : [];
+  });
+  view.setFinds(list);
+});
 // Idle depends only on the buildings, so this runs when they change, not on every tick.
 effect(() => {
   const list = buildings.value;

@@ -7,6 +7,7 @@ import {
   ConeGeometry,
   CylinderGeometry,
   DodecahedronGeometry,
+  OctahedronGeometry,
   PlaneGeometry,
   RingGeometry,
   SphereGeometry,
@@ -277,3 +278,57 @@ export const buildingModels = {
       box(0.08, 0.1, 0.08, 0.1, 0.3, 0, P.light),
     ),
 } satisfies Record<string, () => BufferGeometry>;
+
+// Finds (SPEC section 14a): small props on a tile, each with a gold marker floating above.
+
+const marker = () =>
+  paint(new OctahedronGeometry(0.09).rotateY(Math.PI / 4).translate(0, 0.78, 0), P.light);
+
+const pebble = (r: number, x: number, y: number, z: number, color: string) =>
+  paint(new DodecahedronGeometry(r).translate(x, y + r * 0.8, z), color);
+
+export const findModels = {
+  ruins: () =>
+    merge(
+      box(0.09, 0.34, 0.09, -0.13, 0, -0.06, P.stone[0], P.rock),
+      box(0.09, 0.2, 0.09, 0.11, 0, -0.12, P.stone[0], P.rock),
+      box(0.3, 0.07, 0.09, 0.02, 0, 0.14, P.stone[1], P.rock),
+      marker(),
+    ),
+  berries: () =>
+    merge(
+      paint(new SphereGeometry(0.14, 8, 6).translate(0, 0.12, 0), P.treeHighlight, P.pine),
+      ...[
+        [0.09, 0.2, 0.07],
+        [-0.07, 0.17, 0.1],
+        [0.02, 0.24, -0.08],
+        [0.12, 0.1, -0.04],
+        [-0.11, 0.09, -0.06],
+      ].map(([x, y, z]) => paint(new SphereGeometry(0.03, 6, 4).translate(x!, y!, z!), '#D8394B')),
+      marker(),
+    ),
+  driftwood: () =>
+    merge(
+      paint(
+        new CylinderGeometry(0.035, 0.045, 0.46, 6).rotateZ(Math.PI / 2).translate(0, 0.04, 0.02),
+        '#C9B89C',
+        '#A8957A',
+      ),
+      paint(
+        new CylinderGeometry(0.03, 0.035, 0.3, 6)
+          .rotateZ(Math.PI / 2)
+          .rotateY(0.9)
+          .translate(0.02, 0.1, -0.06),
+        '#C9B89C',
+        '#A8957A',
+      ),
+      marker(),
+    ),
+  cairn: () =>
+    merge(
+      pebble(0.1, 0, 0, 0, P.stone[0]),
+      pebble(0.075, 0.01, 0.15, 0, P.rock),
+      pebble(0.05, 0, 0.27, 0.01, P.stone[0]),
+      marker(),
+    ),
+} as const;
