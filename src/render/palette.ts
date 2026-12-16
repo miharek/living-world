@@ -16,6 +16,7 @@ export const PALETTE = {
   wallShade: '#DBC49E',
   roofs: ['#E4684A', '#EDBB52', '#4F97CB'],
   light: '#FFD66B',
+  idle: '#9AA3AE',
   rock: '#B9C1CC',
   rockShade: '#939CAB',
   snow: '#FFFFFF',

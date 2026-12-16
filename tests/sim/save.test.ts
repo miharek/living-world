@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { fromSave, SAVE_VERSION, toSave } from '../../src/save/format';
+import { exportText, importText } from '../../src/save/transfer';
 import { advance } from '../../src/sim/economy';
 import { grow } from './player';
 
@@ -36,5 +37,20 @@ describe('save', () => {
     const save = sample(1);
     save.buildings[0].type = 'castle';
     expect(() => fromSave(save)).toThrow('This save could not be read');
+  });
+});
+
+describe('export and import', () => {
+  it('carry a world as one line of text', () => {
+    const { state } = grow(2, ['hut', 'dock']);
+    const text = exportText(state, 1_700_000_000_000);
+    expect(text).toMatch(/^[A-Za-z0-9+/=]+$/);
+    expect(importText(`  ${text}\n`)).toEqual({ state, savedAt: 1_700_000_000_000 });
+    expect(importText(JSON.stringify(toSave(state, 5))).state).toEqual(state);
+  });
+
+  it('refuse text that is not a save', () => {
+    expect(() => importText('hello')).toThrow('This save could not be read');
+    expect(() => importText('')).toThrow('This save could not be read');
   });
 });

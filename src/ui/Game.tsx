@@ -1,4 +1,6 @@
 import { signal, type Signal } from '@preact/signals';
+import type { Settings } from '../save/settings';
+import type { importText } from '../save/transfer';
 import type { Action } from '../sim/actions';
 import type { AwayReport } from '../sim/explore';
 import type { State } from '../sim/state';
@@ -19,6 +21,9 @@ interface Props {
   toasts: Signal<string[]>;
   pops: Signal<Pop[]>;
   intro: Signal<boolean>;
+  settings: Signal<Settings>;
+  exportSave: () => string;
+  replace: (next: ReturnType<typeof importText> | 'new') => void;
   act: (action: Action) => void;
 }
 
@@ -32,7 +37,16 @@ export function Game(props: Props) {
   else if (report.value)
     modal = <AwayModal report={report.value} close={() => (report.value = null)} />;
   else if (panel.value)
-    modal = <WorldPanel name={name} state={state.value} close={() => (panel.value = false)} />;
+    modal = (
+      <WorldPanel
+        name={name}
+        state={state.value}
+        settings={props.settings}
+        exportSave={props.exportSave}
+        replace={props.replace}
+        close={() => (panel.value = false)}
+      />
+    );
   return (
     <>
       <TopBar name={name} state={state} open={() => (panel.value = true)} />

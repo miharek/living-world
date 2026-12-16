@@ -16,9 +16,11 @@ import { awayReport, type AwayReport } from './sim/explore';
 import { newWorld, type State } from './sim/state';
 import { clock } from './sim/time';
 import { frontier, revealed, revealedTiles, worldName } from './sim/world';
+import { BUILDINGS, staffed } from './sim/buildings';
 import { INSIGHTS } from './sim/insights';
 import { RESOURCES } from './sim/state';
 import { loadSettings, saveSettings } from './save/settings';
+import { exportText } from './save/transfer';
 import { Game } from './ui/Game';
 import type { Pop } from './ui/Pops';
 import './ui/style.css';
@@ -64,12 +66,17 @@ const notice = signal<string | null>(null);
 const report = signal(loaded.report);
 const toasts = signal<string[]>(loaded.notice ? [loaded.notice] : []);
 const pops = signal<Pop[]>([]);
-const settings = loadSettings();
-const intro = signal(!settings.introSeen && !still);
+const settings = signal(loadSettings());
+effect(() => saveSettings(settings.value));
+const intro = signal(!settings.peek().introSeen && !still);
 effect(() => {
-  if (intro.value || settings.introSeen) return;
-  saveSettings({ ...settings, introSeen: true });
-  settings.introSeen = true;
+  if (!intro.value && !settings.peek().introSeen)
+    settings.value = { ...settings.peek(), introSeen: true };
+});
+effect(() => {
+  const motion = settings.value.reducedMotion;
+  const reduce = motion ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.documentElement.classList.toggle('reduce-motion', reduce);
 });
 
 let popId = 0;
@@ -91,13 +98,27 @@ function act(action: Action) {
   }
 }
 
+/** Set once this world is being replaced, so nothing saves over the new one. */
+let leaving = false;
 function save(now = Date.now()) {
+  if (leaving) return;
   void writeSave(toSave(state.value, now));
 }
 function saveNow() {
+  if (leaving) return;
   const snapshot = toSave(state.value, Date.now());
   writeSaveNow(snapshot);
   void writeSave(snapshot);
+}
+
+/** Puts another world in this one's place, in both stores, and starts it. */
+async function replace(next: { state: State; savedAt: number } | 'new') {
+  leaving = true;
+  const world = next === 'new' ? { state: freshWorld(), savedAt: Date.now() } : next;
+  const snapshot = toSave(world.state, world.savedAt);
+  writeSaveNow(snapshot);
+  await writeSave(snapshot);
+  location.replace(location.pathname);
 }
 
 const view = createScene(document.getElementById('scene')!, state.value.seed, (tile) => {
@@ -126,7 +147,16 @@ effect(() => {
   view.setLand(revealedTiles(land, tiles), frontier(land, tiles));
 });
 effect(() => view.setHour(clock(state.value).hour));
-effect(() => view.setBuildings(buildings.value));
+// Idle depends only on the buildings, so this runs when they change, not on every tick.
+effect(() => {
+  const list = buildings.value;
+  const working = staffed(state.peek());
+  view.setBuildings(
+    list,
+    list.map((b, i) => BUILDINGS[b.type].workers > 0 && !working[i]),
+  );
+});
+effect(() => view.setShadows(settings.value.shadows));
 effect(() => {
   const tile = selected.value;
   view.select(tile);
@@ -171,7 +201,14 @@ render(
     toasts,
     pops,
     intro,
+    settings,
+    exportSave: () => exportText(state.value, Date.now()),
+    replace,
     act,
   }),
   document.getElementById('ui')!,
 );
+
+// Offline play once installed or visited (SPEC section 19). Only built pages have the worker.
+if (import.meta.env.PROD && 'serviceWorker' in navigator)
+  void navigator.serviceWorker.register('./sw.js').catch(() => undefined);

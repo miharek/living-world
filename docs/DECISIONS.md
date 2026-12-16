@@ -2,6 +2,28 @@
 
 A short log of decisions made while building. Newest milestone first.
 
+## M5, 16 December 2026
+
+- **Night lights** are drawn, not lit: a soft warm glow at each home, stilt house, stone house,
+  explorer camp and lantern, plus a pool of light on the ground. They fade in from 18:00 and
+  out by 07:00. Real point lights would cost a shader change per light.
+- **Waterfalls** hang from every water tile on the slab edge the camera can see.
+- **Idle buildings** carry a small grey diamond above them.
+- **Copy save and Load a save** move a world as one line of text (the save JSON in base64).
+  Load a save also takes raw JSON. Loading and New world both ask once, inside the panel, and
+  name the world that will be replaced.
+- **Settings** are Shadows and Less motion, kept per device. Less motion starts from the
+  system setting until the player changes it, and stops the pops and the camera glide.
+- **Offline play** comes from a small hand-written service worker, not a plugin: the page is
+  fetched fresh when online and taken from the cache when not; built files are cached by
+  their hashed names. It never makes a request the page would not have made. Files from
+  older builds stay in the cache for now.
+- **The install icon** is a small island, drawn as SVG and saved as PNG at 180, 192 and 512.
+- **Performance:** the simulation takes under 1 ms a tick on a 2,000-tile, 100-building
+  world. Drawing was 716,000 triangles, mostly the round trees; with fewer sphere segments it
+  is 449,000 in 29 draw calls and looks the same. A test keeps it under 40 calls and 600,000
+  triangles. Frame rate on a real phone is unmeasured: the test browser draws in software.
+
 ## M4, 16 December 2026
 
 - **Building ids for the locked four are `stilt-house`, `sawmill`, `stone-house` and

@@ -346,13 +346,15 @@ button:disabled {
 }
 
 .modal h3 {
-  margin: 4px 0 0;
+  margin: 10px 0 0;
   font-size: 14px;
 }
 
 .modal {
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
+  /* Solid, so the bars behind a tall panel don't show through it. */
+  background: #f6f8f9;
 }
 
 .leans {
@@ -445,4 +447,58 @@ button {
 
 .modal:focus {
   outline: none;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 15px;
+}
+
+.toggle input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.menu button {
+  flex: 1 1 auto;
+  padding: 0 14px;
+}
+
+.danger {
+  border-color: #b5482f;
+  color: #b5482f;
+}
+
+.modal textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 96px;
+  padding: 10px;
+  border: 1.5px solid rgb(20 34 43 / 0.2);
+  border-radius: 12px;
+  font:
+    12px/1.4 ui-monospace,
+    monospace;
+  resize: vertical;
+}
+
+.modal .why {
+  margin: 0;
+  color: #b5482f;
+}
+
+.reduce-motion * {
+  animation: none !important;
+  transition: none !important;
 }

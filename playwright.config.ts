@@ -4,6 +4,8 @@ export default defineConfig({
   testDir: 'tests/e2e',
   reporter: 'list',
   use: {
+    // The offline test turns the service worker on for itself.
+    serviceWorkers: 'block',
     baseURL: 'http://localhost:4173',
     // Headless Chrome needs software WebGL when no GPU is present (CI).
     launchOptions: { args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] },

@@ -1,5 +1,9 @@
 import {
+  AdditiveBlending,
   type BufferGeometry,
+  CanvasTexture,
+  OctahedronGeometry,
+  PlaneGeometry,
   Color,
   DirectionalLight,
   HemisphereLight,
@@ -20,11 +24,35 @@ import type { Placed } from '../sim/state';
 import { key, type Terrain, type Tile } from '../sim/world';
 import { createCamera } from './camera';
 import { attachInput } from './input';
-import { lightDirection, lightingAt } from './lighting';
+import { glowAt, lightDirection, lightingAt } from './lighting';
 import * as models from './models';
 import { PALETTE as P } from './palette';
 
 const WATER_DEPTH = -0.06;
+/** Where a building's light sits at night, from the tile centre: x, height, z. */
+const LIGHTS: Partial<Record<Placed['type'], [number, number, number]>> = {
+  hut: [0.12, 0.13, 0.22],
+  'stilt-house': [0.1, 0.32, 0.2],
+  'stone-house': [0.13, 0.13, 0.24],
+  camp: [0.18, 0.05, -0.22],
+  lantern: [0.1, 0.35, 0],
+};
+
+/** A white disc fading out to its edge, for glows. */
+let radial: CanvasTexture | null = null;
+function radialTexture(): CanvasTexture {
+  if (radial) return radial;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.35, 'rgba(255,255,255,0.45)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  return (radial = new CanvasTexture(c));
+}
 /** Frontier tiles sit a little below the land, faint, so they read as not yet known. */
 const FRONTIER_DEPTH = -0.03;
 /** The four sides of a tile: step to the neighbour, and the turn that faces a +z wall that way. */
@@ -54,8 +82,9 @@ export interface WorldView {
   /** Redraws the land. Call when revealed land changes. */
   setLand(tiles: Tile[], frontier: [number, number][]): void;
   setHour(hour: number): void;
-  /** Redraws the buildings. Call when the list changes, not on every tick. */
-  setBuildings(buildings: Placed[]): void;
+  /** Redraws the buildings, with a grey marker over each idle one. Call when either changes. */
+  setBuildings(buildings: Placed[], idle: boolean[]): void;
+  setShadows(on: boolean): void;
   /** Highlights a tile, or nothing. */
   select(tile: { x: number; y: number } | null): void;
   /** Where a tile shows on the canvas, in CSS pixels. */
@@ -109,6 +138,7 @@ export function createScene(
       renderer.render(scene, camera);
       // Lets end-to-end tests wait for a fresh frame.
       renderer.domElement.dataset.frames = String(++frames);
+      renderer.domElement.dataset.calls = `${renderer.info.render.calls} ${renderer.info.render.triangles}`;
     });
   }
 
@@ -150,6 +180,40 @@ export function createScene(
     return way ? Math.atan2(way[0]!, way[1]!) : 0;
   };
   const buildingMaterial = new MeshLambertMaterial({ vertexColors: true });
+  /** Replaces an instanced mesh with a larger one of the same kind. */
+  const grow = (mesh: InstancedMesh, size: number) => {
+    scene.remove(mesh);
+    mesh.dispose();
+    const next = new InstancedMesh(mesh.geometry, mesh.material as Material, size);
+    next.count = 0;
+    next.frustumCulled = false;
+    next.visible = mesh.visible;
+    scene.add(next);
+    return next;
+  };
+  const empty = (geometry: BufferGeometry, material: Material) => {
+    const mesh = new InstancedMesh(geometry, material, 16);
+    mesh.count = 0;
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    return mesh;
+  };
+  let markers = empty(
+    new OctahedronGeometry(0.07),
+    new MeshLambertMaterial({ color: P.idle, emissive: P.idle, emissiveIntensity: 0.25 }),
+  );
+  // Night lights: a warm pool on the ground and a soft glow at the window or flame.
+  const glow = (opacity: number) =>
+    new MeshBasicMaterial({
+      map: radialTexture(),
+      color: P.light,
+      transparent: true,
+      opacity,
+      blending: AdditiveBlending,
+      depthWrite: false,
+    });
+  let pools = empty(new PlaneGeometry(1.5, 1.5).rotateX(-Math.PI / 2), glow(0));
+  let bulbs = empty(new PlaneGeometry(0.42, 0.42), glow(0));
   const buildingGeometry = new Map<Placed['type'], BufferGeometry>();
   let buildingMeshes: InstancedMesh[] = [];
   const dummy = new Object3D();
@@ -165,7 +229,7 @@ export function createScene(
       const y = view.screenOf(tile.x, tile.y).y;
       const shift = y > bottom ? y - bottom : y < top ? y - top : 0;
       if (!shift) return;
-      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const still = document.documentElement.classList.contains('reduce-motion');
       const steps = still ? 1 : 12;
       let done = 0;
       const step = () => {
@@ -203,11 +267,46 @@ export function createScene(
       for (const [x, y] of frontier) height.set(key(x, y), FRONTIER_DEPTH);
       requestRender();
     },
-    setBuildings(buildings) {
+    setShadows(on) {
+      sun.castShadow = on;
+      requestRender();
+    },
+    setBuildings(buildings, idle) {
       for (const mesh of buildingMeshes) {
         scene.remove(mesh);
         mesh.dispose();
       }
+      const marked = buildings.filter((_, i) => idle[i]);
+      markers.count = 0;
+      markers.instanceMatrix.needsUpdate = true;
+      if (marked.length > markers.instanceMatrix.count) markers = grow(markers, marked.length * 2);
+      marked.forEach((b, i) => {
+        dummy.position.set(b.x, 0.78, b.y);
+        dummy.rotation.set(0, Math.PI / 4, 0);
+        dummy.updateMatrix();
+        markers.setMatrixAt(i, dummy.matrix);
+      });
+      markers.count = marked.length;
+      const lit = buildings.flatMap((b) => {
+        const l = LIGHTS[b.type];
+        return l ? [{ x: b.x + l[0], y: l[1], z: b.y + l[2] }] : [];
+      });
+      if (lit.length > pools.instanceMatrix.count) {
+        pools = grow(pools, lit.length * 2);
+        bulbs = grow(bulbs, lit.length * 2);
+      }
+      lit.forEach((p, i) => {
+        dummy.rotation.set(0, 0, 0);
+        dummy.position.set(p.x, 0.012, p.z);
+        dummy.updateMatrix();
+        pools.setMatrixAt(i, dummy.matrix);
+        dummy.position.set(p.x, p.y, p.z);
+        dummy.rotation.copy(camera.rotation);
+        dummy.updateMatrix();
+        bulbs.setMatrixAt(i, dummy.matrix);
+      });
+      pools.count = bulbs.count = lit.length;
+      pools.instanceMatrix.needsUpdate = bulbs.instanceMatrix.needsUpdate = true;
       const byType = new Map<Placed['type'], Placed[]>();
       for (const b of buildings) byType.set(b.type, [...(byType.get(b.type) ?? []), b]);
       buildingMeshes = [...byType].map(([type, list]) => {
@@ -235,6 +334,10 @@ export function createScene(
       hemi.color.copy(l.hemiSky);
       hemi.groundColor.copy(l.hemiGround);
       hemi.intensity = l.hemiIntensity;
+      const g = glowAt(hour);
+      (pools.material as MeshBasicMaterial).opacity = 0.45 * g;
+      (bulbs.material as MeshBasicMaterial).opacity = 0.95 * g;
+      pools.visible = bulbs.visible = g > 0;
       container.style.background = `linear-gradient(#${l.skyTop.getHexString()}, #${l.skyBottom.getHexString()})`;
       requestRender();
     },
@@ -284,6 +387,7 @@ function layout(seed: number, tiles: Tile[], frontier: [number, number][]) {
   const peaks = batch(models.peak(), faceted, true);
   const stones = batch(models.rocks(), faceted, true);
   const glints = batch(models.glint());
+  const falls = batch(models.waterfall());
   // Frontier tiles: a faint mist with a fine outline, so they read as tappable but unknown.
   const ghost = (opacity: number) =>
     new MeshLambertMaterial({ vertexColors: true, transparent: true, opacity, depthWrite: false });
@@ -332,8 +436,10 @@ function layout(seed: number, tiles: Tile[], frontier: [number, number][]) {
       if (!next) {
         edge = true;
         // Water's lip starts at its surface; the cliff below starts at the same depth for all.
-        if (kind === 'water') put(lip, x, WATER_DEPTH, y, rot, 1, 0.5);
-        else put(lip, x, 0, y, rot);
+        if (kind === 'water') {
+          put(lip, x, WATER_DEPTH, y, rot, 1, 0.5);
+          put(falls, x, WATER_DEPTH, y, rot);
+        } else put(lip, x, 0, y, rot);
         lip.colors.push(new Color(LIP[kind]));
         put(cliff, x, 0, y, rot);
       } else if (next === 'water' && kind !== 'water') {
@@ -375,6 +481,7 @@ function layout(seed: number, tiles: Tile[], frontier: [number, number][]) {
     peaks,
     stones,
     glints,
+    falls,
   ];
   // Every batch gets instance colours so all share one material setup; props stay as painted.
   for (const b of all) while (b.colors.length < b.matrices.length) b.colors.push(plain);

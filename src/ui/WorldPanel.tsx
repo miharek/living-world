@@ -1,7 +1,12 @@
+import type { Signal } from '@preact/signals';
+import { useState } from 'preact/hooks';
+import type { Settings } from '../save/settings';
+import { importText } from '../save/transfer';
 import { INSIGHTS, nextHint } from '../sim/insights';
 import { AGE_NAMES, lean, type Age } from '../sim/lean';
 import type { State } from '../sim/state';
 import { clock } from '../sim/time';
+import { worldName } from '../sim/world';
 import { Modal } from './Modal';
 import { capital, num } from './text';
 
@@ -11,15 +16,39 @@ const LEANS = [
   ['stone', 'Stone'],
 ] as const;
 
-/** Lean bars, discovered insights and one hint (SPEC section 17). */
-export function WorldPanel(props: { name: string; state: State; close: () => void }) {
-  const s = props.state;
+interface Props {
+  name: string;
+  state: State;
+  settings: Signal<Settings>;
+  close: () => void;
+  exportSave: () => string;
+  /** Replaces this world with another and starts it. */
+  replace: (next: ReturnType<typeof importText> | 'new') => void;
+}
+
+type View = 'main' | 'export' | 'import' | 'new';
+
+/** Lean bars, insights, one hint, settings and the save menu (SPEC section 17). */
+export function WorldPanel(props: Props) {
+  const [view, setView] = useState<View>('main');
+  return (
+    <Modal title={props.name} action="Close" close={props.close}>
+      {view === 'main' && <Overview {...props} />}
+      {view === 'main' && <Menu {...props} go={setView} />}
+      {view === 'export' && <Export {...props} back={() => setView('main')} />}
+      {view === 'import' && <Import {...props} back={() => setView('main')} />}
+      {view === 'new' && <NewWorld {...props} back={() => setView('main')} />}
+    </Modal>
+  );
+}
+
+function Overview({ state: s }: Props) {
   const score = lean(s);
   const top = Math.max(1, ...Object.values(score));
   const found = INSIGHTS.filter((i) => s.insights.includes(i.id));
   const hint = nextHint(s);
   return (
-    <Modal title={props.name} action="Close" close={props.close}>
+    <>
       <p>
         Day {clock(s).day}, {AGE_NAMES[s.age as Age]}.
       </p>
@@ -48,6 +77,145 @@ export function WorldPanel(props: { name: string; state: State; close: () => voi
         <p>Nothing yet.</p>
       )}
       {hint && <p class="hint">{capital(hint.hint)}</p>}
-    </Modal>
+    </>
+  );
+}
+
+function Menu({ settings, go }: Props & { go: (v: View) => void }) {
+  const set = (patch: Partial<Settings>) => (settings.value = { ...settings.value, ...patch });
+  const reduced =
+    settings.value.reducedMotion ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return (
+    <>
+      <h3>Settings</h3>
+      <label class="toggle">
+        <input
+          type="checkbox"
+          checked={settings.value.shadows}
+          onChange={(e) => set({ shadows: e.currentTarget.checked })}
+        />
+        Shadows
+      </label>
+      <label class="toggle">
+        <input
+          type="checkbox"
+          checked={reduced}
+          onChange={(e) => set({ reducedMotion: e.currentTarget.checked })}
+        />
+        Less motion
+      </label>
+      <h3>Your world</h3>
+      <div class="menu">
+        <button class="secondary" onClick={() => go('export')}>
+          Copy save
+        </button>
+        <button class="secondary" onClick={() => go('import')}>
+          Load a save
+        </button>
+        <button class="secondary" onClick={() => go('new')}>
+          New world
+        </button>
+      </div>
+    </>
+  );
+}
+
+function Export({ exportSave, back }: Props & { back: () => void }) {
+  const [text] = useState(exportSave);
+  const [copied, setCopied] = useState(false);
+  return (
+    <>
+      <h3>Copy save</h3>
+      <p>Paste this text into Load a save on another device to carry on there.</p>
+      <textarea
+        readOnly
+        value={text}
+        aria-label="Save text"
+        onFocus={(e) => e.currentTarget.select()}
+      />
+      <div class="menu">
+        <button
+          class="secondary"
+          onClick={() => void navigator.clipboard?.writeText(text).then(() => setCopied(true))}
+        >
+          {copied ? 'Copied' : 'Copy'}
+        </button>
+        <button class="secondary" onClick={back}>
+          Back
+        </button>
+      </div>
+    </>
+  );
+}
+
+function Import({ name, replace, back }: Props & { back: () => void }) {
+  const [text, setText] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [found, setFound] = useState<ReturnType<typeof importText> | null>(null);
+  if (found) {
+    const other = worldName(found.state.seed);
+    return (
+      <>
+        <h3>Load {other}?</h3>
+        <p>
+          {other} takes the place of {name} on this device.
+        </p>
+        <div class="menu">
+          <button class="secondary danger" onClick={() => replace(found)}>
+            Load {other}
+          </button>
+          <button class="secondary" onClick={back}>
+            Keep {name}
+          </button>
+        </div>
+      </>
+    );
+  }
+  return (
+    <>
+      <h3>Load a save</h3>
+      <textarea
+        value={text}
+        placeholder="Paste a save here"
+        aria-label="Save text"
+        onInput={(e) => setText(e.currentTarget.value)}
+      />
+      {error && <p class="why">{error}</p>}
+      <div class="menu">
+        <button
+          class="secondary"
+          disabled={!text.trim()}
+          onClick={() => {
+            try {
+              setFound(importText(text));
+            } catch (e) {
+              setError((e as Error).message);
+            }
+          }}
+        >
+          Read save
+        </button>
+        <button class="secondary" onClick={back}>
+          Back
+        </button>
+      </div>
+    </>
+  );
+}
+
+function NewWorld({ name, replace, back }: Props & { back: () => void }) {
+  return (
+    <>
+      <h3>Start a new world?</h3>
+      <p>A new island takes the place of {name}. Copy its save first if you may want it back.</p>
+      <div class="menu">
+        <button class="secondary danger" onClick={() => replace('new')}>
+          Start a new world
+        </button>
+        <button class="secondary" onClick={back}>
+          Keep {name}
+        </button>
+      </div>
+    </>
   );
 }

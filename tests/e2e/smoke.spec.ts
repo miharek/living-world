@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Action } from '../../src/sim/actions';
 import { AROUND, revealed, terrain } from '../../src/sim/world';
+import { toSave } from '../../src/save/format';
+import { bigWorld } from '../sim/big';
 import { grow } from '../sim/player';
 import { centre, open, sheet } from './helpers';
 
@@ -223,4 +225,73 @@ test('two fishing docks bring an insight, its toast and the stilt house', async 
   await expect(sheet(page).getByRole('button', { name: /^Stilt house/ })).toContainText(
     'Not enough wood',
   );
+});
+
+test('a save copied out loads back, and a new world asks first', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => (window as unknown as Hooks).act({ type: 'gather', x: 0, y: 0 }));
+  await page.locator('.title-card').click();
+  const panel = page.getByRole('dialog');
+  await panel.getByRole('button', { name: 'Copy save' }).click();
+  const text = await panel.getByLabel('Save text').inputValue();
+  expect(text.length).toBeGreaterThan(100);
+  await panel.getByRole('button', { name: 'Back' }).click();
+
+  await panel.getByRole('button', { name: 'Load a save' }).click();
+  await panel.getByLabel('Save text').fill('not a save');
+  await panel.getByRole('button', { name: 'Read save' }).click();
+  await expect(panel).toContainText('This save could not be read');
+  await panel.getByLabel('Save text').fill(text);
+  await panel.getByRole('button', { name: 'Read save' }).click();
+  await expect(panel.getByRole('button', { name: 'Keep Mossford' })).toBeVisible();
+  await panel
+    .getByRole('button', { name: 'Back' })
+    .or(panel.getByRole('button', { name: 'Keep Mossford' }))
+    .click();
+
+  await panel.getByRole('button', { name: 'New world' }).click();
+  await expect(panel).toContainText('A new island takes the place of Mossford.');
+  await panel.getByRole('button', { name: 'Start a new world' }).click();
+  await page.waitForURL((url) => !url.search.includes('seed'));
+  await page.waitForSelector('#scene canvas[data-frames]');
+  await expect(page.locator('.title-card')).toContainText('Day 1');
+});
+
+test.describe('offline', () => {
+  test.use({ serviceWorkers: 'allow' });
+
+  test('the game loads with no connection after one visit', async ({ page, context }) => {
+    await page.goto('/?seed=1&still');
+    await page.waitForSelector('#scene canvas[data-frames]');
+    await page.evaluate(async () => {
+      const ready = await navigator.serviceWorker.ready;
+      if (!navigator.serviceWorker.controller)
+        await new Promise((done) =>
+          navigator.serviceWorker.addEventListener('controllerchange', done),
+        );
+      return ready.active?.state;
+    });
+    await context.setOffline(true);
+    await page.reload();
+    await page.waitForSelector('#scene canvas[data-frames]');
+    await expect(page.locator('.title-card')).toContainText('Mossford');
+  });
+});
+
+test('a world of 2,000 tiles and 100 buildings stays within the drawing budget', async ({
+  page,
+}) => {
+  // SPEC section 20. Frame time can't be measured here (the test browser draws in software),
+  // so this guards what decides it on a phone: draw calls and triangles.
+  await page.addInitScript(
+    (save) => localStorage.setItem('living-world.save', JSON.stringify(save)),
+    toSave(bigWorld(), Date.now()),
+  );
+  await page.goto('/?still');
+  await page.waitForSelector('#scene canvas[data-frames]');
+  const [calls, triangles] = (await page.locator('#scene canvas').getAttribute('data-calls'))!
+    .split(' ')
+    .map(Number);
+  expect(calls).toBeLessThanOrEqual(40);
+  expect(triangles).toBeLessThanOrEqual(600_000);
 });

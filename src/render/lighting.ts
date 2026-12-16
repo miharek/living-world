@@ -88,3 +88,12 @@ function sunFade(h: number): number {
   const d = Math.min(Math.abs(h - SUNRISE), Math.abs(h - SUNSET));
   return Math.min(1, d / 0.4);
 }
+
+/** How strongly lights at homes, camps and lanterns glow: 0 by day, 1 at night. */
+export function glowAt(hour: number): number {
+  const h = ((hour % 24) + 24) % 24;
+  if (h >= 7 && h < 18) return 0;
+  if (h >= 18 && h < 20) return (h - 18) / 2;
+  if (h >= 5 && h < 7) return 1 - (h - 5) / 2;
+  return 1;
+}

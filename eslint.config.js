@@ -7,6 +7,18 @@ export default defineConfig(
   js.configs.recommended,
   tseslint.configs.recommended,
   {
+    files: ['public/sw.js'],
+    languageOptions: {
+      globals: {
+        self: 'readonly',
+        caches: 'readonly',
+        fetch: 'readonly',
+        location: 'readonly',
+        URL: 'readonly',
+      },
+    },
+  },
+  {
     // CLAUDE.md rules 4 and 5: the simulation is pure and deterministic.
     files: ['src/sim/**'],
     rules: {

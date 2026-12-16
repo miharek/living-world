@@ -8,7 +8,7 @@ Play it at https://miharek.github.io/living-world/
 
 ## What works so far
 
-Milestones M0 to M4:
+Milestones M0 to M5:
 
 - A world generated from a seed: grass, sand, water, forest and rock, with a start area
   that always has room for a woodcutter, a quarry and a fishing dock. The first visit makes a new
@@ -30,6 +30,11 @@ Milestones M0 to M4:
   or chisels. Tap it for the world panel: what your world leans to, what your people have
   learned, and a hint.
 - A short intro greets you on your first visit.
+- At night homes, camps and lanterns glow. Water spills over the edge of the island. A
+  building without a helper carries a grey marker.
+- The world panel also has settings (shadows, less motion) and lets you copy your save to
+  another device, load one, or start a new world.
+- After one visit the game works offline, and it can be installed to the home screen.
 - The world saves itself on this device every few seconds and when you leave. Time keeps
   passing while you are away, up to 8 hours, and a report says what was made.
 - The start area floats in a soft sky as a slab with a grass lip, soil and stone on its

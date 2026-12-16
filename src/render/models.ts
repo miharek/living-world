@@ -59,6 +59,29 @@ export function cliff(): BufferGeometry {
   );
 }
 
+/**
+ * Water spilling over the slab edge on the +z side of a tile: stripes of water and highlight
+ * that thin into foam at the bottom (SPEC section 18).
+ */
+export function waterfall(): BufferGeometry {
+  const rows = 8;
+  const geo = new PlaneGeometry(0.84, 1.05, 1, rows).translate(0, -0.525, 0.512).toNonIndexed();
+  const pos = geo.getAttribute('position');
+  const colors = new Float32Array(pos.count * 3);
+  const water = new Color(P.water);
+  const light = new Color(P.waterHighlight);
+  const c = new Color();
+  for (let i = 0; i < pos.count; i++) {
+    const t = -pos.getY(i) / 1.05;
+    const stripe = Math.floor(t * rows + pos.getX(i) * 3) % 2 ? 0.35 : 0;
+    c.copy(water)
+      .lerp(light, Math.min(1, stripe + t * t * 0.8))
+      .toArray(colors, i * 3);
+  }
+  geo.setAttribute('color', new BufferAttribute(colors, 3));
+  return geo;
+}
+
 /** A tapering stone root that hangs below the slab, one unit tall, top at y = 0. */
 export function underside(): BufferGeometry {
   return paint(
@@ -70,7 +93,7 @@ export function underside(): BufferGeometry {
 export function roundTree(): BufferGeometry {
   return merge(
     paint(new CylinderGeometry(0.045, 0.06, 0.24, 6).translate(0, 0.12, 0), P.trunk),
-    paint(new SphereGeometry(0.21, 14, 10).translate(0, 0.42, 0), P.treeHighlight, P.tree),
+    paint(new SphereGeometry(0.21, 10, 7).translate(0, 0.42, 0), P.treeHighlight, P.tree),
   );
 }
 
