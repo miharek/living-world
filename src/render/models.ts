@@ -311,6 +311,13 @@ export const buildingModels = {
     ),
 } satisfies Record<string, () => BufferGeometry>;
 
+/** A helper at work: a tiny figure, 0.14 tall. */
+export const helper = () =>
+  merge(
+    paint(new CylinderGeometry(0.03, 0.04, 0.09, 8).translate(0, 0.045, 0), P.shirt),
+    paint(new SphereGeometry(0.03, 8, 6).translate(0, 0.12, 0), P.skin),
+  );
+
 // Finds (SPEC section 14a): small props on a tile, each with a gold marker floating above.
 
 const marker = () =>

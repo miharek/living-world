@@ -19,6 +19,7 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three';
+import { BUILDINGS } from '../sim/buildings';
 import { hash2 } from '../sim/hash';
 import type { Placed } from '../sim/state';
 import type { Season } from '../sim/time';
@@ -38,6 +39,17 @@ const LIGHTS: Partial<Record<Placed['type'], [number, number, number]>> = {
   camp: [0.18, 0.05, -0.22],
   lantern: [0.1, 0.35, 0],
 };
+
+/** Where each worker stands, from the building's centre; anything else uses WORK_SPOT. */
+const WORK_SPOTS: Partial<Record<Placed['type'], [number, number, number][]>> = {
+  farm: [[0.12, 0.1, 0.16]],
+  dock: [[0, 0.04, 0.12]],
+  harbour: [
+    [-0.12, 0.05, -0.12],
+    [0.24, 0.05, -0.2],
+  ],
+};
+const WORK_SPOT: [number, number, number] = [0.34, 0, 0.32];
 
 /** A white disc fading out to its edge, for glows. */
 let radial: CanvasTexture | null = null;
@@ -191,6 +203,7 @@ export function createScene(
     next.count = 0;
     next.frustumCulled = false;
     next.visible = mesh.visible;
+    next.castShadow = mesh.castShadow;
     scene.add(next);
     return next;
   };
@@ -201,6 +214,8 @@ export function createScene(
     scene.add(mesh);
     return mesh;
   };
+  let workers = empty(models.helper(), buildingMaterial);
+  workers.castShadow = true;
   let markers = empty(
     new OctahedronGeometry(0.07),
     new MeshLambertMaterial({ color: P.idle, emissive: P.idle, emissiveIntensity: 0.25 }),
@@ -322,6 +337,27 @@ export function createScene(
         markers.setMatrixAt(i, dummy.matrix);
       });
       markers.count = marked.length;
+      // Helpers stand at the buildings they staff; the dock's spot turns with the dock.
+      const spots = buildings.flatMap((b, i) => {
+        const need = BUILDINGS[b.type].workers;
+        if (!need || idle[i]) return [];
+        const turn = b.type === 'dock' ? towardWater(b.x, b.y) : 0;
+        const list = WORK_SPOTS[b.type] ?? [WORK_SPOT];
+        return list.slice(0, need).map(([dx, h, dz]) => ({
+          x: b.x + dx * Math.cos(turn) + dz * Math.sin(turn),
+          y: h,
+          z: b.y - dx * Math.sin(turn) + dz * Math.cos(turn),
+        }));
+      });
+      if (spots.length > workers.instanceMatrix.count) workers = grow(workers, spots.length * 2);
+      spots.forEach((p, i) => {
+        dummy.position.set(p.x, p.y, p.z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.updateMatrix();
+        workers.setMatrixAt(i, dummy.matrix);
+      });
+      workers.count = spots.length;
+      workers.instanceMatrix.needsUpdate = true;
       const lit = buildings.flatMap((b) => {
         const l = LIGHTS[b.type];
         return l ? [{ x: b.x + l[0], y: l[1], z: b.y + l[2] }] : [];
@@ -373,6 +409,8 @@ export function createScene(
       (pools.material as MeshBasicMaterial).opacity = 0.45 * g;
       (bulbs.material as MeshBasicMaterial).opacity = 0.95 * g;
       pools.visible = bulbs.visible = g > 0;
+      // Workers go home when the lights come on.
+      workers.visible = g < 0.5;
       container.style.background = `linear-gradient(#${l.skyTop.getHexString()}, #${l.skyBottom.getHexString()})`;
       requestRender();
     },

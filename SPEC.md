@@ -249,6 +249,9 @@ Rules:
 - A building without a helper is idle. It produces nothing and is marked idle in
   the scene and in its sheet with the text "Needs a helper".
 - Helpers have no names or needs in 0.1.
+- By day each working helper stands as a small figure at the building they
+  staff. When the lights come on at dusk they go home, so the workplaces are
+  empty at night.
 
 ## 13. Gathering, production and time away
 

@@ -2,6 +2,16 @@
 
 A short log of decisions made while building. Newest milestone first.
 
+## Helpers you can see, 16 December 2026
+
+- **Why:** the spec says "two helpers move in", but helpers never appeared, and a living
+  world needs people in it.
+- **Figures stand still** at their workplace by day and are gone at night. Walking would
+  need a redraw every frame, which the battery rule forbids; standing figures change only
+  when buildings, staffing or the light change.
+- **Only working helpers show.** A home does not say which helpers live in it, so helpers
+  without a job have nowhere to stand.
+
 ## Phone checks, 16 December 2026
 
 - **The smoke test also runs in WebKit**, Safari's engine, so iPhone problems show up before
