@@ -1,7 +1,8 @@
+import { hunger } from './economy';
 import { EXPLORE } from '../balance';
 import { noResources, RESOURCES, type Resources, type State } from './state';
 import { exploreRadius } from './insights';
-import { nights } from './time';
+import { nights, season, type Season } from './time';
 import { frontier, key, revealed } from './world';
 
 /** Supplies it costs to explore at (x, y) (SPEC section 14). */
@@ -37,6 +38,12 @@ export interface AwayReport {
   nights: number;
   /** Insights discovered in the meantime. */
   learned: string[];
+  /** Food eaten from the store and from what was made. */
+  eaten: number;
+  /** Whether people are hungry now: no food left, and less made than they eat. */
+  hungry: boolean;
+  /** The season now, if it is not the one the player left in. */
+  season: Season | null;
 }
 
 /** What happened between two states of the same world (SPEC section 13). */
@@ -48,5 +55,8 @@ export function awayReport(before: State, after: State): AwayReport {
     gained,
     nights: nights(after) - nights(before),
     learned: after.insights.filter((id) => !before.insights.includes(id)),
+    eaten: Math.max(0, before.resources.food + gained.food - after.resources.food),
+    hungry: hunger(after) < 1,
+    season: season(after) === season(before) ? null : season(after),
   };
 }

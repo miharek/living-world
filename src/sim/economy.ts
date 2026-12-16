@@ -1,9 +1,10 @@
-import { BASE_CAP } from '../balance';
-import { BUILDINGS, staffed } from './buildings';
+import { BASE_CAP, EAT_PER_MINUTE, HUNGER_FLOOR, SEASON_FACTORS } from '../balance';
+import { BUILDINGS, staffed, type BuildingId } from './buildings';
 import { boost } from './insights';
 import { settle } from './progress';
 import { revealed } from './world';
 import { noResources, RESOURCES, type Resources, type State } from './state';
+import { season, untilNextSeason } from './time';
 
 /** The storage cap every resource shares (SPEC section 10). */
 export function caps(state: State): number {
@@ -26,15 +27,41 @@ export function helpers(state: State): { total: number; used: number } {
 export function rates(state: State): Resources {
   const working = staffed(state);
   const rate = noResources();
+  const now: Partial<Record<BuildingId, number>> = SEASON_FACTORS[season(state)];
   let known: Set<string> | undefined;
   const land = () => (known ??= revealed(state));
   state.buildings.forEach((b, i) => {
     if (!working[i]) return;
-    const factor = boost(state, b, land);
+    const factor = boost(state, b, land) * (now[b.type] ?? 1);
     for (const [res, n] of Object.entries(BUILDINGS[b.type].produces))
       rate[res as keyof Resources] += n * factor;
   });
   return rate;
+}
+
+/** Food everyone living in a home eats a minute (SPEC section 13a). */
+export function upkeep(state: State): number {
+  return helpers(state).total * EAT_PER_MINUTE;
+}
+
+/**
+ * How fast work other than food goes: 1 while there is food, and when the store is empty and
+ * people eat more than is made, the share of food they get, never below HUNGER_FLOOR.
+ */
+export function hunger(state: State, made = rates(state).food, eat = upkeep(state)): number {
+  if (state.resources.food > 0 || made >= eat) return 1;
+  return Math.max(HUNGER_FLOOR, made / eat);
+}
+
+/** What the store actually gains a minute: food after eating, other work after hunger. */
+export function effectiveRates(state: State): Resources {
+  const made = rates(state);
+  const eat = upkeep(state);
+  const work = hunger(state, made.food, eat);
+  const out = noResources();
+  for (const res of RESOURCES) out[res] = made[res] * work;
+  out.food = work < 1 ? 0 : made.food - eat;
+  return out;
 }
 
 /**
@@ -55,9 +82,57 @@ export function addCapped(state: State, gains: Partial<Resources>): State {
   return { ...state, resources, produced };
 }
 
-/** Runs the world for `seconds`: production up to the cap, and the clock (SPEC section 13). */
+/** Runs the world for `seconds`: production, eating, seasons and the clock (SPEC section 13). */
 export function advance(state: State, seconds: number): State {
-  const rate = rates(state);
-  const gains = Object.fromEntries(RESOURCES.map((res) => [res, (rate[res] / 60) * seconds]));
-  return settle({ ...addCapped(state, gains), time: state.time + seconds });
+  let s = state;
+  let left = seconds;
+  // Rates hold still within a season, so run each season's part on its own.
+  while (left > 0) {
+    const step = Math.min(left, untilNextSeason(s));
+    s = run(s, step);
+    left -= step;
+  }
+  return settle(s);
+}
+
+/** Runs `seconds` within one season: fed until the food runs out, then hungry. */
+function run(state: State, seconds: number): State {
+  const made = rates(state);
+  const eat = upkeep(state);
+  const food = state.resources.food;
+  const net = (made.food - eat) / 60;
+  if (net >= 0 || food + net * seconds > 0) return grow(state, seconds, made, eat, 1);
+  const fed = food > 0 ? -food / net : 0;
+  const empty = grow(state, fed, made, eat, 1);
+  return grow(
+    { ...empty, resources: { ...empty.resources, food: 0 } },
+    seconds - fed,
+    made,
+    eat,
+    hunger({ ...empty, resources: { ...empty.resources, food: 0 } }, made.food, eat),
+  );
+}
+
+/** `seconds` at a steady rate: food made less food eaten, the rest at `work` speed. */
+function grow(state: State, seconds: number, made: Resources, eat: number, work: number): State {
+  const gains = Object.fromEntries(
+    RESOURCES.filter((r) => r !== 'food').map((r) => [r, (made[r] * work * seconds) / 60]),
+  );
+  const next = addCapped(state, gains);
+  const food = state.resources.food;
+  const net = ((made.food - eat) * seconds) / 60;
+  const cap = caps(state);
+  let after = food;
+  if (work < 1) after = 0;
+  else if (net < 0) after = Math.max(0, food + net);
+  else if (food < cap) after = Math.min(cap, food + net);
+  // Made = what the store gained plus what was eaten; food wasted at the cap is not counted.
+  // Never below zero: it is zero when nothing is made, and rounding must not push it under.
+  const eaten = work < 1 ? (made.food * seconds) / 60 : (eat * seconds) / 60;
+  return {
+    ...next,
+    time: state.time + seconds,
+    resources: { ...next.resources, food: after },
+    produced: { ...next.produced, food: next.produced.food + Math.max(0, after - food + eaten) },
+  };
 }

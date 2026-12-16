@@ -69,6 +69,19 @@ describe('away report', () => {
       gained: { wood: 150, stone: 0, food: 0, supplies: 0 },
       nights: 7,
       learned: ['lanterns'],
+      // No food at all: two people went hungry from the start, at half speed.
+      eaten: 0,
+      hungry: true,
+      season: 'autumn',
     });
+  });
+
+  it('says how much people ate', () => {
+    const built = place(place(rich(), 'hut'), 'woodcutter');
+    const state: State = { ...built, resources: { ...built.resources, food: 100 } };
+    const report = awayReport(state, advance(state, 600));
+    expect(report.eaten).toBeCloseTo(10);
+    expect(report.hungry).toBe(false);
+    expect(report.season).toBeNull();
   });
 });

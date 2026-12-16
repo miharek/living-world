@@ -2,6 +2,29 @@
 
 A short log of decisions made while building. Newest milestone first.
 
+## M6, 16 December 2026
+
+- **Why:** the goal for the game now includes survival and strategy. Seasons were proposed
+  after M2; this builds them with food upkeep as the survival pressure.
+- **Survival without failure.** Hard rule 4 forbids fail states, so running out of food never
+  destroys or takes anything: other work slows, to no less than half, and recovers as soon as
+  there is food. Tapping water or grass for food always works.
+- **Only food buildings feel the season.** Wood, stone and supplies stay steady so the
+  pressure has one clear cause: winter means less food, and autumn is for storing it.
+- **Everyone housed eats**, not only those with a job. A hut is two mouths whether or not
+  there is work for them.
+- **Food made** (`produced.food`) counts what was stored or eaten, not what was wasted at
+  the cap.
+- **Trees are now a trunk and a crown**, so each crown can take a colour per instance: one
+  more draw call, the same triangles. The whole land is rebuilt when the season turns.
+- **Every move is saved at once**, not only every 5 seconds, so a move is kept even if the
+  page closes right after it.
+- **A bug caught before release:** eating with no food made left "food made" at about
+  -1e-17 from rounding, and the save check then refused the whole save. The count is now
+  clamped at zero, and a test advances 2,000 uneven steps and round-trips the save.
+- **The season in the title card** is lower case between day and phase: "Day 10 · winter ·
+  midday".
+
 ## M5, 16 December 2026
 
 - **Night lights** are drawn, not lit: a soft warm glow at each home, stilt house, stone house,

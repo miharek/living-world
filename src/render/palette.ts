@@ -21,3 +21,42 @@ export const PALETTE = {
   rockShade: '#939CAB',
   snow: '#FFFFFF',
 } as const;
+
+/**
+ * What changes with the season (SPEC section 18): ground, lips, round tree crowns (one picked
+ * per tree) and pines. Summer is the base palette.
+ */
+export const SEASON_COLORS = {
+  spring: {
+    grass: ['#A8DC7A', '#99D26E', '#BCE68F'],
+    grassLip: '#80BF5C',
+    sand: PALETTE.sand,
+    water: PALETTE.water,
+    crowns: ['#74CC82', '#F2B5C8', '#7FD28A', '#F7CFDA'],
+    pine: '#33946A',
+  },
+  summer: {
+    grass: PALETTE.grass,
+    grassLip: PALETTE.grassLip,
+    sand: PALETTE.sand,
+    water: PALETTE.water,
+    crowns: ['#66C47E', '#5CBB74', '#72CB87'],
+    pine: PALETTE.pine,
+  },
+  autumn: {
+    grass: ['#BFC779', '#B1BD6C', '#CBD089'],
+    grassLip: '#A3A85A',
+    sand: PALETTE.sand,
+    water: PALETTE.water,
+    crowns: ['#EB9A48', '#DA6A3F', '#EFC44E', '#C9553B'],
+    pine: '#2E7F56',
+  },
+  winter: {
+    grass: ['#EEF3F6', '#E5EDF2', '#F7FAFB'],
+    grassLip: '#C6D3DC',
+    sand: '#E7E3D3',
+    water: '#79B6D3',
+    crowns: ['#F7FAFC', '#FFFFFF', '#EAF1F6'],
+    pine: '#3B7A62',
+  },
+} as const;

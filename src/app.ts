@@ -14,7 +14,7 @@ import { apply, type Action } from './sim/actions';
 import { advance } from './sim/economy';
 import { awayReport, type AwayReport } from './sim/explore';
 import { newWorld, type State } from './sim/state';
-import { clock } from './sim/time';
+import { clock, season } from './sim/time';
 import { frontier, revealed, revealedTiles, worldName } from './sim/world';
 import { BUILDINGS, staffed } from './sim/buildings';
 import { INSIGHTS } from './sim/insights';
@@ -23,6 +23,7 @@ import { loadSettings, saveSettings } from './save/settings';
 import { exportText } from './save/transfer';
 import { Game } from './ui/Game';
 import type { Pop } from './ui/Pops';
+import { SEASON_NEWS } from './ui/text';
 import './ui/style.css';
 
 const params = new URLSearchParams(location.search);
@@ -85,7 +86,11 @@ let popId = 0;
 function act(action: Action) {
   const before = state.value;
   const result = apply(before, action);
-  if (result.ok) state.value = result.state;
+  // Saved at once, so a move is kept even if the page closes right after it.
+  if (result.ok) {
+    state.value = result.state;
+    saveNow();
+  }
   notice.value = result.ok ? null : result.reason;
   if (result.ok && action.type === 'gather') {
     const at = view.screenOf(action.x, action.y);
@@ -138,13 +143,22 @@ effect(() => {
   if (fresh.length) toasts.value = [...toasts.peek(), ...fresh.map((i) => i.toast)];
 });
 
+// A toast when the season turns while playing; the away report covers the rest.
+const now = computed(() => season(state.value));
+let lastSeason = now.peek();
+effect(() => {
+  const next = now.value;
+  if (next !== lastSeason && !report.peek()) toasts.value = [...toasts.peek(), SEASON_NEWS[next]];
+  lastSeason = next;
+});
+
 const reveals = computed(() => state.value.reveals);
 const buildings = computed(() => state.value.buildings);
 effect(() => {
   const { seed, origin } = state.peek();
   const land = { seed, origin, reveals: reveals.value };
   const tiles = revealed(land);
-  view.setLand(revealedTiles(land, tiles), frontier(land, tiles));
+  view.setLand(revealedTiles(land, tiles), frontier(land, tiles), now.value);
 });
 effect(() => view.setHour(clock(state.value).hour));
 // Idle depends only on the buildings, so this runs when they change, not on every tick.

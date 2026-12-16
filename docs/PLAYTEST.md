@@ -18,3 +18,14 @@ explored the edge.
 | The intro's button showed a heavy focus ring on open.                            | Done: focus goes to the dialog.                                      |
 | Night is one flat blue: no lights at homes, the dock or lanterns.                | Next, in M5.                                                         |
 | Idle buildings look the same as working ones.                                    | Next, in M5.                                                         |
+
+## Review 2, 16 December 2026 (M5 and M6)
+
+| Finding                                                                         | Status                                                           |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Nothing pushes back: the world only grows, so there is little to plan for.      | Done in M6: seasons and food upkeep. Autumn is for storing food. |
+| A big world (2,000 tiles) drew 716,000 triangles, mostly round trees.           | Done: 449,000, with a test guarding the budget.                  |
+| Reloading right after a move could, rarely, lose it.                            | Done: every move is saved at once.                               |
+| Winter trees looked grey rather than snowy.                                     | Done: brighter crowns.                                           |
+| On a phone the island sits low, with empty sky above it, when no sheet is open. | Open.                                                            |
+| Farm fields stay green in winter.                                               | Open, small.                                                     |

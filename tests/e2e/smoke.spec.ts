@@ -295,3 +295,21 @@ test('a world of 2,000 tiles and 100 buildings stays within the drawing budget',
   expect(calls).toBeLessThanOrEqual(40);
   expect(triangles).toBeLessThanOrEqual(600_000);
 });
+
+test('the title card names the season and says when the food has run out', async ({ page }) => {
+  const { state } = grow(1, ['hut', 'woodcutter']);
+  const winter = {
+    ...state,
+    time: ((9 * 24 + 12 - 8) / 24) * 480,
+    resources: { ...state.resources, food: 0 },
+  };
+  await page.addInitScript(
+    (save) => localStorage.setItem('living-world.save', JSON.stringify(save)),
+    toSave(winter, Date.now()),
+  );
+  await page.goto('/?still');
+  await page.waitForSelector('#scene canvas[data-frames]');
+  const card = page.locator('.title-card');
+  await expect(card).toContainText('Day 10 · winter · midday');
+  await expect(card).toContainText('Out of food · work at 50%');
+});

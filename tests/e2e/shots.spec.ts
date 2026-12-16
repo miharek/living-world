@@ -81,6 +81,18 @@ test.describe('phone', () => {
     await page.screenshot({ path: 'screenshots/phone-panel.png' });
   });
 
+  for (const [name, day] of [
+    ['spring', 2],
+    ['autumn', 8],
+    ['winter', 11],
+  ] as const) {
+    test(name, async ({ page }) => {
+      const hours = (day - 1) * 24 + 12.5;
+      await openSaved(page, { ...grown, time: ((hours - START_HOUR) / 24) * DAY_SECONDS });
+      await page.screenshot({ path: `screenshots/phone-${name}.png` });
+    });
+  }
+
   test('away report', async ({ page }) => {
     const early = play(1, 4).state;
     await openSaved(page, at(early, 10), Date.now() - (3 * 60 + 17) * 60 * 1000);

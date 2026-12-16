@@ -1,0 +1,132 @@
+import { describe, expect, it } from 'vitest';
+import { DAY_SECONDS, START_HOUR } from '../../src/balance';
+import { advance, effectiveRates, hunger, rates, upkeep } from '../../src/sim/economy';
+import type { State } from '../../src/sim/state';
+import { season } from '../../src/sim/time';
+import { fromSave, toSave } from '../../src/save/format';
+import { place, rich } from './helpers';
+
+/** Seconds from the start of a world to midnight before `day` (day 1 is the first). */
+const dayStarts = (day: number) => ((24 * (day - 1) - START_HOUR) / 24) * DAY_SECONDS;
+
+/** The same world at the start of `day`, with `food` in store. */
+function on(state: State, day: number, food = state.resources.food): State {
+  return { ...state, time: Math.max(0, dayStarts(day)), resources: { ...state.resources, food } };
+}
+
+describe('seasons', () => {
+  it('turn every three days, from spring on day 1 to winter on days 10 to 12', () => {
+    const s = rich();
+    expect(season(s)).toBe('spring');
+    expect(season(on(s, 3))).toBe('spring');
+    expect(season(on(s, 4))).toBe('summer');
+    expect(season(on(s, 7))).toBe('autumn');
+    expect(season(on(s, 10))).toBe('winter');
+    expect(season(on(s, 13))).toBe('spring');
+    expect(season({ time: dayStarts(4) - 1 })).toBe('spring');
+  });
+
+  it('slow farms and docks in winter and help farms in summer', () => {
+    const farm = place(place(rich(), 'hut'), 'farm');
+    const dock = place(place(rich(), 'hut'), 'dock');
+    expect(rates(on(farm, 1)).food).toBe(5);
+    expect(rates(on(farm, 4)).food).toBe(6.25);
+    expect(rates(on(farm, 10)).food).toBe(1.25);
+    expect(rates(on(dock, 10)).food).toBe(3);
+    expect(rates(on(dock, 4)).food).toBe(6);
+  });
+});
+
+describe('upkeep', () => {
+  it('feeds everyone who lives in a home, half a unit of food a minute each', () => {
+    const s = place(place(rich(), 'hut'), 'hut');
+    expect(upkeep(s)).toBe(2);
+    expect(effectiveRates(s).food).toBe(-2);
+    expect(upkeep(rich())).toBe(0);
+  });
+
+  it('eats the store down to zero and never below', () => {
+    const s = place(place(rich(), 'hut'), 'hut');
+    const later = advance({ ...s, resources: { ...s.resources, food: 10 } }, 60 * 60);
+    expect(later.resources.food).toBe(0);
+    expect(advance(s, 60).resources.food).toBeCloseTo(s.resources.food - 2);
+  });
+});
+
+describe('hunger', () => {
+  /** Sets the store after building, so building is never short of wood. */
+  const stock = (s: State, food: number): State => ({
+    ...s,
+    resources: { ...s.resources, food, wood: 0 },
+  });
+  const cutters = (food: number, ...more: Parameters<typeof place>[1][]) =>
+    stock(more.reduce(place, place(place(rich(), 'hut'), 'woodcutter')), food);
+
+  it('only comes when the store is empty and people eat more than is made', () => {
+    expect(hunger(cutters(5))).toBe(1);
+    expect(hunger(cutters(0))).toBe(0.5);
+    const fed = cutters(0, 'hut', 'dock');
+    expect(hunger(fed)).toBe(1);
+  });
+
+  it('slows other work to the share of food people get, never below half', () => {
+    expect(effectiveRates(cutters(0)).wood).toBe(4);
+    expect(advance(cutters(0), 60).resources.wood).toBeCloseTo(4);
+    // Two people eat 1 a minute; four eat 2 and a winter farm makes 1.25 of it.
+    const farmed = on(cutters(0, 'hut', 'farm', 'woodcutter'), 10, 0);
+    expect(hunger(farmed)).toBeCloseTo(1.25 / 2);
+    expect(effectiveRates(farmed).wood).toBeCloseTo(16 * (1.25 / 2));
+    expect(effectiveRates(farmed).food).toBe(0);
+  });
+
+  it('starts the moment the food runs out, within one step', () => {
+    // 1 food left, eaten in 60 seconds; then 60 more seconds at half speed.
+    const later = advance(cutters(1), 120);
+    expect(later.resources.food).toBe(0);
+    expect(later.resources.wood).toBeCloseTo(8 + 4);
+  });
+
+  it('never takes anything away: buildings stay and no resource drops below zero', () => {
+    const s = cutters(0);
+    const later = advance(
+      { ...s, resources: { wood: 0, stone: 0, food: 0, supplies: 0 } },
+      8 * 3600,
+    );
+    expect(later.buildings).toEqual(s.buildings);
+    for (const n of Object.values(later.resources)) expect(n).toBeGreaterThanOrEqual(0);
+  });
+});
+
+it('one large step equals many small ones across seasons and hunger', () => {
+  const s = place(place(place(place(rich(), 'hut'), 'farm'), 'woodcutter'), 'hut');
+  // Winter: four people eat 2 a minute and the farm makes 1.25, so 5 food lasts under 7 minutes.
+  const start = on({ ...s, resources: { wood: 0, stone: 0, food: 5, supplies: 0 } }, 10);
+  const seconds = 4 * DAY_SECONDS;
+  let small = start;
+  for (let i = 0; i < seconds / 2; i++) small = advance(small, 2);
+  const large = advance(start, seconds);
+  expect(large.time).toBeCloseTo(small.time, 6);
+  for (const res of ['wood', 'stone', 'food', 'supplies'] as const) {
+    expect(large.resources[res], res).toBeCloseTo(small.resources[res], 6);
+    expect(large.produced[res], res).toBeCloseTo(small.produced[res], 6);
+  }
+  // It went hungry in winter and was fed again in spring.
+  const winter = advance(start, 15 * 60);
+  expect(winter.resources.food).toBe(0);
+  expect(hunger(winter)).toBeLessThan(1);
+  expect(season(large)).toBe('spring');
+  expect(large.resources.food).toBeGreaterThan(0);
+});
+
+it('keeps every count a save can hold: nothing made never counts below zero', () => {
+  // Rounding in eat-less-made once left food made at -1e-17, and the save was refused.
+  let s = place(place(rich(), 'hut'), 'woodcutter');
+  for (let i = 0; i < 2000; i++) {
+    s = advance(s, 0.37 + (i % 7) * 0.11);
+    for (const res of ['wood', 'stone', 'food', 'supplies'] as const) {
+      expect(s.produced[res]).toBeGreaterThanOrEqual(0);
+      expect(s.resources[res]).toBeGreaterThanOrEqual(0);
+    }
+  }
+  expect(fromSave(JSON.parse(JSON.stringify(toSave(s, 1)))).state).toEqual(s);
+});

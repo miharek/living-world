@@ -1,4 +1,4 @@
-import { DAY_SECONDS, PHASE_ENDS, START_HOUR } from '../balance';
+import { DAY_SECONDS, DAYS_PER_SEASON, PHASE_ENDS, START_HOUR } from '../balance';
 
 export type Phase = (typeof PHASE_ENDS)[number]['phase'];
 
@@ -18,4 +18,23 @@ export function nights(state: { time: number }): number {
 export function clock(state: { time: number }): { day: number; hour: number } {
   const hours = START_HOUR + (state.time / DAY_SECONDS) * 24;
   return { day: Math.floor(hours / 24) + 1, hour: hours % 24 };
+}
+
+export const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const;
+export type Season = (typeof SEASONS)[number];
+
+/** Hours since midnight before day 1. */
+const hoursOf = (time: number) => START_HOUR + (time / DAY_SECONDS) * 24;
+const SEASON_HOURS = DAYS_PER_SEASON * 24;
+
+/** The season: day 1 starts spring, and each season lasts DAYS_PER_SEASON days. */
+export function season(state: { time: number }): Season {
+  return SEASONS[Math.floor(hoursOf(state.time) / SEASON_HOURS) % 4]!;
+}
+
+/** Seconds until the next season starts, never zero. */
+export function untilNextSeason(state: { time: number }): number {
+  const hours = hoursOf(state.time);
+  const next = (Math.floor(hours / SEASON_HOURS) + 1) * SEASON_HOURS;
+  return ((next - hours) / 24) * DAY_SECONDS;
 }

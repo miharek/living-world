@@ -90,18 +90,21 @@ export function underside(): BufferGeometry {
   );
 }
 
-export function roundTree(): BufferGeometry {
-  return merge(
-    paint(new CylinderGeometry(0.045, 0.06, 0.24, 6).translate(0, 0.12, 0), P.trunk),
-    paint(new SphereGeometry(0.21, 10, 7).translate(0, 0.42, 0), P.treeHighlight, P.tree),
-  );
+/** A tree trunk, shared by round trees and pines. */
+export function trunk(): BufferGeometry {
+  return paint(new CylinderGeometry(0.045, 0.06, 0.24, 6).translate(0, 0.12, 0), P.trunk);
 }
 
-export function pine(): BufferGeometry {
+/** A round tree's crown: white on top, shaded below, coloured per instance by the season. */
+export function crown(): BufferGeometry {
+  return paint(new SphereGeometry(0.21, 10, 7).translate(0, 0.42, 0), '#ffffff', '#B4B4B4');
+}
+
+/** A pine's two cones, white, coloured per instance by the season. */
+export function pineCrown(): BufferGeometry {
   return merge(
-    paint(new CylinderGeometry(0.04, 0.05, 0.16, 6).translate(0, 0.08, 0), P.trunk),
-    paint(new ConeGeometry(0.22, 0.38, 8).translate(0, 0.32, 0), P.pine),
-    paint(new ConeGeometry(0.16, 0.32, 8).translate(0, 0.55, 0), P.pine),
+    paint(new ConeGeometry(0.22, 0.38, 8).translate(0, 0.32, 0), '#ffffff'),
+    paint(new ConeGeometry(0.16, 0.32, 8).translate(0, 0.55, 0), '#ffffff'),
   );
 }
 

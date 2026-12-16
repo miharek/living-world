@@ -273,6 +273,27 @@ Time away:
 - A property test checks that one large `advance` call gives the same result as
   many small ones, within rounding.
 
+### 13a. Seasons and upkeep (added after 0.1, milestone M6)
+
+A gentle survival layer. Hard rule 4 still holds: nothing is ever lost.
+
+- A year has four seasons of 3 game days each: spring from day 1, then summer,
+  autumn and winter. A season starts at midnight.
+- Farms make 25% more in summer and a quarter as much in winter. Fishing docks
+  make half as much in winter.
+- Everyone living in a home eats 0.5 food a minute. The resource bar shows food
+  after eating, so it can fall.
+- When the food store is empty and people eat more than is made, other work
+  slows to the share of food they get, never below half. Food buildings keep
+  working at full speed. Work speeds up again as soon as there is food.
+- `advance` runs each season's part separately and splits at the moment food
+  runs out, so one large step still equals many small ones.
+- The title card shows the season, and "Out of food" with the work speed while
+  people are hungry. A toast says when a season starts. The away report says
+  how much was eaten, whether the food ran out, and which season it is now.
+- The world changes colour with the season: blossom in spring, red and gold
+  trees in autumn, snow in winter.
+
 ## 14. Exploring
 
 - Tapping a frontier tile offers "Explore here" with its cost.
@@ -503,6 +524,14 @@ Build in this order. Each milestone ends deployed and playable.
   offline play, a performance pass, reduced motion.
 - Done when: the quality bars in section 20 are met and the screenshots look
   right at both sizes, day and night.
+
+**M6. Seasons and upkeep** (after 0.1)
+
+- Seasons, food upkeep and hunger as section 13a describes, with the seasonal
+  look.
+- Done when: the balance bot still finds all six insights within 60 simulated
+  minutes and is never stuck, one large `advance` equals many small ones across
+  seasons and hunger, and the screenshots look right in every season.
 
 ## 23. Later phases, not part of 0.1
 

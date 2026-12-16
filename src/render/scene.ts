@@ -21,12 +21,13 @@ import {
 } from 'three';
 import { hash2 } from '../sim/hash';
 import type { Placed } from '../sim/state';
+import type { Season } from '../sim/time';
 import { key, type Terrain, type Tile } from '../sim/world';
 import { createCamera } from './camera';
 import { attachInput } from './input';
 import { glowAt, lightDirection, lightingAt } from './lighting';
 import * as models from './models';
-import { PALETTE as P } from './palette';
+import { PALETTE as P, SEASON_COLORS } from './palette';
 
 const WATER_DEPTH = -0.06;
 /** Where a building's light sits at night, from the tile centre: x, height, z. */
@@ -80,7 +81,7 @@ interface Batch {
 
 export interface WorldView {
   /** Redraws the land. Call when revealed land changes. */
-  setLand(tiles: Tile[], frontier: [number, number][]): void;
+  setLand(tiles: Tile[], frontier: [number, number][], season: Season): void;
   setHour(hour: number): void;
   /** Redraws the buildings, with a grey marker over each idle one. Call when either changes. */
   setBuildings(buildings: Placed[], idle: boolean[]): void;
@@ -239,7 +240,7 @@ export function createScene(
       };
       step();
     },
-    setLand(tiles, frontier) {
+    setLand(tiles, frontier, season) {
       const old = new Set<{ dispose(): void }>();
       for (const mesh of landMeshes) {
         scene.remove(mesh);
@@ -247,7 +248,7 @@ export function createScene(
         mesh.dispose();
       }
       for (const thing of old) thing.dispose();
-      const land = layout(seed, tiles, frontier);
+      const land = layout(seed, tiles, frontier, season);
       landMeshes = land.batches.map(instanced);
       scene.add(...landMeshes);
 
@@ -360,7 +361,9 @@ function instanced({ geometry, material, matrices, colors, castShadow }: Batch):
 }
 
 /** Turns tiles into instance batches: one per terrain type and one per prop type. */
-function layout(seed: number, tiles: Tile[], frontier: [number, number][]) {
+function layout(seed: number, tiles: Tile[], frontier: [number, number][], season: Season) {
+  const C = SEASON_COLORS[season];
+  const lipOf = { ...LIP, grass: C.grassLip, forest: C.grassLip, sand: C.sand, water: C.water };
   const smooth = new MeshLambertMaterial({ vertexColors: true });
   const faceted = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
   const batch = (geometry: BufferGeometry, material = smooth, castShadow = false): Batch => ({
@@ -382,8 +385,9 @@ function layout(seed: number, tiles: Tile[], frontier: [number, number][]) {
   const lip = batch(models.lip());
   const cliff = batch(models.cliff());
   const under = batch(models.underside());
-  const round = batch(models.roundTree(), smooth, true);
-  const pines = batch(models.pine(), smooth, true);
+  const trunks = batch(models.trunk(), smooth, true);
+  const round = batch(models.crown(), smooth, true);
+  const pines = batch(models.pineCrown(), smooth, true);
   const peaks = batch(models.peak(), faceted, true);
   const stones = batch(models.rocks(), faceted, true);
   const glints = batch(models.glint());
@@ -419,13 +423,13 @@ function layout(seed: number, tiles: Tile[], frontier: [number, number][]) {
     const tile = terrain[kind];
     put(tile, x, kind === 'water' ? WATER_DEPTH : 0, y);
     const v = r(0);
-    const grassShade = v < 0.6 ? P.grass[0] : v < 0.8 ? P.grass[1] : P.grass[2];
+    const grassShade = v < 0.6 ? C.grass[0] : v < 0.8 ? C.grass[1] : C.grass[2];
     const color = {
       grass: grassShade,
-      forest: P.grass[1],
-      sand: P.sand,
+      forest: C.grass[1],
+      sand: C.sand,
       rock: P.rock,
-      water: P.water,
+      water: C.water,
     };
     tile.colors.push(new Color(color[kind]));
 
@@ -440,11 +444,11 @@ function layout(seed: number, tiles: Tile[], frontier: [number, number][]) {
           put(lip, x, WATER_DEPTH, y, rot, 1, 0.5);
           put(falls, x, WATER_DEPTH, y, rot);
         } else put(lip, x, 0, y, rot);
-        lip.colors.push(new Color(LIP[kind]));
+        lip.colors.push(new Color(lipOf[kind]));
         put(cliff, x, 0, y, rot);
       } else if (next === 'water' && kind !== 'water') {
         put(lip, x, 0, y, rot, 1, -WATER_DEPTH / 0.12);
-        lip.colors.push(new Color(LIP[kind]));
+        lip.colors.push(new Color(lipOf[kind]));
       }
     }
     if (edge) put(under, x, -0.98, y, 0, 1, 0.35 + 0.75 * r(1));
@@ -460,7 +464,11 @@ function layout(seed: number, tiles: Tile[], frontier: [number, number][]) {
         const jx = dx + (r(3 + i) - 0.5) * 0.12;
         const jz = dz + (r(6 + i) - 0.5) * 0.12;
         const s = 0.85 + 0.3 * r(9 + i);
-        put(r(12 + i) < 0.45 ? pines : round, x + jx, 0, y + jz, r(15 + i) * 6.28, s);
+        const pine = r(12 + i) < 0.45;
+        put(trunks, x + jx, 0, y + jz, 0, s * (pine ? 0.8 : 1));
+        put(pine ? pines : round, x + jx, 0, y + jz, r(15 + i) * 6.28, s);
+        const hue = pine ? C.pine : C.crowns[Math.floor(r(18 + i) * C.crowns.length)]!;
+        (pine ? pines : round).colors.push(new Color(hue).multiplyScalar(0.94 + 0.12 * r(21 + i)));
       });
     } else if (kind === 'rock') {
       put(r(2) < 0.45 ? peaks : stones, x, 0, y, r(3) * 6.28, 0.9 + 0.2 * r(4));
@@ -476,6 +484,7 @@ function layout(seed: number, tiles: Tile[], frontier: [number, number][]) {
     lip,
     cliff,
     under,
+    trunks,
     round,
     pines,
     peaks,

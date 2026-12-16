@@ -502,3 +502,13 @@ button {
   animation: none !important;
   transition: none !important;
 }
+
+.title-card .hungry {
+  font-size: 12px;
+  font-weight: 700;
+  color: #b5482f;
+}
+
+.resource-bar .rate.is-falling {
+  color: #b5482f;
+}

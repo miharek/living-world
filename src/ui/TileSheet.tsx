@@ -5,6 +5,9 @@ import type { Action } from '../sim/actions';
 import { BUILDINGS, canBuild, staffed, type BuildingId } from '../sim/buildings';
 import { cannotExplore, exploreCost } from '../sim/explore';
 import { boost, unlocked } from '../sim/insights';
+import { hunger } from '../sim/economy';
+import { season, type Season } from '../sim/time';
+import { SEASON_FACTORS } from '../balance';
 import type { Resource, State } from '../sim/state';
 import { key, revealed, terrain } from '../sim/world';
 import { amounts, capital, num } from './text';
@@ -53,6 +56,8 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
         type={type}
         working={staffed(s)[index]!}
         factor={boost(s, s.buildings[index]!)}
+        now={season(s)}
+        work={hunger(s)}
         tile={t}
         act={act}
       />
@@ -116,10 +121,14 @@ function BuildingInfo(props: {
   type: BuildingId;
   working: boolean;
   factor: number;
+  now: Season;
+  work: number;
   tile: Tile;
   act: Props['act'];
 }) {
-  const { type, working, factor, tile, act } = props;
+  const { type, working, tile, act, now, work } = props;
+  const seasonal: number = (SEASON_FACTORS[now] as Partial<Record<BuildingId, number>>)[type] ?? 1;
+  const factor = props.factor * seasonal;
   const def = BUILDINGS[type];
   const [sure, setSure] = useState(false);
   const refund = Object.fromEntries(
@@ -127,11 +136,16 @@ function BuildingInfo(props: {
   );
   let status: string;
   const made = Object.fromEntries(
-    Object.entries(def.produces).map(([res, n]) => [res, num(n * factor)]),
+    Object.entries(def.produces).map(([res, n]) => [
+      res,
+      num(n * factor * (res === 'food' ? 1 : work)),
+    ]),
   );
   if (def.workers) {
     status = working ? `Working · ${amounts(made)} a minute` : 'Needs a helper';
     if (working && factor > 1) status += `, ${num((factor - 1) * 100)}% more than usual`;
+    if (working && factor < 1) status += `, ${num((1 - factor) * 100)}% less in ${now}`;
+    if (working && work < 1 && !def.produces.food) status += '. Slower while food is out';
   } else if (def.homes) status = `Home for ${def.homes} helpers`;
   else if (def.storage) status = `Adds ${def.storage} to every cap`;
   else status = 'A light at night';

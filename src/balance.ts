@@ -100,3 +100,20 @@ export const AWAY_CAP_SECONDS = 8 * 60 * 60;
 /** How often the world is saved while it runs, and the shortest absence that gets a report. */
 export const AUTOSAVE_SECONDS = 5;
 export const AWAY_REPORT_MIN_SECONDS = 60;
+
+/** Game days in each season; a year is four seasons (SPEC section 13a). */
+export const DAYS_PER_SEASON = 3;
+
+/** How much a building makes in a season, where it is not 1. */
+export const SEASON_FACTORS = {
+  spring: {},
+  summer: { farm: 1.25 },
+  autumn: {},
+  winter: { farm: 0.25, dock: 0.5 },
+} as const satisfies Record<string, Partial<Record<keyof typeof BUILDING_NUMBERS, number>>>;
+
+/** Food each person living in a home eats a minute. */
+export const EAT_PER_MINUTE = 0.5;
+
+/** The slowest other work gets when the food runs out: half speed. Nothing else is lost. */
+export const HUNGER_FLOOR = 0.5;

@@ -2,7 +2,7 @@ import type { AwayReport } from '../sim/explore';
 import { INSIGHTS } from '../sim/insights';
 import { RESOURCES } from '../sim/state';
 import { Modal } from './Modal';
-import { duration } from './text';
+import { duration, SEASON_NEWS } from './text';
 
 /** What happened while the player was away (SPEC section 13). */
 export function AwayModal({ report, close }: { report: AwayReport; close: () => void }) {
@@ -28,6 +28,13 @@ export function AwayModal({ report, close }: { report: AwayReport; close: () => 
         </ul>
       ) : (
         <p>Nothing was made. Buildings with a helper keep working while you are away.</p>
+      )}
+      {report.season && <p>{SEASON_NEWS[report.season]}</p>}
+      {report.eaten >= 1 && (
+        <p>
+          Your people ate {Math.floor(report.eaten)} food
+          {report.hungry ? '. It ran out, so work is slower until there is more.' : '.'}
+        </p>
       )}
       {INSIGHTS.filter((i) => report.learned.includes(i.id)).map((i) => (
         <p key={i.id} class="hint">

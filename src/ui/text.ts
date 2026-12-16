@@ -20,3 +20,11 @@ export function duration(seconds: number): string {
 
 /** A number with at most one decimal: 8, 7.5. */
 export const num = (n: number) => String(Math.round(n * 10) / 10);
+
+/** What a new season brings, said when it comes (SPEC section 13a). */
+export const SEASON_NEWS = {
+  spring: 'Spring has come. The fields wake up.',
+  summer: 'Summer has come. Farms grow more.',
+  autumn: 'Autumn has come. Store food for the winter.',
+  winter: 'Winter has come. Farms and docks make less.',
+} as const;
