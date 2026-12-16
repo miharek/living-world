@@ -1,0 +1,64 @@
+import { GATHER } from '../balance';
+import { BUILDINGS, canBuild, type BuildingId } from './buildings';
+import { addCapped, caps } from './economy';
+import type { Resource, State } from './state';
+import { key, revealed, terrain } from './world';
+
+/** A player move. Every change the player makes to the world is one of these. */
+export type Action =
+  | { type: 'build'; building: BuildingId; x: number; y: number }
+  | { type: 'remove'; x: number; y: number }
+  | { type: 'gather'; x: number; y: number };
+
+export type Result = { ok: true; state: State } | { ok: false; reason: string };
+
+const fail = (reason: string): Result => ({ ok: false, reason });
+const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
+
+/** Applies a player move, returning the new state or one clear reason it cannot be done. */
+export function apply(state: State, action: Action): Result {
+  switch (action.type) {
+    case 'build':
+      return build(state, action.building, action.x, action.y);
+    case 'remove':
+      return remove(state, action.x, action.y);
+    case 'gather':
+      return gather(state, action.x, action.y);
+  }
+}
+
+function build(state: State, type: BuildingId, x: number, y: number): Result {
+  const reason = canBuild(state, type, x, y);
+  if (reason) return fail(reason);
+  const resources = { ...state.resources };
+  for (const [res, n] of Object.entries(BUILDINGS[type].cost)) resources[res as Resource] -= n;
+  return {
+    ok: true,
+    state: { ...state, resources, buildings: [...state.buildings, { type, x, y }] },
+  };
+}
+
+/** Removes a building and refunds half its cost, rounded down, even past the cap. */
+function remove(state: State, x: number, y: number): Result {
+  const index = state.buildings.findIndex((b) => b.x === x && b.y === y);
+  if (index < 0) return fail('Nothing is built here');
+  const resources = { ...state.resources };
+  const cost = BUILDINGS[state.buildings[index]!.type].cost;
+  for (const [res, n] of Object.entries(cost)) resources[res as Resource] += Math.floor(n / 2);
+  const buildings = state.buildings.filter((_, i) => i !== index);
+  return { ok: true, state: { ...state, resources, buildings } };
+}
+
+/** One tap of gathering on a tile (SPEC section 13). */
+function gather(state: State, x: number, y: number): Result {
+  if (!revealed(state).has(key(x, y))) return fail('Explore this land first');
+  if (state.buildings.some((b) => b.x === x && b.y === y)) return fail('Something is built here');
+  const gives: Partial<Record<Resource, number>> | undefined =
+    GATHER[terrain(state, x, y) as keyof typeof GATHER];
+  if (!gives) return fail('Nothing to gather here');
+  const full = (Object.keys(gives) as Resource[]).find(
+    (res) => state.resources[res] >= caps(state),
+  );
+  if (full) return fail(`${capital(full)} storage is full`);
+  return { ok: true, state: addCapped(state, gives) };
+}

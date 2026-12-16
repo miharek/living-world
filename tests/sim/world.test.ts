@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { START } from '../../src/balance';
 import { hash2 } from '../../src/sim/hash';
+import { newWorld, type State } from '../../src/sim/state';
 import {
   disc,
   frontier,
-  newWorld,
   revealed,
-  type State,
   type Terrain,
   terrain,
   terrainAt,

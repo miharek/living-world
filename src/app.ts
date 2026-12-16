@@ -1,34 +1,75 @@
 import { computed, effect, signal } from '@preact/signals';
-import { h, render } from 'preact';
-import { START_HOUR } from './balance';
+import { h, render, Fragment } from 'preact';
+import { DAY_SECONDS, START_HOUR } from './balance';
 import { createScene } from './render/scene';
-import { frontier, newWorld, revealed, revealedTiles, terrain, worldName } from './sim/world';
-import { DebugCard } from './ui/DebugCard';
+import { apply, type Action } from './sim/actions';
+import { advance } from './sim/economy';
+import { newWorld } from './sim/state';
+import { clock } from './sim/time';
+import { frontier, revealed, revealedTiles, worldName } from './sim/world';
+import { TileSheet } from './ui/TileSheet';
+import { TopBar } from './ui/TopBar';
 import './ui/style.css';
 
+const params = new URLSearchParams(location.search);
 // shortcut: a new random world on every load until saving arrives (M3); ?seed= pins one.
-const seed =
-  Number(new URLSearchParams(location.search).get('seed')) ||
-  crypto.getRandomValues(new Uint32Array(1))[0]!;
-const world = newWorld(seed);
-const land = revealed(world);
-
-const hour = signal<number>(START_HOUR);
+const seed = Number(params.get('seed')) || crypto.getRandomValues(new Uint32Array(1))[0]!;
+// For screenshots and tests: ?hour= starts the clock at that hour instead of 08:00, and
+// ?still stops time.
+const still = params.has('still');
+const startHour = Number(params.get('hour') ?? START_HOUR);
+const state = signal(
+  advance(newWorld(seed), ((((startHour - START_HOUR) % 24) + 24) % 24) * (DAY_SECONDS / 24)),
+);
 const selected = signal<{ x: number; y: number } | null>(null);
-const selection = computed(() => {
-  const tile = selected.value;
-  if (!tile) return null;
-  const name = land.has(`${tile.x},${tile.y}`) ? terrain(world, tile.x, tile.y) : 'unknown land';
-  return `${name[0]!.toUpperCase()}${name.slice(1)} (${tile.x}, ${tile.y})`;
-});
+const notice = signal<string | null>(null);
 
+/** The only way the game state changes on a player's move. */
+function act(action: Action) {
+  const result = apply(state.value, action);
+  if (result.ok) state.value = result.state;
+  notice.value = result.ok ? null : result.reason;
+}
+
+// Screenshots and tests make moves through the same door as the UI.
+if (still) Object.assign(window, { act });
+
+const land = revealed(state.value);
 const view = createScene(
   document.getElementById('scene')!,
   seed,
-  revealedTiles(world, land),
-  frontier(world, land),
-  (tile) => (selected.value = tile),
+  revealedTiles(state.value, land),
+  frontier(state.value, land),
+  (tile) => {
+    selected.value = tile;
+    notice.value = null;
+  },
 );
-effect(() => view.setHour(hour.value));
+const buildings = computed(() => state.value.buildings);
+effect(() => view.setHour(clock(state.value).hour));
+effect(() => view.setBuildings(buildings.value));
 effect(() => view.select(selected.value));
-render(h(DebugCard, { name: worldName(seed), hour, selection }), document.getElementById('ui')!);
+
+// The loop: production and the clock about twice a second. While the tab is hidden nothing
+// runs; on return the whole gap is advanced at once.
+let last = performance.now();
+setInterval(() => {
+  if (document.hidden || still) return;
+  const now = performance.now();
+  state.value = advance(state.value, (now - last) / 1000);
+  last = now;
+}, 500);
+
+render(
+  h(Fragment, null, [
+    h(TopBar, { name: worldName(seed), state }),
+    h(TileSheet, {
+      state,
+      tile: selected,
+      notice,
+      act,
+      close: () => (selected.value = null),
+    }),
+  ]),
+  document.getElementById('ui')!,
+);

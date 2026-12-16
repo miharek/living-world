@@ -1,0 +1,80 @@
+import { BUILDING_NUMBERS } from '../balance';
+import { RESOURCES, type Resource, type State } from './state';
+import { AROUND, key, revealed, terrain, type Terrain } from './world';
+
+/** Building type ids. They are written into saves and must never change meaning. */
+export type BuildingId = keyof typeof BUILDING_NUMBERS;
+
+interface Rules {
+  name: string;
+  placedOn: readonly Terrain[];
+  /** A terrain that must be on one of the 8 tiles around, on explored land. */
+  needsNearby?: Terrain;
+}
+
+const RULES: Record<BuildingId, Rules> = {
+  hut: { name: 'Hut', placedOn: ['grass', 'sand'] },
+  woodcutter: { name: 'Woodcutter', placedOn: ['grass', 'sand'], needsNearby: 'forest' },
+  quarry: { name: 'Quarry', placedOn: ['grass', 'sand'], needsNearby: 'rock' },
+  dock: { name: 'Fishing dock', placedOn: ['grass', 'sand'], needsNearby: 'water' },
+  farm: { name: 'Farm', placedOn: ['grass'] },
+  camp: { name: 'Explorer camp', placedOn: ['grass', 'sand'] },
+  storehouse: { name: 'Storehouse', placedOn: ['grass', 'sand'] },
+};
+
+export interface BuildingDef extends Rules {
+  cost: Partial<Record<Resource, number>>;
+  /** Helpers who live here. */
+  homes: number;
+  /** Helpers needed to work here. */
+  workers: number;
+  /** Production per minute while working. */
+  produces: Partial<Record<Resource, number>>;
+  /** Added to every storage cap. */
+  storage: number;
+}
+
+/** The buildings table: rules from here, numbers from balance.ts (SPEC section 11). */
+export const BUILDINGS = Object.fromEntries(
+  (Object.keys(RULES) as BuildingId[]).map((id) => [
+    id,
+    { homes: 0, workers: 0, produces: {}, storage: 0, ...BUILDING_NUMBERS[id], ...RULES[id] },
+  ]),
+) as Record<BuildingId, BuildingDef>;
+
+/** Null if `type` can be built at (x, y), otherwise the one reason it cannot. */
+export function canBuild(
+  state: State,
+  type: BuildingId,
+  x: number,
+  y: number,
+  land = revealed(state),
+): string | null {
+  const def = BUILDINGS[type];
+  if (!land.has(key(x, y))) return 'Explore this land first';
+  if (state.buildings.some((b) => b.x === x && b.y === y)) return 'Something is already built here';
+  const here = terrain(state, x, y);
+  if (!def.placedOn.includes(here)) return `${def.name} can't be built on ${here}`;
+  const needs = def.needsNearby;
+  if (
+    needs &&
+    !AROUND.some(
+      ([dx, dy]) => land.has(key(x + dx, y + dy)) && terrain(state, x + dx, y + dy) === needs,
+    )
+  ) {
+    return `Needs ${needs} next to it`;
+  }
+  const short = RESOURCES.find((res) => state.resources[res] < (def.cost[res] ?? 0));
+  return short ? `Not enough ${short}` : null;
+}
+
+/** For each building in build order, whether it has the helpers it needs (SPEC section 12). */
+export function staffed(state: State): boolean[] {
+  let free = state.buildings.reduce((n, b) => n + BUILDINGS[b.type].homes, 0);
+  return state.buildings.map((b) => {
+    const need = BUILDINGS[b.type].workers;
+    if (need > free) return false;
+    free -= need;
+    return true;
+  });
+}

@@ -1,0 +1,159 @@
+import { describe, expect, it } from 'vitest';
+import { apply } from '../../src/sim/actions';
+import { BUILDINGS, canBuild, staffed, type BuildingId } from '../../src/sim/buildings';
+import { caps, helpers, rates } from '../../src/sim/economy';
+import { newWorld, type Resource, type State } from '../../src/sim/state';
+import { hash2 } from '../../src/sim/hash';
+import { revealed, type Terrain } from '../../src/sim/world';
+import { must, near, place, rich, spot } from './helpers';
+
+type Row = {
+  cost: Partial<Record<Resource, number>>;
+  on: Terrain[];
+  near?: Terrain;
+  homes?: number;
+  makes?: Partial<Record<Resource, number>>;
+  storage?: number;
+};
+
+// SPEC section 11, written out by hand so the data table is checked against the spec itself.
+const SPEC: Record<string, Row> = {
+  hut: { cost: { wood: 15 }, on: ['grass', 'sand'], homes: 2 },
+  woodcutter: { cost: { wood: 10 }, on: ['grass', 'sand'], near: 'forest', makes: { wood: 8 } },
+  quarry: { cost: { wood: 20 }, on: ['grass', 'sand'], near: 'rock', makes: { stone: 5 } },
+  dock: { cost: { wood: 15 }, on: ['grass', 'sand'], near: 'water', makes: { food: 6 } },
+  farm: { cost: { wood: 10, stone: 5 }, on: ['grass'], makes: { food: 5 } },
+  camp: { cost: { wood: 20, food: 20 }, on: ['grass', 'sand'], makes: { supplies: 3 } },
+  storehouse: { cost: { wood: 30, stone: 15 }, on: ['grass', 'sand'], storage: 200 },
+};
+const TERRAINS: Terrain[] = ['water', 'sand', 'grass', 'forest', 'rock'];
+
+it('has exactly the seven buildings of 0.1 so far, with stable ids', () => {
+  expect(Object.keys(BUILDINGS).sort()).toEqual(Object.keys(SPEC).sort());
+});
+
+describe.each(Object.entries(SPEC))('%s', (id, row) => {
+  const building = id as BuildingId;
+
+  it('costs what SPEC section 11 says', () => {
+    const before = rich();
+    const after = place(before, building);
+    for (const [res, amount] of Object.entries(before.resources) as [Resource, number][]) {
+      expect(amount - after.resources[res], res).toBe(row.cost[res] ?? 0);
+    }
+  });
+
+  it('goes only on its terrains', () => {
+    const state = rich();
+    for (const kind of TERRAINS) {
+      const at = spot(state, (_x, _y, t) => t === kind);
+      const reason = canBuild(state, building, at.x, at.y) ?? '';
+      // On its own terrains any refusal is about something else, such as the nearby rule.
+      if (row.on.includes(kind)) expect(reason, kind).not.toMatch(/can't be built on/);
+      else expect(reason, kind).toMatch(/can't be built on/);
+    }
+  });
+
+  if (row.near) {
+    it(`needs ${row.near} next to it`, () => {
+      const state = rich();
+      const kind = row.near!;
+      const lonely = spot(state, (x, y, t) => t === 'grass' && !near(state, x, y, kind));
+      expect(canBuild(state, building, lonely.x, lonely.y)).toBe(`Needs ${kind} next to it`);
+    });
+  }
+
+  it('has the effect SPEC section 11 says', () => {
+    // A hut first, so a building that needs a worker gets one.
+    const base = building === 'hut' ? rich() : place(rich(), 'hut');
+    const after = place(base, building);
+    expect(helpers(after).total - helpers(base).total).toBe(row.homes ?? 0);
+    expect(caps(after) - caps(base)).toBe(row.storage ?? 0);
+    const made = rates(after);
+    for (const res of ['wood', 'stone', 'food', 'supplies'] as Resource[]) {
+      expect(made[res] - rates(base)[res], res).toBe(row.makes?.[res] ?? 0);
+    }
+  });
+});
+
+describe('canBuild', () => {
+  it('says what is missing', () => {
+    const state: State = { ...rich(), resources: { wood: 14, stone: 0, food: 0, supplies: 0 } };
+    const at = spot(state, (_x, _y, t) => t === 'grass');
+    expect(canBuild(state, 'hut', at.x, at.y)).toBe('Not enough wood');
+    expect(canBuild(state, 'farm', at.x, at.y)).toBe('Not enough stone');
+  });
+
+  it('refuses land that is not explored, and tiles that are taken', () => {
+    const state = newWorld(1);
+    expect(canBuild(state, 'hut', 10, 10)).toBe('Explore this land first');
+    const built = must(state, { type: 'build', building: 'hut', x: 0, y: 0 });
+    expect(canBuild(built, 'hut', 0, 0)).toBe('Something is already built here');
+  });
+
+  it('counts only explored land as nearby', () => {
+    const state = rich();
+    const at = spot(state, (x, y, t) => t === 'grass' && near(state, x, y, 'forest'));
+    expect(canBuild(state, 'woodcutter', at.x, at.y)).toBeNull();
+    const alone: State = { ...state, reveals: [[at.x, at.y, 0]] };
+    expect(canBuild(alone, 'woodcutter', at.x, at.y)).toBe('Needs forest next to it');
+  });
+});
+
+describe('remove', () => {
+  it('refunds half the cost, rounded down', () => {
+    const built = place(rich(), 'farm');
+    const farm = built.buildings[0]!;
+    const result = apply(built, { type: 'remove', x: farm.x, y: farm.y });
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.state.buildings).toEqual([]);
+    expect(result.state.resources.wood - built.resources.wood).toBe(5);
+    expect(result.state.resources.stone - built.resources.stone).toBe(2);
+  });
+
+  it('needs a building on the tile', () => {
+    expect(apply(rich(), { type: 'remove', x: 0, y: 0 })).toEqual({
+      ok: false,
+      reason: 'Nothing is built here',
+    });
+  });
+});
+
+describe('helpers and jobs', () => {
+  it('gives helpers to buildings in the order they were built', () => {
+    let state = place(rich(), 'hut');
+    state = place(state, 'woodcutter');
+    state = place(state, 'woodcutter');
+    state = place(state, 'woodcutter');
+    expect(staffed(state)).toEqual([true, true, true, false]);
+    expect(helpers(state)).toEqual({ total: 2, used: 2 });
+    expect(rates(state).wood).toBe(16);
+
+    // Removing the first woodcutter frees a helper for the idle one.
+    const first = state.buildings[1]!;
+    state = must(state, { type: 'remove', x: first.x, y: first.y });
+    expect(staffed(state)).toEqual([true, true, true]);
+  });
+
+  it('leaves buildings idle without a home for their helper', () => {
+    const state = place(rich(), 'woodcutter');
+    expect(staffed(state)).toEqual([false]);
+    expect(helpers(state)).toEqual({ total: 0, used: 0 });
+    expect(rates(state).wood).toBe(0);
+  });
+});
+
+it('leaves room at the start for a woodcutter, a quarry and a fishing dock, for 200 seeds', () => {
+  for (let i = 0; i < 200; i++) {
+    const seed = Math.floor(hash2(2026, i, 0) * 2 ** 32);
+    const state: State = { ...newWorld(seed), resources: rich().resources };
+    const land = revealed(state);
+    for (const building of ['woodcutter', 'quarry', 'dock'] as const) {
+      const room = [...land].some((k) => {
+        const [x, y] = k.split(',').map(Number) as [number, number];
+        return canBuild(state, building, x, y, land) === null;
+      });
+      expect(room, `${building}, seed ${seed}`).toBe(true);
+    }
+  }
+});

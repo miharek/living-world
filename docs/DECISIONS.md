@@ -2,6 +2,39 @@
 
 A short log of decisions made while building. Newest milestone first.
 
+## M2, 16 December 2026
+
+- **Every start area has room for a woodcutter, a quarry and a fishing dock.** With only
+  rock in sight, 28 of 200 worlds had no grass or sand tile next to the rock, so no quarry
+  could be built and stone came only by tapping. The start search now also needs a
+  buildable tile next to forest, water and rock. SPEC section 8 updated. No saves exist
+  yet, so no world changes under a player.
+- **Building numbers live in `balance.ts`, names and placement rules in
+  `sim/buildings.ts`.** The two are joined into one table; adding a building means adding a
+  row to each, with no new branches.
+- **The state keeps `time` in real seconds since the world began.** Day and hour come from
+  it, so the clock needs no separate fields. Nights passed can be counted from it too when
+  insights need them (M4).
+- **Removing refunds even past the cap.** The spec says production stops at the cap; a
+  refund is not production, and nothing is ever taken away.
+- **Gathering stops at the cap** with "Wood storage is full", and sand gives nothing.
+- **Gathering needs an empty tile.** A tap on a building opens its sheet instead.
+- **Removing asks twice:** the first tap shows what comes back, the second removes.
+- **Unknown land shows "Not explored yet"** until exploring arrives in M3.
+- **The debug time slider is gone; a real 8-minute day runs.** For screenshots and tests,
+  `?hour=` starts the clock at an hour and `?still` stops time. In `?still` mode the page
+  also exposes `act`, the same door the UI's moves go through, so the screenshot script
+  can place buildings.
+- **The loop runs twice a second** (SPEC section 7) and skips while the tab is hidden; on
+  return the whole gap is advanced at once. The 8-hour cap on time away comes with saving
+  in M3.
+- **Idle buildings say "Needs a helper" in their sheet.** The grey marker in the scene is
+  part of M5.
+- **Lit windows wait for M5.** Night shows the buildings in the same dim blue as the land.
+- **A scripted test player** (`tests/sim/player.ts`) grows from the starting resources to
+  ten buildings by gathering alone, on 30 seeds, in under 100 moves. It is the start of the
+  balance bot in M4.
+
 ## M1, 16 December 2026
 
 - **"Within radius r" is a rounded disc**: `dx² + dy² <= r² + r`. It is used for reveals and

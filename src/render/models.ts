@@ -1,4 +1,5 @@
 import {
+  BoxGeometry,
   BufferAttribute,
   BufferGeometry,
   CircleGeometry,
@@ -117,3 +118,100 @@ export function frame(width: number, inset = 0.04): BufferGeometry {
   const ring = new RingGeometry(outer - width * Math.SQRT2, outer, 4, 1, Math.PI / 4);
   return paint(ring.rotateX(-Math.PI / 2), '#ffffff');
 }
+
+// Buildings (SPEC section 18). Each is built facing +z, the side the camera sees, on a tile
+// centred at the origin with its ground at y = 0.
+
+/** A box resting on y = `y`, its top face painted `top`. */
+function box(
+  w: number,
+  h: number,
+  d: number,
+  x: number,
+  y: number,
+  z: number,
+  color: string,
+  top = color,
+) {
+  return paint(new BoxGeometry(w, h, d).translate(x, y + h / 2, z), top, color);
+}
+
+/** A square pyramid roof over a `w` wide box whose walls end at `y`. */
+function pyramid(w: number, h: number, x: number, y: number, z: number, color: string) {
+  const r = (w / 2) * Math.SQRT2 * 1.18;
+  return paint(new ConeGeometry(r, h, 4).rotateY(Math.PI / 4).translate(x, y + h / 2, z), color);
+}
+
+/** A triangular prism lying along x, apex up, its base `width` wide resting on y = `y`. */
+function prism(width: number, length: number, x: number, y: number, z: number, color: string) {
+  const r = width / Math.sqrt(3);
+  return paint(
+    new CylinderGeometry(r, r, length, 3, 1, false, Math.PI / 2)
+      .rotateZ(Math.PI / 2)
+      .translate(x, y + r / 2, z),
+    color,
+  );
+}
+
+function house(w: number, h: number, x: number, z: number, roof: string) {
+  return [
+    box(w, h, w, x, 0, z, P.walls, P.wallShade),
+    box(w * 0.28, h * 0.62, 0.02, x, 0, z + w / 2, P.trunk),
+    box(0.02, h * 0.3, w * 0.26, x + w / 2, h * 0.42, z, P.wallShade),
+    pyramid(w, h * 0.95, x, h, z, roof),
+  ];
+}
+
+const log = (x: number, y: number, z: number) =>
+  paint(
+    new CylinderGeometry(0.05, 0.05, 0.34, 8).rotateZ(Math.PI / 2).translate(x, y + 0.05, z),
+    P.trunk,
+    P.plank,
+  );
+
+export const buildingModels = {
+  hut: () => merge(...house(0.42, 0.3, 0, 0, P.roofs[0])),
+  woodcutter: () =>
+    merge(
+      ...house(0.34, 0.26, -0.12, -0.1, P.roofs[1]),
+      log(0.12, 0, 0.22),
+      log(0.12, 0, 0.32),
+      log(0.12, 0.09, 0.27),
+    ),
+  quarry: () =>
+    merge(
+      box(0.2, 0.16, 0.2, -0.16, 0, -0.1, P.rockShade, P.rock),
+      box(0.2, 0.16, 0.2, 0.08, 0, -0.14, P.rockShade, P.rock),
+      box(0.2, 0.16, 0.2, -0.04, 0.16, -0.12, P.rockShade, P.rock),
+      box(0.16, 0.12, 0.16, 0.2, 0, 0.18, P.rockShade, P.rock),
+      box(0.16, 0.12, 0.16, -0.14, 0, 0.2, P.rockShade, P.rock),
+    ),
+  dock: () =>
+    merge(
+      box(0.3, 0.04, 0.9, 0, 0.0, 0.3, P.plank),
+      box(0.05, 0.12, 0.05, -0.13, -0.1, 0.7, P.trunk),
+      box(0.05, 0.12, 0.05, 0.13, -0.1, 0.7, P.trunk),
+      box(0.16, 0.06, 0.34, 0.3, -0.06, 0.62, P.trunk, P.plank),
+      box(0.12, 0.02, 0.06, 0.3, 0.0, 0.62, P.plank),
+    ),
+  farm: () =>
+    merge(
+      box(0.86, 0.03, 0.86, 0, 0, 0, P.soil[0]),
+      ...[-0.3, -0.1, 0.1, 0.3].map((z) =>
+        box(0.8, 0.07, 0.1, 0, 0.03, z, P.tree, P.treeHighlight),
+      ),
+    ),
+  camp: () =>
+    merge(
+      prism(0.4, 0.42, -0.05, 0, 0, P.walls),
+      box(0.025, 0.5, 0.025, 0.24, 0, 0.18, P.trunk),
+      box(0.012, 0.1, 0.16, 0.24, 0.38, 0.26, P.roofs[0]),
+      box(0.1, 0.06, 0.1, 0.18, 0, -0.22, P.trunk, P.plank),
+    ),
+  storehouse: () =>
+    merge(
+      box(0.74, 0.32, 0.5, 0, 0, 0, P.walls, P.wallShade),
+      box(0.22, 0.24, 0.02, 0, 0, 0.25, P.trunk),
+      prism(0.58, 0.82, 0, 0.32, 0, P.roofs[2]),
+    ),
+} satisfies Record<string, () => BufferGeometry>;

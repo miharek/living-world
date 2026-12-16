@@ -37,3 +37,35 @@ export const START = {
   minWater: 2,
   minRock: 1,
 };
+
+/** Real seconds in one game day (SPEC section 9). */
+export const DAY_SECONDS = 8 * 60;
+
+/** Resources a new world starts with (SPEC section 10). */
+export const START_RESOURCES = { wood: 40, stone: 10, food: 30, supplies: 12 };
+
+/** Storage cap of every resource before any storehouse (SPEC section 10). */
+export const BASE_CAP = 150;
+
+/**
+ * The numbers of each building (SPEC section 11): cost, helpers housed, workers needed,
+ * production per minute, and storage added to every cap. Names and placement rules live
+ * in `sim/buildings.ts`. Ids are written into saves and must never change meaning.
+ */
+export const BUILDING_NUMBERS = {
+  hut: { cost: { wood: 15 }, homes: 2 },
+  woodcutter: { cost: { wood: 10 }, workers: 1, produces: { wood: 8 } },
+  quarry: { cost: { wood: 20 }, workers: 1, produces: { stone: 5 } },
+  dock: { cost: { wood: 15 }, workers: 1, produces: { food: 6 } },
+  farm: { cost: { wood: 10, stone: 5 }, workers: 1, produces: { food: 5 } },
+  camp: { cost: { wood: 20, food: 20 }, workers: 1, produces: { supplies: 3 } },
+  storehouse: { cost: { wood: 30, stone: 15 }, storage: 200 },
+};
+
+/** What one tap gathers on each terrain (SPEC section 13). */
+export const GATHER = {
+  forest: { wood: 2 },
+  rock: { stone: 1 },
+  water: { food: 2 },
+  grass: { food: 1 },
+};

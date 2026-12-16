@@ -1,0 +1,40 @@
+import { START, START_RESOURCES } from '../balance';
+import type { BuildingId } from './buildings';
+import { findStart, type Land } from './world';
+
+export type Resource = 'wood' | 'stone' | 'food' | 'supplies';
+export type Resources = Record<Resource, number>;
+export const RESOURCES: Resource[] = ['wood', 'stone', 'food', 'supplies'];
+
+/** A building on the map. Its type id is written into saves and never changes meaning. */
+export interface Placed {
+  type: BuildingId;
+  x: number;
+  y: number;
+}
+
+/** The whole game state: one plain, serializable object. */
+export interface State extends Land {
+  /** Real seconds the world has run since it began. */
+  time: number;
+  resources: Resources;
+  /** Lifetime totals produced, by buildings and by gathering. */
+  produced: Resources;
+  /** Buildings in the order they were built; helpers are handed out in this order. */
+  buildings: Placed[];
+}
+
+export const noResources = (): Resources => ({ wood: 0, stone: 0, food: 0, supplies: 0 });
+
+/** A new world: start tile found, start area revealed, starting resources. */
+export function newWorld(seed: number): State {
+  return {
+    seed,
+    origin: findStart(seed),
+    reveals: [[0, 0, START.revealRadius]],
+    time: 0,
+    resources: { ...START_RESOURCES },
+    produced: noResources(),
+    buildings: [],
+  };
+}

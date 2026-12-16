@@ -13,8 +13,8 @@ export interface Tile {
 /** A reveal operation: every tile within `radius` of (x, y) becomes revealed land. */
 export type Reveal = [x: number, y: number, radius: number];
 
-/** The whole game state: one plain, serializable object. */
-export interface State {
+/** The part of the game state that describes the land. */
+export interface Land {
   seed: number;
   /** The start tile in noise coordinates. Game coordinate (0, 0) is this tile. */
   origin: { x: number; y: number };
@@ -35,7 +35,7 @@ export function terrainAt(seed: number, x: number, y: number): Terrain {
 }
 
 /** Terrain at game coordinates. */
-export function terrain(state: State, x: number, y: number): Terrain {
+export function terrain(state: Land, x: number, y: number): Terrain {
   return terrainAt(state.seed, x + state.origin.x, y + state.origin.y);
 }
 
@@ -51,13 +51,23 @@ export function disc(x: number, y: number, r: number): [number, number][] {
 
 export const key = (x: number, y: number) => `${x},${y}`;
 
-/** A new world: start tile found, start area revealed. */
-export function newWorld(seed: number): State {
-  return { seed, origin: findStart(seed), reveals: [[0, 0, START.revealRadius]] };
-}
+/** The 8 tiles around a tile: what "nearby" means (SPEC section 11). */
+export const AROUND = [
+  [-1, -1],
+  [0, -1],
+  [1, -1],
+  [-1, 0],
+  [1, 0],
+  [-1, 1],
+  [0, 1],
+  [1, 1],
+] as const;
+
+/** The start area has a grass or sand tile next to each of these: room for a woodcutter, a dock and a quarry. */
+const ROOM_BESIDE: Terrain[] = ['forest', 'water', 'rock'];
 
 /** Nearest grass tile to the noise origin with forest, water and rock close by (SPEC section 8). */
-function findStart(seed: number): { x: number; y: number } {
+export function findStart(seed: number): { x: number; y: number } {
   const cache = new Map<string, Terrain>();
   const at = (x: number, y: number) => {
     const k = key(x, y);
@@ -67,6 +77,17 @@ function findStart(seed: number): { x: number; y: number } {
   };
   const count = (x: number, y: number, r: number, kind: Terrain) =>
     disc(x, y, r).filter(([tx, ty]) => at(tx, ty) === kind).length;
+  const roomBeside = (x: number, y: number, kind: Terrain) => {
+    const area = disc(x, y, START.nearRadius);
+    const inArea = new Set(area.map(([tx, ty]) => key(tx, ty)));
+    return area.some(
+      ([tx, ty]) =>
+        (at(tx, ty) === 'grass' || at(tx, ty) === 'sand') &&
+        AROUND.some(
+          ([dx, dy]) => inArea.has(key(tx + dx, ty + dy)) && at(tx + dx, ty + dy) === kind,
+        ),
+    );
+  };
 
   for (let d = 0; d <= SEARCH_LIMIT; d++) {
     // The square ring at distance d, nearest tiles first.
@@ -78,7 +99,8 @@ function findStart(seed: number): { x: number; y: number } {
         at(x, y) === 'grass' &&
         count(x, y, START.nearRadius, 'forest') >= START.minForest &&
         count(x, y, START.nearRadius, 'water') >= START.minWater &&
-        count(x, y, START.nearRadius, 'rock') >= START.minRock
+        count(x, y, START.nearRadius, 'rock') >= START.minRock &&
+        ROOM_BESIDE.every((kind) => roomBeside(x, y, kind))
       ) {
         return { x, y };
       }
@@ -88,7 +110,7 @@ function findStart(seed: number): { x: number; y: number } {
 }
 
 /** The set of revealed tiles, rebuilt from the reveal operations. Keys come from `key`. */
-export function revealed(state: State): Set<string> {
+export function revealed(state: Pick<Land, 'reveals'>): Set<string> {
   const tiles = new Set<string>();
   for (const [x, y, r] of state.reveals)
     for (const [tx, ty] of disc(x, y, r)) tiles.add(key(tx, ty));
@@ -96,7 +118,7 @@ export function revealed(state: State): Set<string> {
 }
 
 /** Unrevealed tiles with a revealed neighbour in one of the four main directions. */
-export function frontier(state: State, land = revealed(state)): [number, number][] {
+export function frontier(state: Land, land = revealed(state)): [number, number][] {
   const found = new Map<string, [number, number]>();
   for (const k of land) {
     const [x, y] = k.split(',').map(Number) as [number, number];
@@ -114,7 +136,7 @@ export function frontier(state: State, land = revealed(state)): [number, number]
 }
 
 /** Revealed tiles with their terrain, for drawing. */
-export function revealedTiles(state: State, land = revealed(state)): Tile[] {
+export function revealedTiles(state: Land, land = revealed(state)): Tile[] {
   return [...land].map((k) => {
     const [x, y] = k.split(',').map(Number) as [number, number];
     return { x, y, terrain: terrain(state, x, y) };

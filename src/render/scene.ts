@@ -16,6 +16,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import { hash2 } from '../sim/hash';
+import type { Placed } from '../sim/state';
 import { key, type Terrain, type Tile } from '../sim/world';
 import { createCamera } from './camera';
 import { attachInput } from './input';
@@ -51,6 +52,8 @@ interface Batch {
 
 export interface WorldView {
   setHour(hour: number): void;
+  /** Redraws the buildings. Call when the list changes, not on every tick. */
+  setBuildings(buildings: Placed[]): void;
   /** Highlights a tile, or nothing. */
   select(tile: { x: number; y: number } | null): void;
 }
@@ -148,7 +151,42 @@ export function createScene(
     },
   });
 
+  const terrainOf = new Map(tiles.map((t) => [key(t.x, t.y), t.terrain]));
+  /** The turn that points a +z-facing model at a neighbouring water tile, sides first. */
+  const towardWater = (x: number, y: number) => {
+    const ways = [...SIDES.map(([dx, dy]) => [dx, dy]), [1, 1], [-1, 1], [1, -1], [-1, -1]];
+    const way = ways.find(([dx, dy]) => terrainOf.get(key(x + dx!, y + dy!)) === 'water');
+    return way ? Math.atan2(way[0]!, way[1]!) : 0;
+  };
+  const buildingMaterial = new MeshLambertMaterial({ vertexColors: true });
+  const buildingGeometry = new Map<Placed['type'], BufferGeometry>();
+  let buildingMeshes: InstancedMesh[] = [];
+  const dummy = new Object3D();
+
   return {
+    setBuildings(buildings) {
+      for (const mesh of buildingMeshes) {
+        scene.remove(mesh);
+        mesh.dispose();
+      }
+      const byType = new Map<Placed['type'], Placed[]>();
+      for (const b of buildings) byType.set(b.type, [...(byType.get(b.type) ?? []), b]);
+      buildingMeshes = [...byType].map(([type, list]) => {
+        let geometry = buildingGeometry.get(type);
+        if (!geometry) buildingGeometry.set(type, (geometry = models.buildingModels[type]()));
+        const mesh = new InstancedMesh(geometry, buildingMaterial, list.length);
+        list.forEach((b, i) => {
+          dummy.position.set(b.x, 0, b.y);
+          dummy.rotation.set(0, type === 'dock' ? towardWater(b.x, b.y) : 0, 0);
+          dummy.updateMatrix();
+          mesh.setMatrixAt(i, dummy.matrix);
+        });
+        mesh.castShadow = mesh.receiveShadow = true;
+        return mesh;
+      });
+      if (buildingMeshes.length) scene.add(...buildingMeshes);
+      requestRender();
+    },
     setHour(hour) {
       const l = lightingAt(hour);
       sun.color.copy(l.sun);

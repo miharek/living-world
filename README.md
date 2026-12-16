@@ -8,17 +8,25 @@ Play it at https://miharek.github.io/living-world/
 
 ## What works so far
 
-Milestones M0 and M1:
+Milestones M0 to M2:
 
 - A world generated from a seed: grass, sand, water, forest and rock, with a start area
-  that always has forest and water close by. Each load makes a new world until saving
-  arrives in M3; add `?seed=123` to the URL to open a particular one.
+  that always has room for a woodcutter, a quarry and a fishing dock. Each load makes a new
+  world until saving arrives in M3; add `?seed=123` to the URL to open a particular one.
+- Tap a tile to open its sheet: gather from it, or build one of seven buildings (hut,
+  woodcutter, quarry, fishing dock, farm, explorer camp, storehouse). A blocked building
+  says why. Tap a building to see what it does, or to remove it for half its cost back.
+- Helpers live in huts and work in buildings in the order they were built. A building
+  without one is idle.
+- The resource bar shows wood, stone, food and supplies with their caps and rates, and
+  helpers in use. Production runs on a real clock: one day lasts 8 minutes.
 - The start area floats in a soft sky as a slab with a grass lip, soil and stone on its
   sides. Faint outlined tiles around it mark the frontier, the land you can explore later.
 - Drag to pan, pinch or use the mouse wheel to zoom, tap a tile to select it.
 - Day and night lighting: a sun that crosses the sky with shadows, warm dawn and dusk, a dim
   blue night, and a sky gradient that follows the time of day.
-- A debug card at the bottom shows the world's name, a time slider and the selected tile.
+- A title card shows the world's name, the day and the time of day.
+- For screenshots and tests, `?hour=20` starts the clock at 20:00 and `?still` stops time.
 - The scene is drawn on demand, not every frame.
 
 ## Run
