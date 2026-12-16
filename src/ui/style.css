@@ -104,7 +104,7 @@ body {
 }
 
 .resource-bar .is-full small {
-  color: #b5482f;
+  color: #9a6a12;
   font-weight: 600;
 }
 
@@ -245,6 +245,12 @@ button:disabled {
   font-size: 12px;
 }
 
+/* Advice, not a refusal: the card can still be built. */
+.build .heads-up {
+  color: #9a6a12;
+  font-size: 12px;
+}
+
 .primary:disabled {
   background: rgb(20 34 43 / 0.35);
 }
@@ -257,7 +263,7 @@ button:disabled {
 
 .toasts {
   position: fixed;
-  top: calc(140px + env(safe-area-inset-top));
+  top: calc(152px + env(safe-area-inset-top));
   left: 8px;
   right: 8px;
   display: flex;
@@ -422,9 +428,11 @@ button:disabled {
   transform: translate(-50%, -100%);
   padding: 2px 8px;
   border-radius: 10px;
-  background: rgb(255 255 255 / 0.9);
-  font-size: 14px;
+  background: rgb(255 255 255 / 0.95);
+  box-shadow: 0 1px 4px rgb(20 34 43 / 0.3);
+  font-size: 15px;
   font-weight: 700;
+  color: var(--ink);
   white-space: nowrap;
   animation: pop 0.9s ease-out forwards;
 }

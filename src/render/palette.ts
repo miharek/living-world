@@ -18,6 +18,7 @@ export const PALETTE = {
   light: '#FFD66B',
   idle: '#9AA3AE',
   shirt: '#3E6E9E',
+  frontier: '#8FB0C8',
   skin: '#F0C9A0',
   rock: '#B9C1CC',
   rockShade: '#939CAB',

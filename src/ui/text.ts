@@ -18,6 +18,13 @@ export function duration(seconds: number): string {
   return m ? `${h} h ${m} min` : `${h} h`;
 }
 
+/** "wood", "wood and stone", "wood, stone and food" */
+export function listOf(words: string[]): string {
+  return words.length < 2
+    ? (words[0] ?? '')
+    : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`;
+}
+
 /** A number with at most one decimal: 8, 7.5. */
 export const num = (n: number) => String(Math.round(n * 10) / 10);
 

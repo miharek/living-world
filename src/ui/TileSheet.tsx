@@ -5,7 +5,7 @@ import { cannotClear, cannotGather, type Action } from '../sim/actions';
 import { BUILDINGS, canBuild, staffed, type BuildingId } from '../sim/buildings';
 import { cannotExplore, exploreCost } from '../sim/explore';
 import { boost, unlocked } from '../sim/insights';
-import { hunger } from '../sim/economy';
+import { helpers, hunger } from '../sim/economy';
 import { FIND_NAMES, findGifts, findHere } from '../sim/finds';
 import { season, type Season } from '../sim/time';
 import { SEASON_FACTORS } from '../balance';
@@ -46,6 +46,9 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
           Explore here · {exploreCost(t.x, t.y)} supplies
         </button>
         {why && <p class="why">{why}</p>}
+        {why === 'Not enough supplies' && !s.buildings.some((b) => b.type === 'camp') && (
+          <p class="why">An explorer camp makes supplies.</p>
+        )}
       </>
     );
   } else if (index >= 0) {
@@ -107,22 +110,27 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
         )}
         {fits.length > 0 && (
           <ul class="build-row" aria-label="Buildings">
-            {fits.map((id) => {
-              const why = canBuild(s, id, t.x, t.y, land);
-              return (
-                <li key={id}>
-                  <button
-                    class="build"
-                    disabled={why !== null}
-                    onClick={() => act({ type: 'build', building: id, ...t })}
-                  >
-                    <strong>{BUILDINGS[id].name}</strong>
-                    <span>{amounts(BUILDINGS[id].cost)}</span>
-                    {why && <span class="why">{why}</span>}
-                  </button>
-                </li>
-              );
-            })}
+            {byReach(fits.map((id) => ({ id, why: canBuild(s, id, t.x, t.y, land) }))).map(
+              ({ id, why }) => {
+                // A building that needs a helper when none is free is allowed, but said.
+                const crew = helpers(s);
+                const lonely = !why && BUILDINGS[id].workers > crew.total - crew.used;
+                return (
+                  <li key={id}>
+                    <button
+                      class="build"
+                      disabled={why !== null}
+                      onClick={() => act({ type: 'build', building: id, ...t })}
+                    >
+                      <strong>{BUILDINGS[id].name}</strong>
+                      <span>{amounts(BUILDINGS[id].cost)}</span>
+                      {why && <span class="why">{why}</span>}
+                      {lonely && <span class="heads-up">Will stand idle: no free helper</span>}
+                    </button>
+                  </li>
+                );
+              },
+            )}
           </ul>
         )}
       </>
@@ -142,6 +150,16 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
       </p>
     </section>
   );
+}
+
+/**
+ * The build row's order: what can be built now, then what needs only more resources, then what
+ * can't go on this tile. Within each, the table's order.
+ */
+function byReach<T extends { why: string | null }>(cards: T[]): T[] {
+  const rank = (why: string | null) =>
+    why === null ? 0 : why.startsWith('Not enough') || why.startsWith('Needs room') ? 1 : 2;
+  return [...cards].sort((a, b) => rank(a.why) - rank(b.why));
 }
 
 /** Clearing forest or rock to grass, to make room for building (SPEC section 11a). */

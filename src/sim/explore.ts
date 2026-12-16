@@ -1,6 +1,7 @@
+import { BUILDINGS, caps, staffed, type BuildingId } from './buildings';
 import { hunger } from './economy';
 import { EXPLORE } from '../balance';
-import { noResources, RESOURCES, type Resources, type State } from './state';
+import { noResources, RESOURCES, type Resource, type Resources, type State } from './state';
 import { exploreRadius } from './insights';
 import { nights, season, type Season } from './time';
 import { frontier, key, revealed } from './world';
@@ -44,11 +45,16 @@ export interface AwayReport {
   hungry: boolean;
   /** The season now, if it is not the one the player left in. */
   season: Season | null;
+  /** Resources that reached their cap, so the store stopped what was made. */
+  full: Resource[];
+  /** Kinds of building standing idle for want of a helper, once each, in build order. */
+  idle: BuildingId[];
 }
 
 /** What happened between two states of the same world (SPEC section 13). */
 export function awayReport(before: State, after: State): AwayReport {
   const gained = noResources();
+  const working = staffed(after);
   for (const res of RESOURCES) gained[res] = after.produced[res] - before.produced[res];
   return {
     seconds: after.time - before.time,
@@ -58,5 +64,13 @@ export function awayReport(before: State, after: State): AwayReport {
     eaten: Math.max(0, before.resources.food + gained.food - after.resources.food),
     hungry: hunger(after) < 1,
     season: season(after) === season(before) ? null : season(after),
+    full: RESOURCES.filter((res) => gained[res] > 0 && after.resources[res] >= caps(after)),
+    idle: [
+      ...new Set(
+        after.buildings
+          .filter((b, i) => BUILDINGS[b.type].workers > 0 && !working[i])
+          .map((b) => b.type),
+      ),
+    ],
   };
 }

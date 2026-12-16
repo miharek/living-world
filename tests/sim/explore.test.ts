@@ -73,7 +73,17 @@ describe('away report', () => {
       eaten: 0,
       hungry: true,
       season: 'autumn',
+      // Wood reached its cap of 150, so the store stopped it.
+      full: ['wood'],
+      idle: [],
     });
+  });
+
+  it('names the buildings that stood idle for want of a helper', () => {
+    const state = place(place(place(rich(), 'hut'), 'woodcutter'), 'woodcutter');
+    const crowded = place(state, 'camp');
+    expect(awayReport(crowded, advance(crowded, 600)).idle).toEqual(['camp']);
+    expect(awayReport(state, advance(state, 600)).idle).toEqual([]);
   });
 
   it('says how much people ate', () => {

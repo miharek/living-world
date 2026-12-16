@@ -49,7 +49,14 @@ export function Game(props: Props) {
     );
   return (
     <>
-      <TopBar name={name} state={state} open={() => (panel.value = true)} />
+      <TopBar
+        name={name}
+        state={state}
+        open={() => {
+          selected.value = null;
+          panel.value = true;
+        }}
+      />
       <Toasts toasts={toasts} />
       <Pops pops={pops} />
       <TileSheet

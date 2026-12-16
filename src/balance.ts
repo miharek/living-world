@@ -97,6 +97,12 @@ export const INSIGHT_NUMBERS = {
   greatWorks: { buildings: 25 },
 };
 
+/**
+ * When the age changes (SPEC section 16): a lean needs `start` to end the first days, and must
+ * lead the current age's lean by `lead` to take its place.
+ */
+export const AGE = { start: 3, lead: 1 };
+
 /** What each building adds to the three leans that name the age (SPEC section 16). */
 export const LEAN = {
   water: { dock: 1, 'stilt-house': 2, smokehouse: 1, harbour: 2, lighthouse: 3 },

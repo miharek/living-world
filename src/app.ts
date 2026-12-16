@@ -94,7 +94,15 @@ function act(action: Action) {
     saveNow();
   }
   notice.value = result.ok ? null : result.reason;
-  if (result.ok && (action.type === 'gather' || action.type === 'search')) {
+  // New land is the reward for exploring: close the sheet and bring the land into view.
+  if (result.ok && action.type === 'explore') {
+    selected.value = null;
+    view.centerOn(action);
+  }
+  if (
+    result.ok &&
+    (action.type === 'gather' || action.type === 'search' || action.type === 'clear')
+  ) {
     const at = view.screenOf(action.x, action.y);
     const text = RESOURCES.filter((r) => result.state.produced[r] > before.produced[r])
       .map((r) => `+${Math.round(result.state.produced[r] - before.produced[r])} ${r}`)

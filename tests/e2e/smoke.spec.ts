@@ -176,8 +176,30 @@ test('exploring a frontier tile grows the land', async ({ page }) => {
   await page.mouse.click(at.x, at.y);
   await expect(sheet(page).getByRole('heading')).toHaveText('Unknown land');
   await sheet(page).getByRole('button', { name: 'Explore here · 6 supplies' }).click();
-  await expect(sheet(page).getByRole('heading')).not.toHaveText('Unknown land');
+  // The sheet closes and the view moves to the new land, which is no longer unknown.
+  await expect(sheet(page)).toHaveCount(0);
   await expect(page.locator('.resource-bar li').nth(3)).toContainText('6/150');
+  await page.waitForTimeout(400);
+  const now = await page.evaluate(() => (window as unknown as Hooks).screenOf(4, 0));
+  const c = centre(page);
+  expect(Math.abs(now.x - c.x)).toBeLessThan(4);
+  expect(Math.abs(now.y - c.y)).toBeLessThan(4);
+  await page.mouse.click(now.x, now.y);
+  await expect(sheet(page).getByRole('heading')).not.toHaveText('Unknown land');
+});
+
+test('a building with no free helper is said to stand idle, before and after', async ({ page }) => {
+  await open(page);
+  const c = centre(page);
+  await page.mouse.click(c.x, c.y);
+  const cards = sheet(page).locator('.build');
+  // The cards that can be built now come first.
+  await expect(cards.first()).toBeEnabled();
+  const camp = sheet(page).getByRole('button', { name: /^Explorer camp/ });
+  await expect(camp).toContainText('Will stand idle: no free helper');
+  await camp.click();
+  await expect(page.getByTestId('idle')).toHaveText('1 idle');
+  await expect(sheet(page)).toContainText('Needs a helper');
 });
 
 test('a reload keeps the world, and a later return reports the time away', async ({ page }) => {
@@ -222,7 +244,8 @@ test('two fishing docks bring an insight, its toast and the stilt house', async 
   const { moves, state } = grow(1, ['dock', 'dock']);
   await page.evaluate((list) => list.forEach((m) => (window as unknown as Hooks).act(m)), moves);
   await expect(page.getByRole('status')).toHaveText('Your people learned to build on water.');
-  await expect(page.locator('.title-card')).toContainText('The Age of Reeds');
+  // Two docks are not yet enough to name an age: that takes a lean of 3.
+  await expect(page.locator('.title-card')).toContainText('The First Days');
 
   const land = revealed(state);
   const [wx, wy] = [...land]

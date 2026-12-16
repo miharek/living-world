@@ -109,6 +109,8 @@ export interface WorldView {
   screenOf(x: number, y: number): { x: number; y: number };
   /** Pans, gently, so a tile shows between two heights of the screen. */
   keepInView(tile: { x: number; y: number }, top: number, bottom: number): void;
+  /** Glides the view until the tile is in the middle of the screen. */
+  centerOn(tile: { x: number; y: number }): void;
 }
 
 /**
@@ -145,6 +147,20 @@ export function createScene(
   const highlight = new Mesh(models.frame(0.08), new MeshBasicMaterial({ color: 0xffffff }));
   highlight.visible = false;
   scene.add(highlight);
+
+  /** Pans the view by (across, shift) pixels, over a few frames unless motion is reduced. */
+  function glide(across: number, shift: number) {
+    if (!shift && !across) return;
+    const still = document.documentElement.classList.contains('reduce-motion');
+    const steps = still ? 1 : 12;
+    let done = 0;
+    const step = () => {
+      view.pan(-across / steps, -shift / steps);
+      requestRender();
+      if (++done < steps) requestAnimationFrame(step);
+    };
+    step();
+  }
 
   let frames = 0;
   let queued = false;
@@ -217,8 +233,13 @@ export function createScene(
     scene.add(mesh);
     return mesh;
   };
+  // Figures cast no shadow: too small to show one, and it would cost a draw call.
   let workers = empty(models.helper(), buildingMaterial);
-  workers.castShadow = true;
+  // Find markers glow a little, so they still show at night.
+  let marks = empty(
+    models.findMarker(),
+    new MeshLambertMaterial({ vertexColors: true, emissive: P.light, emissiveIntensity: 0.45 }),
+  );
   let markers = empty(
     new OctahedronGeometry(0.07),
     new MeshLambertMaterial({ color: P.idle, emissive: P.idle, emissiveIntensity: 0.25 }),
@@ -255,16 +276,11 @@ export function createScene(
       const side = Math.min(80, container.clientWidth / 4);
       const right = container.clientWidth - side;
       const across = x > right ? x - right : x < side ? x - side : 0;
-      if (!shift && !across) return;
-      const still = document.documentElement.classList.contains('reduce-motion');
-      const steps = still ? 1 : 12;
-      let done = 0;
-      const step = () => {
-        view.pan(-across / steps, -shift / steps);
-        requestRender();
-        if (++done < steps) requestAnimationFrame(step);
-      };
-      step();
+      glide(across, shift);
+    },
+    centerOn(tile) {
+      const { x, y } = view.screenOf(tile.x, tile.y);
+      glide(x - container.clientWidth / 2, y - container.clientHeight / 2);
     },
     setLand(tiles, frontier, season) {
       const old = new Set<{ dispose(): void }>();
@@ -301,6 +317,7 @@ export function createScene(
       }
       const byKind = new Map<string, typeof finds>();
       for (const f of finds) byKind.set(f.kind, [...(byKind.get(f.kind) ?? []), f]);
+      const spots: [number, number][] = [];
       findMeshes = [...byKind].map(([kind, list]) => {
         const type = kind as keyof typeof models.findModels;
         let geometry = findGeometry.get(type);
@@ -308,6 +325,7 @@ export function createScene(
         const mesh = new InstancedMesh(geometry, buildingMaterial, list.length);
         // Trees and peaks fill a tile's middle, so a find there sits at the front corner.
         const aside = type === 'berries' || type === 'cairn' ? 0.26 : 0;
+        list.forEach((f) => spots.push([f.x + aside, f.y + aside]));
         list.forEach((f, i) => {
           dummy.position.set(f.x + aside, 0, f.y + aside);
           dummy.rotation.set(0, 0, 0);
@@ -318,6 +336,15 @@ export function createScene(
         return mesh;
       });
       if (findMeshes.length) scene.add(...findMeshes);
+      if (spots.length > marks.instanceMatrix.count) marks = grow(marks, spots.length * 2);
+      spots.forEach(([x, z], i) => {
+        dummy.position.set(x, 0, z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.updateMatrix();
+        marks.setMatrixAt(i, dummy.matrix);
+      });
+      marks.count = spots.length;
+      marks.instanceMatrix.needsUpdate = true;
       requestRender();
     },
     setShadows(on) {
@@ -468,10 +495,17 @@ function layout(seed: number, tiles: Tile[], frontier: [number, number][], seaso
   const glints = batch(models.glint());
   const falls = batch(models.waterfall());
   // Frontier tiles: a faint mist with a fine outline, so they read as tappable but unknown.
-  const ghost = (opacity: number) =>
-    new MeshLambertMaterial({ vertexColors: true, transparent: true, opacity, depthWrite: false });
-  const unknown = batch(top, ghost(0.2));
-  const unknownEdge = batch(models.frame(0.025, 0.02), ghost(0.7));
+  // The outline is tinted blue-grey: plain white vanished against the pale day sky.
+  const ghost = (opacity: number, color = '#ffffff') =>
+    new MeshLambertMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity,
+      depthWrite: false,
+      color,
+    });
+  const unknown = batch(top, ghost(0.3));
+  const unknownEdge = batch(models.frame(0.03, 0.02), ghost(0.85, P.frontier));
 
   const dummy = new Object3D();
   const put = (b: Batch, x: number, y: number, z: number, rot = 0, s = 1, sy = s) => {

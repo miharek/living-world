@@ -1,4 +1,4 @@
-import { LEAN } from '../balance';
+import { AGE, LEAN } from '../balance';
 import type { State } from './state';
 
 export const AGE_NAMES = {
@@ -19,11 +19,18 @@ export function lean(state: State): Record<Lean, number> {
   return score;
 }
 
-/** The age the highest lean names. With no such buildings it is the first days; a tie keeps the age. */
+/**
+ * The age the highest lean names, once it is high enough. The age holds until another lean
+ * leads it clearly, so one building does not flip it back and forth.
+ */
 export function ageOf(state: State): Age {
   const score = lean(state);
   const top = Math.max(...Object.values(score));
   if (top === 0) return 'first';
   const leaders = (Object.keys(score) as Lean[]).filter((k) => score[k] === top);
-  return leaders.length === 1 ? leaders[0]! : (state.age as Age);
+  const now = state.age as Age;
+  if (leaders.length > 1 || leaders[0] === now) return now;
+  const leader = leaders[0]!;
+  if (now === 'first') return top >= AGE.start ? leader : 'first';
+  return top >= score[now as Lean] + AGE.lead ? leader : now;
 }

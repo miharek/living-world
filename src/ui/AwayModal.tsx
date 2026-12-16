@@ -2,7 +2,8 @@ import type { AwayReport } from '../sim/explore';
 import { INSIGHTS } from '../sim/insights';
 import { RESOURCES } from '../sim/state';
 import { Modal } from './Modal';
-import { duration, SEASON_NEWS } from './text';
+import { BUILDINGS } from '../sim/buildings';
+import { duration, listOf, SEASON_NEWS } from './text';
 
 /** What happened while the player was away (SPEC section 13). */
 export function AwayModal({ report, close }: { report: AwayReport; close: () => void }) {
@@ -28,6 +29,21 @@ export function AwayModal({ report, close }: { report: AwayReport; close: () => 
         </ul>
       ) : (
         <p>Nothing was made. Buildings with a helper keep working while you are away.</p>
+      )}
+      {report.full.length > 0 && (
+        <p>
+          The {listOf(report.full)} {report.full.length > 1 ? 'stores' : 'store'} filled up, so some
+          was lost. A storehouse holds more.
+        </p>
+      )}
+      {report.idle.length > 0 && (
+        <p>
+          Your {listOf(report.idle.map((id) => BUILDINGS[id].name.toLowerCase()))}{' '}
+          {report.idle.length > 1
+            ? 'stood idle: they need helpers.'
+            : 'stood idle: it needs a helper.'}{' '}
+          A hut houses two.
+        </p>
       )}
       {report.season && <p>{SEASON_NEWS[report.season]}</p>}
       {report.eaten >= 1 && (

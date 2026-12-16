@@ -19,6 +19,23 @@ findings and what became of them are in `docs/PLAYTEST.md`, Review 8.
 - **The balance bot's "never stuck" means no useful move for a whole game day.** Waiting
   for production or for tiles to grow back is part of the game now, not a soft lock. The
   bot's plan gained two quarries: its tower used to be paid for with rock taps.
+- **Idle buildings are said everywhere:** a build card warns in amber "Will stand idle: no
+  free helper" (still allowed), the bar shows "1 idle" under helpers, and the away report
+  names what stood idle. The camp was built idle and stayed so for an hour unnoticed.
+- **The away report says when a store filled up,** and that a storehouse holds more.
+- **Out of supplies with no camp, the explore sheet says "An explorer camp makes
+  supplies."**
+- **After exploring, the sheet closes and the view glides to centre the new land.** On a
+  phone it used to appear off screen or behind the sheet.
+- **The build row lists what can be built now first,** then what needs more resources,
+  then what can't go on this tile.
+- **The frontier outline is blue-grey and a little stronger;** white vanished on the day sky.
+- **Ages change less often:** a lean of 3 ends the first days, and a new lean must lead by
+  1. The age had changed three times in 20 seconds of an opening.
+- **Smaller fixes:** the world panel closes the tile sheet and closes on a tap outside it;
+  find markers glow at night; pops have a shadow; full stores are amber, not error red; the
+  season toast clears the title card. Helper figures no longer cast shadows, which keeps
+  the big world within its 40 draw calls with the new marker mesh.
 - **The M2 test player now gathers and waits,** and must reach ten buildings within half
   an hour of game time as well as in under 100 moves.
 

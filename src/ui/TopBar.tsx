@@ -1,4 +1,5 @@
 import type { Signal } from '@preact/signals';
+import { BUILDINGS, staffed } from '../sim/buildings';
 import { caps, effectiveRates, helpers, hunger } from '../sim/economy';
 import { AGE_NAMES, type Age } from '../sim/lean';
 import { RESOURCES, type State } from '../sim/state';
@@ -13,6 +14,9 @@ export function TopBar(props: { name: string; state: Signal<State>; open: () => 
   const rate = effectiveRates(s);
   const work = hunger(s);
   const crew = helpers(s);
+  // Buildings that need a helper and have none: said here so they are never missed.
+  const working = staffed(s);
+  const idle = s.buildings.filter((b, i) => BUILDINGS[b.type].workers > 0 && !working[i]).length;
   return (
     <header class="top">
       <button
@@ -50,6 +54,9 @@ export function TopBar(props: { name: string; state: Signal<State>; open: () => 
           <span class="amount" data-testid="helpers">
             {crew.used}
             <small>/{crew.total}</small>
+          </span>
+          <span class="rate is-falling" data-testid="idle">
+            {idle ? `${idle} idle` : '\u00a0'}
           </span>
         </li>
       </ul>

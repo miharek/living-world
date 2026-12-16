@@ -27,18 +27,27 @@ describe('lean and age (SPEC section 16)', () => {
     ).toEqual({ water: 3, growth: 1.5, stone: 4 });
   });
 
-  it('names the age after the highest score', () => {
+  it('names the age after the highest score, once it reaches 3', () => {
     expect(ageOf(world([]))).toBe('first');
     expect(ageOf(world(['hut', 'lantern', 'storehouse']))).toBe('first');
-    expect(ageOf(world(['dock']))).toBe('water');
-    expect(ageOf(world(['farm', 'dock', 'woodcutter']))).toBe('growth');
+    expect(ageOf(world(['dock']))).toBe('first');
+    expect(ageOf(world(['dock', 'dock']))).toBe('first');
+    expect(ageOf(world(['dock', 'dock', 'dock']))).toBe('water');
+    expect(ageOf(world(['farm', 'farm', 'farm', 'dock', 'woodcutter']))).toBe('growth');
     expect(ageOf(world(['quarry', 'farm', 'sawmill']))).toBe('stone');
   });
 
-  it('keeps the previous age on a tie', () => {
-    expect(ageOf(world(['dock', 'farm'], 'water'))).toBe('water');
-    expect(ageOf(world(['dock', 'farm'], 'growth'))).toBe('growth');
-    expect(ageOf(world(['dock', 'farm'], 'first'))).toBe('first');
+  it('keeps the age until another lean leads it by at least 1', () => {
+    const docks = ['dock', 'dock', 'dock'] as const;
+    expect(ageOf(world([...docks, 'farm', 'farm', 'farm'], 'water'))).toBe('water');
+    expect(ageOf(world([...docks, 'farm', 'farm', 'farm', 'woodcutter'], 'water'))).toBe('water');
+    expect(ageOf(world([...docks, 'farm', 'farm', 'farm', 'farm'], 'water'))).toBe('growth');
+    // A tie at the start keeps the first days.
+    expect(ageOf(world(['dock', 'dock', 'dock', 'farm', 'farm', 'farm'], 'first'))).toBe('first');
+  });
+
+  it('returns to the first days when nothing that leans is left', () => {
+    expect(ageOf(world(['hut'], 'water'))).toBe('first');
   });
 
   it('has a name for every age', () => {

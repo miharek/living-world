@@ -397,8 +397,11 @@ Three scores describe what the player has built:
   for the stone tower
 
 The highest score names the age: "the Age of Reeds" for water, "the Age of
-Orchards" for growth, "the Age of Chisels" for stone. With no buildings of
-these kinds the age is "the First Days". Ties keep the previous age.
+Orchards" for growth, "the Age of Chisels" for stone. The first days last until
+one lean reaches 3; after that a lean must lead the current age's lean by at
+least 1 to take its place, so one building does not flip the age back and
+forth. Ties keep the previous age. With nothing that leans left, the age is
+"the First Days" again.
 
 The age appears in the title card. It is a description of what happened, never
 a gate.

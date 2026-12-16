@@ -15,7 +15,12 @@ export function Modal({ title, action, close, children }: Props) {
   // Focus goes to the dialog itself, so screen readers start at its title and no ring shows.
   useEffect(() => dialog.current?.focus(), []);
   return (
-    <div class="backdrop" onKeyDown={(e) => e.key === 'Escape' && close()}>
+    <div
+      class="backdrop"
+      onKeyDown={(e) => e.key === 'Escape' && close()}
+      // A tap on the dimmed space around the card closes it, as the button does.
+      onClick={(e) => e.target === e.currentTarget && close()}
+    >
       <section
         ref={dialog}
         tabIndex={-1}

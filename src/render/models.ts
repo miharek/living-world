@@ -361,7 +361,8 @@ export const helper = () =>
 
 // Finds (SPEC section 14a): small props on a tile, each with a gold marker floating above.
 
-const marker = () =>
+/** The gold marker over a find; drawn on its own so it can glow at night. */
+export const findMarker = () =>
   paint(new OctahedronGeometry(0.09).rotateY(Math.PI / 4).translate(0, 0.78, 0), P.light);
 
 const pebble = (r: number, x: number, y: number, z: number, color: string) =>
@@ -373,7 +374,6 @@ export const findModels = {
       box(0.09, 0.34, 0.09, -0.13, 0, -0.06, P.stone[0], P.rock),
       box(0.09, 0.2, 0.09, 0.11, 0, -0.12, P.stone[0], P.rock),
       box(0.3, 0.07, 0.09, 0.02, 0, 0.14, P.stone[1], P.rock),
-      marker(),
     ),
   berries: () =>
     merge(
@@ -385,7 +385,6 @@ export const findModels = {
         [0.12, 0.1, -0.04],
         [-0.11, 0.09, -0.06],
       ].map(([x, y, z]) => paint(new SphereGeometry(0.03, 6, 4).translate(x!, y!, z!), '#D8394B')),
-      marker(),
     ),
   driftwood: () =>
     merge(
@@ -402,13 +401,11 @@ export const findModels = {
         '#C9B89C',
         '#A8957A',
       ),
-      marker(),
     ),
   cairn: () =>
     merge(
       pebble(0.1, 0, 0, 0, P.stone[0]),
       pebble(0.075, 0.01, 0.15, 0, P.rock),
       pebble(0.05, 0, 0.27, 0.01, P.stone[0]),
-      marker(),
     ),
 } as const;
