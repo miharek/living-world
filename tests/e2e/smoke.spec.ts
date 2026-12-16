@@ -336,3 +336,16 @@ test('a find on explored land is searched once, from its sheet', async ({ page }
   await expect(sheet(page)).not.toContainText('Search it before you build.');
   await expect(sheet(page).getByRole('button', { name: /^Search/ })).toHaveCount(0);
 });
+
+test('a nudge comes once when food is running low', async ({ page }) => {
+  const { state } = grow(1, ['hut', 'woodcutter']);
+  await page.addInitScript(
+    (save) => localStorage.setItem('living-world.save', JSON.stringify(save)),
+    toSave({ ...state, resources: { ...state.resources, food: 10 } }, Date.now()),
+  );
+  await page.goto('/?still');
+  await page.waitForSelector('#scene canvas[data-frames]');
+  await expect(page.getByRole('status')).toHaveText(
+    'Food is running low. A fishing dock or a farm makes more.',
+  );
+});

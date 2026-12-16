@@ -113,7 +113,7 @@ export const SEASON_FACTORS = {
 } as const satisfies Record<string, Partial<Record<keyof typeof BUILDING_NUMBERS, number>>>;
 
 /** Food each person living in a home eats a minute. */
-export const EAT_PER_MINUTE = 0.5;
+export const EAT_PER_MINUTE = 0.75;
 
 /** The slowest other work gets when the food runs out: half speed. Nothing else is lost. */
 export const HUNGER_FLOOR = 0.5;
@@ -137,3 +137,6 @@ export const FIND_MIN_DISTANCE = 5;
 
 /** Each tile of distance from the start adds this share to what a find gives. */
 export const FIND_GROWTH = 0.1;
+
+/** Below this much food, while it is falling, the player gets one nudge to make more. */
+export const LOW_FOOD = 15;

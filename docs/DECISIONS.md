@@ -25,6 +25,13 @@ A short log of decisions made while building. Newest milestone first.
 - **Survival without failure.** Hard rule 4 forbids fail states, so running out of food never
   destroys or takes anything: other work slows, to no less than half, and recovers as soon as
   there is food. Tapping water or grass for food always works.
+- **Eating is 0.75 food a minute, raised from 0.5 after a winter test.** The balance bot's
+  colony (19 people, two docks, three farms) played 30 minutes, then idled six hours. At 0.5
+  winter cost it nothing; at 0.75 it uses about 300 of 750 food each winter and is never
+  hungry. A fishing dock now feeds eight people, so an unprepared colony feels winter.
+- **A nudge, once a session,** when food is under 15 and falling: "Food is running low. A
+  fishing dock or a farm makes more." A new player with a hut and no food building would
+  otherwise run out in about 20 minutes without knowing why.
 - **Only food buildings feel the season.** Wood, stone and supplies stay steady so the
   pressure has one clear cause: winter means less food, and autumn is for storing it.
 - **Everyone housed eats**, not only those with a job. A hut is two mouths whether or not

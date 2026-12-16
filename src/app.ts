@@ -6,12 +6,13 @@ import {
   AWAY_REPORT_MIN_SECONDS,
   DAY_SECONDS,
   START_HOUR,
+  LOW_FOOD,
 } from './balance';
 import { createScene } from './render/scene';
 import { fromSave, toSave } from './save/format';
 import { keepUnreadable, readSave, writeSave, writeSaveNow } from './save/storage';
 import { apply, type Action } from './sim/actions';
-import { advance } from './sim/economy';
+import { advance, effectiveRates } from './sim/economy';
 import { awayReport, type AwayReport } from './sim/explore';
 import { newWorld, type State } from './sim/state';
 import { clock, season } from './sim/time';
@@ -151,6 +152,18 @@ effect(() => {
   const next = now.value;
   if (next !== lastSeason && !report.peek()) toasts.value = [...toasts.peek(), SEASON_NEWS[next]];
   lastSeason = next;
+});
+
+// Once a session, a nudge when the store is about to run dry and nothing makes up for it.
+const lowFood = computed(() => {
+  const s = state.value;
+  return s.resources.food < LOW_FOOD && effectiveRates(s).food < 0;
+});
+let warned = false;
+effect(() => {
+  if (!lowFood.value || warned) return;
+  warned = true;
+  toasts.value = [...toasts.peek(), 'Food is running low. A fishing dock or a farm makes more.'];
 });
 
 const reveals = computed(() => state.value.reveals);

@@ -80,7 +80,7 @@ describe('away report', () => {
     const built = place(place(rich(), 'hut'), 'woodcutter');
     const state: State = { ...built, resources: { ...built.resources, food: 100 } };
     const report = awayReport(state, advance(state, 600));
-    expect(report.eaten).toBeCloseTo(10);
+    expect(report.eaten).toBeCloseTo(15);
     expect(report.hungry).toBe(false);
     expect(report.season).toBeNull();
   });

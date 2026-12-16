@@ -281,7 +281,7 @@ A gentle survival layer. Hard rule 4 still holds: nothing is ever lost.
   autumn and winter. A season starts at midnight.
 - Farms make 25% more in summer and a quarter as much in winter. Fishing docks
   make half as much in winter.
-- Everyone living in a home eats 0.5 food a minute. The resource bar shows food
+- Everyone living in a home eats 0.75 food a minute. The resource bar shows food
   after eating, so it can fall.
 - When the food store is empty and people eat more than is made, other work
   slows to the share of food they get, never below half. Food buildings keep

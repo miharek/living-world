@@ -31,3 +31,10 @@ explored the edge.
 | Farm fields stay green in winter.                                               | Open, small.                                                     |
 | Exploring only finds more of the same land.                                     | Done in M7: finds, worth more farther out.                       |
 | A tapped tile at the screen's side stayed half off screen.                      | Done: the view pans sideways too.                                |
+
+## Review 3, 16 December 2026 (winter tuning)
+
+| Finding                                                                        | Status                                                                          |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| Winter cost a grown colony nothing: food still rose in winter at 0.5 a person. | Done: 0.75 a person; a grown colony now uses about 300 of 750 food each winter. |
+| A new player with a hut and no food building runs dry with no hint why.        | Done: a one-time nudge when food is low and falling.                            |
