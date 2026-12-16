@@ -25,6 +25,9 @@ A short log of decisions made while building. Newest milestone first.
   `?hour=` starts the clock at an hour and `?still` stops time. In `?still` mode the page
   also exposes `act`, the same door the UI's moves go through, so the screenshot script
   can place buildings.
+- **Time can't be set or stopped in the deployed game.** The `?hour=` and `?still` switches
+  exist only in the test build (`VITE_TEST_HOOKS=1`), which Playwright makes and nothing
+  deploys.
 - **The loop runs twice a second** (SPEC section 7) and skips while the tab is hidden; on
   return the whole gap is advanced at once. The 8-hour cap on time away comes with saving
   in M3.

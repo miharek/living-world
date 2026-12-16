@@ -26,7 +26,9 @@ Milestones M0 to M2:
 - Day and night lighting: a sun that crosses the sky with shadows, warm dawn and dusk, a dim
   blue night, and a sky gradient that follows the time of day.
 - A title card shows the world's name, the day and the time of day.
-- For screenshots and tests, `?hour=20` starts the clock at 20:00 and `?still` stops time.
+- Time belongs to the game: it can't be set or stopped. Only the test build that
+  `npm run e2e` and `npm run shots` make has `?hour=20` (start at 20:00) and `?still` (stop
+  time), for steady screenshots.
 - The scene is drawn on demand, not every frame.
 
 ## Run

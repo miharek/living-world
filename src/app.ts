@@ -14,10 +14,11 @@ import './ui/style.css';
 const params = new URLSearchParams(location.search);
 // shortcut: a new random world on every load until saving arrives (M3); ?seed= pins one.
 const seed = Number(params.get('seed')) || crypto.getRandomValues(new Uint32Array(1))[0]!;
-// For screenshots and tests: ?hour= starts the clock at that hour instead of 08:00, and
-// ?still stops time.
-const still = params.has('still');
-const startHour = Number(params.get('hour') ?? START_HOUR);
+// Time belongs to the game. Only the test build (VITE_TEST_HOOKS=1, never deployed) lets
+// screenshots and tests start the clock at ?hour= and stop it with ?still.
+const hooks = import.meta.env.VITE_TEST_HOOKS === '1';
+const still = hooks && params.has('still');
+const startHour = hooks && params.has('hour') ? Number(params.get('hour')) : START_HOUR;
 const state = signal(
   advance(newWorld(seed), ((((startHour - START_HOUR) % 24) + 24) % 24) * (DAY_SECONDS / 24)),
 );
