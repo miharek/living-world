@@ -2,6 +2,20 @@
 
 A short log of decisions made while building. Newest milestone first.
 
+## Before M1, 16 December 2026: solo first, multiplayer in mind
+
+- **0.1 stays single-player and offline.** Co-op worlds (play in one world with friends or
+  coworkers through an invite link, no accounts) are added to SPEC section 23 as a later
+  phase.
+- **Every player move is an action object** applied with `apply(state, action)`, from M2 on.
+  This also makes moves easy to test and replay. Added to SPEC section 7 and CLAUDE.md.
+- **Device settings stay out of the world save** (SPEC section 19), so a shared world never
+  carries one player's settings.
+- **The later server stack is an open decision** (SPEC section 24): Spring Boot as planned,
+  or a TypeScript server that reuses `src/sim`.
+- **The repository lives on the personal account** `miharek`, and the game is published at
+  https://miharek.github.io/living-world/.
+
 ## M0, 16 December 2026
 
 - **Colours live in `src/render`, not `balance.ts`.** `balance.ts` holds game numbers (rule 6).

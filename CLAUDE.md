@@ -60,6 +60,8 @@ Create these scripts in milestone M0 and keep them working.
 - TypeScript strict mode. No `any` unless a comment explains it.
 - Game state is one plain serializable object. No classes in `src/sim`.
 - Simulation functions take the state and return results. Keep them small.
+- Every player move is an action object applied with `apply(state, action)`.
+  The UI never changes game state another way.
 - Buildings and insights are data tables. Adding one must not need new
   branches elsewhere.
 - Rendering uses instanced meshes and redraws on demand, not every frame.

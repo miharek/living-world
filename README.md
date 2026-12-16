@@ -4,6 +4,8 @@ A calm, endless builder in a miniature world, for the browser on desktop and pho
 `SPEC.md` describes the game, `CLAUDE.md` how to work on it, `docs/DECISIONS.md` what was
 decided along the way.
 
+Play it at https://miharek.github.io/living-world/
+
 ## What works so far
 
 Milestone M0, the skeleton:

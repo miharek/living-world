@@ -124,6 +124,11 @@ Four layers with one direction of dependency: `ui` and `render` read from `sim`;
   `gather`, `explore`, `rates(state)`, `canBuild(state, type, x, y)`.
   It is deterministic. It never reads the clock and never calls `Math.random`.
   All randomness comes from the seed through a hash function.
+  Every player move is a plain action object, such as
+  `{ type: 'build', building: 'hut', x: 2, y: 1 }`, applied with
+  `apply(state, action)`, which returns the result or one clear reason. The UI
+  changes game state only this way. Moves are then easy to save, test and
+  replay, and a later co-op server can run the same rules (section 23).
 - **render** draws the state. It keeps its own caches and rebuilds instance
   buffers only when the revealed land or the buildings change.
 - **ui** shows resources, sheets, toasts and modals, and calls sim functions
@@ -413,6 +418,8 @@ Performance of the scene:
   of the old version. Old saves must always load.
 - Export gives the save as a text string with a copy button. Import accepts
   that string. This is how a player moves between phone and desktop in 0.1.
+- Device settings (shadows, reduced motion, camera, intro seen) are stored
+  apart from the world save. Export and import move the world only.
 
 ## 20. Quality bars
 
@@ -512,6 +519,14 @@ Do not build these yet. They are here so that 0.1 does not close doors.
   a registry. A combination of ingredients is generated once by a small AI
   model, checked, saved forever and served to every player. The first finder
   is credited.
+- **Co-op worlds.** Friends and coworkers play in the same world. Its creator
+  gets an invite link; whoever opens it joins with a chosen name, with no
+  accounts. A small server owns each shared world, runs the same `src/sim`
+  code, applies moves in the order they arrive and passes them to everyone.
+  The world has one shared stockpile, and each building shows who built it.
+  The owner can rename the world, reset the invite link, remove a player and
+  delete the world. Solo play stays fully offline. Sign-in with Google or
+  Slack can come later.
 - **Generated art.** The kit of 3D pieces is produced with AI tools, and each
   discovery is assembled from the kit by a look recipe.
 - **AI-written mechanics.** New behaviours written by a coding agent, tested in
@@ -523,6 +538,9 @@ What this means for 0.1:
 - Keep the simulation pure and deterministic.
 - Keep ids stable. A building type id written into a save must never change
   meaning.
+- Send every player move through `apply(state, action)` as a plain action
+  object.
+- Keep device settings out of the world state.
 
 ## 24. Open decisions
 
@@ -530,3 +548,6 @@ What this means for 0.1:
 - Whether 0.1 should already place pieces instead of whole buildings. This spec
   says whole buildings, to be playable sooner.
 - Whether sound belongs in 0.1. This spec leaves it out.
+- The server stack for later phases. Section 23 names Spring Boot for shared
+  discoveries, but co-op worlds would rather run the TypeScript `src/sim` on
+  the server, for example on Cloudflare Workers with Durable Objects.
