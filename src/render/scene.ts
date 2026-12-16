@@ -13,7 +13,9 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
+  NotEqualStencilFunc,
   Object3D,
+  ReplaceStencilOp,
   PCFSoftShadowMap,
   Scene,
   Vector3,
@@ -122,7 +124,8 @@ export function createScene(
   seed: number,
   onTap: (tile: { x: number; y: number } | null) => void,
 ): WorldView {
-  const renderer = new WebGLRenderer({ antialias: true, alpha: true });
+  // The stencil lets frontier panes draw only where no land was drawn (see `ghost`).
+  const renderer = new WebGLRenderer({ antialias: true, alpha: true, stencil: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setClearColor(0x000000, 0);
   renderer.shadowMap.enabled = true;
@@ -213,7 +216,7 @@ export function createScene(
     const way = ways.find(([dx, dy]) => terrainOf.get(key(x + dx!, y + dy!)) === 'water');
     return way ? Math.atan2(way[0]!, way[1]!) : 0;
   };
-  const buildingMaterial = new MeshLambertMaterial({ vertexColors: true });
+  const buildingMaterial = solid(new MeshLambertMaterial({ vertexColors: true }));
   /** Replaces an instanced mesh with a larger one of the same kind. */
   const grow = (mesh: InstancedMesh, size: number) => {
     scene.remove(mesh);
@@ -463,11 +466,19 @@ function instanced({ geometry, material, matrices, colors, castShadow }: Batch):
 }
 
 /** Turns tiles into instance batches: one per terrain type and one per prop type. */
+/** Marks the pixels a material draws as land, for the frontier panes to leave alone. */
+function solid<M extends Material>(material: M): M {
+  material.stencilWrite = true;
+  material.stencilRef = 1;
+  material.stencilZPass = ReplaceStencilOp;
+  return material;
+}
+
 function layout(seed: number, tiles: Tile[], frontier: [number, number][], season: Season) {
   const C = SEASON_COLORS[season];
   const lipOf = { ...LIP, grass: C.grassLip, forest: C.grassLip, sand: C.sand, water: C.water };
-  const smooth = new MeshLambertMaterial({ vertexColors: true });
-  const faceted = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  const smooth = solid(new MeshLambertMaterial({ vertexColors: true }));
+  const faceted = solid(new MeshLambertMaterial({ vertexColors: true, flatShading: true }));
   const batch = (geometry: BufferGeometry, material = smooth, castShadow = false): Batch => ({
     geometry,
     material,
@@ -495,16 +506,21 @@ function layout(seed: number, tiles: Tile[], frontier: [number, number][], seaso
   const glints = batch(models.glint());
   const falls = batch(models.waterfall());
   // Frontier tiles: a faint mist with a fine outline, so they read as tappable but unknown.
-  // The outline is tinted blue-grey: plain white vanished against the pale day sky.
-  const ghost = (opacity: number, color = '#ffffff') =>
+  // The outline is tinted blue-grey: plain white vanished against the pale day sky. The mist
+  // draws only where no land was drawn, so a tile in front of the island never veils its
+  // cliffs; the outline still shows there, so those tiles can be found.
+  const ghost = (opacity: number, color = '#ffffff', overLand = true) =>
     new MeshLambertMaterial({
       vertexColors: true,
       transparent: true,
       opacity,
       depthWrite: false,
       color,
+      stencilWrite: !overLand,
+      stencilRef: 1,
+      stencilFunc: NotEqualStencilFunc,
     });
-  const unknown = batch(top, ghost(0.3));
+  const unknown = batch(top, ghost(0.3, '#ffffff', false));
   const unknownEdge = batch(models.frame(0.03, 0.02), ghost(0.85, P.frontier));
 
   const dummy = new Object3D();

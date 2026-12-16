@@ -25,6 +25,10 @@ and building homes only cost food. These changes answer that.
   food had fallen.
 - **After the last insight the world panel points somewhere:** a landmark still to build,
   then the land farther out. The great works news names the three landmarks.
+- **The frontier's mist no longer veils the island's cliffs.** Frontier tiles in front of the
+  island sit over its cliffs from this camera, so their translucent panes laid glass over
+  brown rock. Land now marks the stencil buffer and the mist draws only where it is not; the
+  outline still draws everywhere, so those tiles can still be seen and tapped.
 - **Not changed yet:** the long hall looks too much like a woodcutter, and late
   exploring and finds are too cheap against big stores. They are next.
 
