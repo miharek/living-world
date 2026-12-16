@@ -88,5 +88,10 @@ export function createCamera() {
       const p = groundAt(px, py, a);
       return { x: Math.round(p.x), y: Math.round(p.z) };
     },
+    /** The pixel of the canvas where the middle of a tile's ground shows. */
+    screenOf(x: number, y: number): { x: number; y: number } {
+      const p = a.set(x, 0, y).project(camera);
+      return { x: ((p.x + 1) / 2) * width, y: ((1 - p.y) / 2) * height };
+    },
   };
 }

@@ -1,6 +1,7 @@
 import { GATHER } from '../balance';
 import { BUILDINGS, canBuild, type BuildingId } from './buildings';
 import { addCapped, caps } from './economy';
+import { cannotExplore, explore } from './explore';
 import type { Resource, State } from './state';
 import { key, revealed, terrain } from './world';
 
@@ -8,7 +9,8 @@ import { key, revealed, terrain } from './world';
 export type Action =
   | { type: 'build'; building: BuildingId; x: number; y: number }
   | { type: 'remove'; x: number; y: number }
-  | { type: 'gather'; x: number; y: number };
+  | { type: 'gather'; x: number; y: number }
+  | { type: 'explore'; x: number; y: number };
 
 export type Result = { ok: true; state: State } | { ok: false; reason: string };
 
@@ -24,6 +26,10 @@ export function apply(state: State, action: Action): Result {
       return remove(state, action.x, action.y);
     case 'gather':
       return gather(state, action.x, action.y);
+    case 'explore': {
+      const reason = cannotExplore(state, action.x, action.y);
+      return reason ? fail(reason) : { ok: true, state: explore(state, action.x, action.y) };
+    }
   }
 }
 

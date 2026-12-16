@@ -22,6 +22,10 @@ export interface State extends Land {
   produced: Resources;
   /** Buildings in the order they were built; helpers are handed out in this order. */
   buildings: Placed[];
+  /** Insight ids in the order they were discovered. */
+  insights: string[];
+  /** The age the world is in; ties between leans keep it (SPEC section 16). */
+  age: string;
 }
 
 export const noResources = (): Resources => ({ wood: 0, stone: 0, food: 0, supplies: 0 });
@@ -36,5 +40,7 @@ export function newWorld(seed: number): State {
     resources: { ...START_RESOURCES },
     produced: noResources(),
     buildings: [],
+    insights: [],
+    age: 'first',
   };
 }

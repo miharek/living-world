@@ -8,11 +8,11 @@ Play it at https://miharek.github.io/living-world/
 
 ## What works so far
 
-Milestones M0 to M2:
+Milestones M0 to M3:
 
 - A world generated from a seed: grass, sand, water, forest and rock, with a start area
-  that always has room for a woodcutter, a quarry and a fishing dock. Each load makes a new
-  world until saving arrives in M3; add `?seed=123` to the URL to open a particular one.
+  that always has room for a woodcutter, a quarry and a fishing dock. The first visit makes a new
+  random world, and it is saved on this device.
 - Tap a tile to open its sheet: gather from it, or build one of seven buildings (hut,
   woodcutter, quarry, fishing dock, farm, explorer camp, storehouse). A blocked building
   says why. Tap a building to see what it does, or to remove it for half its cost back.
@@ -20,6 +20,10 @@ Milestones M0 to M2:
   without one is idle.
 - The resource bar shows wood, stone, food and supplies with their caps and rates, and
   helpers in use. Production runs on a real clock: one day lasts 8 minutes.
+- Tap the faint tiles at the edge to explore with supplies: the land grows, and exploring
+  further from the start costs more.
+- The world saves itself on this device every few seconds and when you leave. Time keeps
+  passing while you are away, up to 8 hours, and a report says what was made.
 - The start area floats in a soft sky as a slab with a grass lip, soil and stone on its
   sides. Faint outlined tiles around it mark the frontier, the land you can explore later.
 - Drag to pan, pinch or use the mouse wheel to zoom, tap a tile to select it.

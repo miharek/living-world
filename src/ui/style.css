@@ -244,3 +244,92 @@ button:disabled {
   color: #b5482f;
   font-size: 12px;
 }
+
+.primary:disabled {
+  background: rgb(20 34 43 / 0.35);
+}
+
+.tile-sheet .why {
+  margin: 0;
+  font-size: 14px;
+  color: #b5482f;
+}
+
+.toasts {
+  position: fixed;
+  top: calc(140px + env(safe-area-inset-top));
+  left: 8px;
+  right: 8px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.toast {
+  pointer-events: auto;
+  max-width: 420px;
+  padding: 12px 16px;
+  border: 0;
+  font-size: 15px;
+  text-align: left;
+  animation: rise 0.3s ease-out;
+}
+
+@media (min-width: 720px) {
+  .toasts {
+    top: 96px;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(20 34 43 / 0.25);
+}
+
+.modal {
+  box-sizing: border-box;
+  width: min(380px, 100%);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 15px;
+}
+
+.modal h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.modal p {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.gains {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 17px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

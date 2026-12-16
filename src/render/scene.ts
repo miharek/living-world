@@ -51,22 +51,24 @@ interface Batch {
 }
 
 export interface WorldView {
+  /** Redraws the land. Call when revealed land changes. */
+  setLand(tiles: Tile[], frontier: [number, number][]): void;
   setHour(hour: number): void;
   /** Redraws the buildings. Call when the list changes, not on every tick. */
   setBuildings(buildings: Placed[]): void;
   /** Highlights a tile, or nothing. */
   select(tile: { x: number; y: number } | null): void;
+  /** Where a tile shows on the canvas, in CSS pixels. */
+  screenOf(x: number, y: number): { x: number; y: number };
 }
 
 /**
- * Draws revealed land and its frontier into `container`, redrawing only when something changes.
- * `onTap` gets the revealed or frontier tile that was tapped, or null for empty sky.
+ * Draws the world into `container`, redrawing only when something changes. `onTap` gets the
+ * revealed or frontier tile that was tapped, or null for empty sky.
  */
 export function createScene(
   container: HTMLElement,
   seed: number,
-  tiles: Tile[],
-  frontier: [number, number][],
   onTap: (tile: { x: number; y: number } | null) => void,
 ): WorldView {
   const renderer = new WebGLRenderer({ antialias: true, alpha: true });
@@ -79,12 +81,6 @@ export function createScene(
   const scene = new Scene();
   const view = createCamera();
   const { camera } = view;
-  view.setBounds({
-    minX: Math.min(...tiles.map((t) => t.x)),
-    maxX: Math.max(...tiles.map((t) => t.x)),
-    minY: Math.min(...tiles.map((t) => t.y)),
-    maxY: Math.max(...tiles.map((t) => t.y)),
-  });
 
   const hemi = new HemisphereLight();
   const sun = new DirectionalLight();
@@ -93,20 +89,13 @@ export function createScene(
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.02;
   scene.add(hemi, sun, sun.target);
+  const shadowCam = sun.shadow.camera;
+  shadowCam.near = 0.5;
+  shadowCam.far = 120;
 
-  const { batches, center, radius } = layout(seed, tiles, frontier);
-  for (const b of batches) scene.add(instanced(b));
   const highlight = new Mesh(models.frame(0.08), new MeshBasicMaterial({ color: 0xffffff }));
   highlight.visible = false;
   scene.add(highlight);
-
-  sun.target.position.copy(center);
-  const shadowCam = sun.shadow.camera;
-  shadowCam.left = shadowCam.bottom = -radius;
-  shadowCam.right = shadowCam.top = radius;
-  shadowCam.near = 0.5;
-  shadowCam.far = 80;
-  shadowCam.updateProjectionMatrix();
 
   let frames = 0;
   let queued = false;
@@ -132,10 +121,11 @@ export function createScene(
   new ResizeObserver(resize).observe(container);
   resize();
 
-  const height = new Map(
-    tiles.map((t) => [key(t.x, t.y), t.terrain === 'water' ? WATER_DEPTH : 0]),
-  );
-  for (const [x, y] of frontier) height.set(key(x, y), FRONTIER_DEPTH);
+  let center = new Vector3();
+  let hour = 8;
+  let height = new Map<string, number>();
+  let terrainOf = new Map<string, Terrain>();
+  let landMeshes: InstancedMesh[] = [];
   attachInput(renderer.domElement, {
     pan(dx, dy) {
       view.pan(dx, dy);
@@ -151,7 +141,6 @@ export function createScene(
     },
   });
 
-  const terrainOf = new Map(tiles.map((t) => [key(t.x, t.y), t.terrain]));
   /** The turn that points a +z-facing model at a neighbouring water tile, sides first. */
   const towardWater = (x: number, y: number) => {
     const ways = [...SIDES.map(([dx, dy]) => [dx, dy]), [1, 1], [-1, 1], [1, -1], [-1, -1]];
@@ -163,7 +152,41 @@ export function createScene(
   let buildingMeshes: InstancedMesh[] = [];
   const dummy = new Object3D();
 
+  function placeSun() {
+    lightDirection(hour, sun.position).multiplyScalar(40).add(center);
+    sun.target.position.copy(center);
+  }
+
   return {
+    screenOf: (x, y) => view.screenOf(x, y),
+    setLand(tiles, frontier) {
+      const old = new Set<{ dispose(): void }>();
+      for (const mesh of landMeshes) {
+        scene.remove(mesh);
+        old.add(mesh.geometry).add(mesh.material as Material);
+        mesh.dispose();
+      }
+      for (const thing of old) thing.dispose();
+      const land = layout(seed, tiles, frontier);
+      landMeshes = land.batches.map(instanced);
+      scene.add(...landMeshes);
+
+      center = land.center;
+      shadowCam.left = shadowCam.bottom = -land.radius;
+      shadowCam.right = shadowCam.top = land.radius;
+      shadowCam.updateProjectionMatrix();
+      placeSun();
+      view.setBounds({
+        minX: Math.min(...tiles.map((t) => t.x)),
+        maxX: Math.max(...tiles.map((t) => t.x)),
+        minY: Math.min(...tiles.map((t) => t.y)),
+        maxY: Math.max(...tiles.map((t) => t.y)),
+      });
+      terrainOf = new Map(tiles.map((t) => [key(t.x, t.y), t.terrain]));
+      height = new Map(tiles.map((t) => [key(t.x, t.y), t.terrain === 'water' ? WATER_DEPTH : 0]));
+      for (const [x, y] of frontier) height.set(key(x, y), FRONTIER_DEPTH);
+      requestRender();
+    },
     setBuildings(buildings) {
       for (const mesh of buildingMeshes) {
         scene.remove(mesh);
@@ -187,11 +210,12 @@ export function createScene(
       if (buildingMeshes.length) scene.add(...buildingMeshes);
       requestRender();
     },
-    setHour(hour) {
+    setHour(h) {
+      hour = h;
       const l = lightingAt(hour);
       sun.color.copy(l.sun);
       sun.intensity = l.sunIntensity;
-      lightDirection(hour, sun.position).multiplyScalar(30).add(center);
+      placeSun();
       hemi.color.copy(l.hemiSky);
       hemi.groundColor.copy(l.hemiGround);
       hemi.intensity = l.hemiIntensity;

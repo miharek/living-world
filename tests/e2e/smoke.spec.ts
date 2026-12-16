@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { Action } from '../../src/sim/actions';
+import { grow } from '../sim/player';
 import { centre, open, sheet } from './helpers';
 
 function watchErrors(page: Page): string[] {
@@ -140,4 +142,43 @@ test.describe('on a phone', () => {
     await expect.poll(async () => (await canvas.screenshot()).equals(before)).toBe(false);
     await expect(sheet(page)).toHaveCount(0);
   });
+});
+
+type Hooks = {
+  act: (a: Action) => void;
+  screenOf: (x: number, y: number) => { x: number; y: number };
+};
+
+test('exploring a frontier tile grows the land', async ({ page }) => {
+  await open(page);
+  const at = await page.evaluate(() => (window as unknown as Hooks).screenOf(4, 0));
+  await page.mouse.click(at.x, at.y);
+  await expect(sheet(page).getByRole('heading')).toHaveText('Unknown land');
+  await sheet(page).getByRole('button', { name: 'Explore here · 6 supplies' }).click();
+  await expect(sheet(page).getByRole('heading')).not.toHaveText('Unknown land');
+  await expect(page.locator('.resource-bar li').nth(3)).toContainText('6/150');
+});
+
+test('a reload keeps the world, and a later return reports the time away', async ({ page }) => {
+  await open(page, 8, false);
+  const { moves } = grow(1, ['hut', 'woodcutter']);
+  await page.evaluate((list) => list.forEach((m) => (window as unknown as Hooks).act(m)), moves);
+  await expect(page.getByTestId('helpers')).toHaveText('1/2');
+
+  // A plain address, as a player opens it; ?seed= would ask the test build for a fresh world.
+  await page.goto('/');
+  await expect(page.getByTestId('helpers')).toHaveText('1/2');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const wood = await page.locator('.resource-bar .amount').first().textContent();
+  expect(Number(wood!.split('/')[0])).toBeGreaterThanOrEqual(15);
+
+  await page.goto('about:blank');
+  await page.clock.setSystemTime(Date.now() + 2 * 60 * 60 * 1000);
+  await page.goto('/');
+  const report = page.getByRole('dialog', { name: 'While you were away' });
+  await expect(report).toContainText('2 h went by, and 15 nights passed.');
+  await expect(report).toContainText(/\+13\d wood/);
+  await report.getByRole('button', { name: 'Carry on' }).click();
+  await expect(report).toHaveCount(0);
+  await expect(page.locator('.resource-bar .amount').first()).toHaveText('150/150');
 });

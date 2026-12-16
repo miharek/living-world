@@ -2,6 +2,28 @@
 
 A short log of decisions made while building. Newest milestone first.
 
+## M3, 16 December 2026
+
+- **Exploring costs by straight-line distance** from the start tile:
+  `4 + 2 * floor(distance / 4)` supplies.
+- **Explorations are counted as the reveals after the first**, so no separate counter is
+  saved.
+- **The state already holds `insights` and `age`**, empty for now, so M4 needs no save
+  migration.
+- **Save version 1 is the first format.** A sample lives in `tests/sim/saves/v1.json` and
+  must always load. Unknown building types and malformed fields are refused with "This save
+  could not be read"; a save from a newer game says so.
+- **Saves go to IndexedDB every 5 seconds**, and when the page hides a copy is also written
+  to localStorage at once, because IndexedDB may not finish while a tab closes. Loading
+  takes whichever is newer.
+- **An unreadable save is never overwritten silently.** It is kept under
+  `living-world.unreadable`, a new world begins, and a toast says so.
+- **The away report shows after at least a minute away**, on a reload and when returning to
+  a tab that was hidden. It lists only resources that grew.
+- **A night counts once its dawn comes**, at 05:00.
+- **Every new world is random.** `?seed=` works only in the test build, where it opens a
+  fresh world instead of the save.
+
 ## M2, 16 December 2026
 
 - **Every start area has room for a woodcutter, a quarry and a fishing dock.** With only

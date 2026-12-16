@@ -3,6 +3,7 @@ import { useState } from 'preact/hooks';
 import { GATHER } from '../balance';
 import type { Action } from '../sim/actions';
 import { BUILDINGS, canBuild, staffed, type BuildingId } from '../sim/buildings';
+import { cannotExplore, exploreCost } from '../sim/explore';
 import type { Resource, State } from '../sim/state';
 import { key, revealed, terrain } from '../sim/world';
 import { amounts, capital } from './text';
@@ -29,7 +30,19 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
   let body;
   if (!land.has(key(t.x, t.y))) {
     title = 'Unknown land';
-    body = <p class="note">Not explored yet.</p>;
+    const why = cannotExplore(s, t.x, t.y);
+    body = (
+      <>
+        <button
+          class="primary"
+          disabled={why !== null}
+          onClick={() => act({ type: 'explore', ...t })}
+        >
+          Explore here · {exploreCost(t.x, t.y)} supplies
+        </button>
+        {why && <p class="why">{why}</p>}
+      </>
+    );
   } else if (index >= 0) {
     const type = s.buildings[index]!.type;
     title = BUILDINGS[type].name;

@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import { apply } from '../../src/sim/actions';
+import { awayReport, explorations, exploreCost } from '../../src/sim/explore';
+import { advance } from '../../src/sim/economy';
+import { newWorld, type State } from '../../src/sim/state';
+import { nights } from '../../src/sim/time';
+import { disc, frontier, key, revealed } from '../../src/sim/world';
+import { must, place, rich } from './helpers';
+
+describe('explore', () => {
+  it('costs 4 supplies plus 2 for every 4 tiles from the start (SPEC section 14)', () => {
+    expect(exploreCost(3, 2)).toBe(4);
+    expect(exploreCost(4, 0)).toBe(6);
+    expect(exploreCost(0, -8)).toBe(8);
+    expect(exploreCost(9, 9)).toBe(10);
+  });
+
+  it('reveals radius 2 around a frontier tile and spends supplies', () => {
+    const state = newWorld(1);
+    const after = must(state, { type: 'explore', x: 4, y: 0 });
+    expect(after.resources.supplies).toBe(state.resources.supplies - 6);
+    expect(after.reveals).toEqual([...state.reveals, [4, 0, 2]]);
+    const land = revealed(after);
+    for (const [x, y] of disc(4, 0, 2)) expect(land.has(key(x, y))).toBe(true);
+    expect(explorations(after)).toBe(1);
+    expect(frontier(after).some(([x, y]) => x === 7 && y === 0)).toBe(true);
+  });
+
+  it('says why it cannot explore', () => {
+    const state = newWorld(1);
+    expect(apply(state, { type: 'explore', x: 0, y: 0 })).toEqual({
+      ok: false,
+      reason: 'Already explored',
+    });
+    expect(apply(state, { type: 'explore', x: 9, y: 0 })).toEqual({
+      ok: false,
+      reason: 'Explore next to land you know',
+    });
+    const poor: State = { ...state, resources: { ...state.resources, supplies: 5 } };
+    expect(apply(poor, { type: 'explore', x: 4, y: 0 })).toEqual({
+      ok: false,
+      reason: 'Not enough supplies',
+    });
+  });
+});
+
+describe('nights', () => {
+  it('counts a night once its dawn has come', () => {
+    const state = newWorld(1);
+    const hour = 480 / 24;
+    expect(nights(state)).toBe(0);
+    expect(nights(advance(state, hour * 20))).toBe(0); // 04:00 on day 2
+    expect(nights(advance(state, hour * 21))).toBe(1); // 05:00 on day 2
+    expect(nights(advance(state, hour * 21 + 480 * 2))).toBe(3);
+  });
+});
+
+describe('away report', () => {
+  it('says how long, what was made and how many nights passed', () => {
+    const built = place(place(rich(), 'hut'), 'woodcutter');
+    const state: State = { ...built, resources: { wood: 0, stone: 0, food: 0, supplies: 0 } };
+    const later = advance(state, 3600);
+    expect(awayReport(state, later)).toEqual({
+      seconds: 3600,
+      gained: { wood: 150, stone: 0, food: 0, supplies: 0 },
+      nights: 7,
+    });
+  });
+});

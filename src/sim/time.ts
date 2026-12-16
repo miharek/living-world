@@ -8,6 +8,12 @@ export function phaseAt(hour: number): Phase {
   return PHASE_ENDS.find((p) => h < p.until)?.phase ?? 'night';
 }
 
+/** Nights that have passed: a night counts once its dawn has come. */
+export function nights(state: { time: number }): number {
+  const hours = START_HOUR + (state.time / DAY_SECONDS) * 24;
+  return Math.max(0, Math.floor((hours - PHASE_ENDS[0].until) / 24));
+}
+
 /** Day and hour of the world clock: a new world starts at 08:00 on day 1 (SPEC section 9). */
 export function clock(state: { time: number }): { day: number; hour: number } {
   const hours = START_HOUR + (state.time / DAY_SECONDS) * 24;

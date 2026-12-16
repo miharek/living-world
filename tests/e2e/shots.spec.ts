@@ -9,6 +9,8 @@ const { moves } = grow(
   ['hut', 'woodcutter', 'quarry', 'dock', 'farm', 'camp', 'storehouse', 'hut', 'woodcutter'],
   ['0,0'],
 );
+// And two explorations, so the slab has grown.
+moves.push({ type: 'explore', x: 4, y: 0 }, { type: 'explore', x: 0, y: -4 });
 
 // `npm run shots`: phone and desktop, midday and night, into screenshots/.
 const sizes = {
@@ -42,3 +44,19 @@ for (const [size, options] of Object.entries(sizes)) {
     }
   });
 }
+
+test.describe('phone', () => {
+  test.use(sizes.phone);
+  test('away report', async ({ page }) => {
+    await open(page, 12, false);
+    await page.evaluate((list) => {
+      const { act } = window as unknown as { act: (a: Action) => void };
+      for (const move of list) act(move);
+    }, moves);
+    await page.goto('about:blank');
+    await page.clock.setSystemTime(Date.now() + 3 * 60 * 60 * 1000 + 17 * 60 * 1000);
+    await page.goto('/');
+    await page.waitForSelector('[role=dialog]');
+    await page.screenshot({ path: 'screenshots/phone-away.png' });
+  });
+});

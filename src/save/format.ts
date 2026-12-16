@@ -1,0 +1,56 @@
+import { BUILDINGS } from '../sim/buildings';
+import { RESOURCES, type State } from '../sim/state';
+
+/** The save format version. Raising it needs a migration below and a sample in tests/sim/saves. */
+export const SAVE_VERSION = 1;
+
+export type Save = State & { version: number; savedAt: number };
+
+/** Turns `old` of version n into version n + 1. Never edit one once it has shipped. */
+const MIGRATIONS: Record<number, (old: Record<string, unknown>) => Record<string, unknown>> = {};
+
+export function toSave(state: State, savedAt: number): Save {
+  return { version: SAVE_VERSION, ...structuredClone(state), savedAt };
+}
+
+const UNREADABLE = 'This save could not be read';
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isInt = (v: unknown) => Number.isInteger(v);
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
+
+/** Reads a save of any version so far, or throws an error that can be shown to the player. */
+export function fromSave(raw: unknown): { state: State; savedAt: number } {
+  if (!isObj(raw) || !isInt(raw.version) || (raw.version as number) < 1)
+    throw new Error(UNREADABLE);
+  if ((raw.version as number) > SAVE_VERSION)
+    throw new Error('This save is from a newer version of the game');
+  let save = raw;
+  for (let v = raw.version as number; v < SAVE_VERSION; v++) save = MIGRATIONS[v]!(save);
+
+  const s = save;
+  const resources = (r: unknown) =>
+    isObj(r) && RESOURCES.every((res) => isNum(r[res]) && (r[res] as number) >= 0);
+  const point = (p: unknown) => isObj(p) && isInt(p.x) && isInt(p.y);
+  const ok =
+    isInt(s.seed) &&
+    point(s.origin) &&
+    Array.isArray(s.reveals) &&
+    s.reveals.length > 0 &&
+    s.reveals.every((r) => Array.isArray(r) && r.length === 3 && r.every(isInt)) &&
+    isNum(s.time) &&
+    (s.time as number) >= 0 &&
+    resources(s.resources) &&
+    resources(s.produced) &&
+    Array.isArray(s.buildings) &&
+    s.buildings.every((b) => point(b) && isObj(b) && Object.hasOwn(BUILDINGS, b.type as string)) &&
+    Array.isArray(s.insights) &&
+    s.insights.every((i) => typeof i === 'string') &&
+    typeof s.age === 'string' &&
+    isNum(s.savedAt);
+  if (!ok) throw new Error(UNREADABLE);
+  const state = structuredClone(s) as unknown as Partial<Save>;
+  const savedAt = state.savedAt!;
+  delete state.version;
+  delete state.savedAt;
+  return { state: state as State, savedAt };
+}
