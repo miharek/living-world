@@ -58,12 +58,17 @@ describe('nights', () => {
 describe('away report', () => {
   it('says how long, what was made and how many nights passed', () => {
     const built = place(place(rich(), 'hut'), 'woodcutter');
-    const state: State = { ...built, resources: { wood: 0, stone: 0, food: 0, supplies: 0 } };
+    const state: State = {
+      ...built,
+      resources: { wood: 0, stone: 0, food: 0, supplies: 0 },
+      insights: [],
+    };
     const later = advance(state, 3600);
     expect(awayReport(state, later)).toEqual({
       seconds: 3600,
       gained: { wood: 150, stone: 0, food: 0, supplies: 0 },
       nights: 7,
+      learned: ['lanterns'],
     });
   });
 });

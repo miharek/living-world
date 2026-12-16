@@ -27,6 +27,21 @@ const SEARCH_LIMIT = 300;
 
 /** Terrain at noise coordinates, a pure function of the seed (SPEC section 8). */
 export function terrainAt(seed: number, x: number, y: number): Terrain {
+  const k = `${seed},${x},${y}`;
+  let t = memo.get(k);
+  if (!t) {
+    // shortcut: cleared whole when large; an LRU would keep hot tiles if this ever shows in profiles.
+    if (memo.size > MEMO_LIMIT) memo.clear();
+    memo.set(k, (t = noiseTerrain(seed, x, y)));
+  }
+  return t;
+}
+
+/** Terrain is a pure function of seed and place, so it is remembered: noise is the costly part. */
+const memo = new Map<string, Terrain>();
+const MEMO_LIMIT = 200_000;
+
+function noiseTerrain(seed: number, x: number, y: number): Terrain {
   const e = layered(seed, x, y);
   if (e < TERRAIN.waterBelow) return 'water';
   if (e < TERRAIN.sandBelow) return 'sand';

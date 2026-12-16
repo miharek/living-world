@@ -2,6 +2,7 @@ import { GATHER } from '../balance';
 import { BUILDINGS, canBuild, type BuildingId } from './buildings';
 import { addCapped, caps } from './economy';
 import { cannotExplore, explore } from './explore';
+import { settle } from './progress';
 import type { Resource, State } from './state';
 import { key, revealed, terrain } from './world';
 
@@ -19,6 +20,11 @@ const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 
 /** Applies a player move, returning the new state or one clear reason it cannot be done. */
 export function apply(state: State, action: Action): Result {
+  const result = move(state, action);
+  return result.ok ? { ok: true, state: settle(result.state) } : result;
+}
+
+function move(state: State, action: Action): Result {
   switch (action.type) {
     case 'build':
       return build(state, action.building, action.x, action.y);

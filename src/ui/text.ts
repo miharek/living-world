@@ -3,7 +3,7 @@ import type { Resource } from '../sim/state';
 export const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 
 /** "10 wood, 5 stone" */
-export const amounts = (list: Partial<Record<Resource, number>>) =>
+export const amounts = (list: Partial<Record<Resource, number | string>>) =>
   Object.entries(list)
     .map(([res, n]) => `${n} ${res}`)
     .join(', ');
@@ -17,3 +17,6 @@ export function duration(seconds: number): string {
   if (!h) return `${m} min`;
   return m ? `${h} h ${m} min` : `${h} h`;
 }
+
+/** A number with at most one decimal: 8, 7.5. */
+export const num = (n: number) => String(Math.round(n * 10) / 10);

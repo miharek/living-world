@@ -1,0 +1,139 @@
+import { EXPLORE, INSIGHT_NUMBERS as N } from '../balance';
+import type { BuildingId } from './buildings';
+import type { Placed, Resource, State } from './state';
+import { nights } from './time';
+import { disc, key, revealed, terrain, type Terrain } from './world';
+
+/** When an insight fires. Each kind is checked by `met` below. */
+type Condition =
+  | { standing: BuildingId; count: number }
+  | { produced: Resource; total: number }
+  | { nights: number }
+  | { explorations: number };
+
+/** What an insight changes. Each kind is applied by a function below. */
+type Effect =
+  | { unlock: BuildingId }
+  | { boost: BuildingId; near: Terrain; radius: number; factor: number }
+  | { exploreRadius: number };
+
+export interface Insight {
+  /** Written into saves; never changes meaning. */
+  id: string;
+  name: string;
+  when: Condition;
+  effect: Effect;
+  toast: string;
+  hint: string;
+}
+
+/** Insights replace a tech tree (SPEC section 15). Each fires once, when its condition is met. */
+export const INSIGHTS: Insight[] = [
+  {
+    id: 'stilts',
+    name: 'Stilts',
+    when: { standing: 'dock', count: N.stilts.docks },
+    effect: { unlock: 'stilt-house' },
+    toast: 'Your people learned to build on water.',
+    hint: 'Your people keep looking at the water.',
+  },
+  {
+    id: 'saw-blades',
+    name: 'Saw blades',
+    when: { produced: 'wood', total: N.sawBlades.wood },
+    effect: { unlock: 'sawmill' },
+    toast: 'A better way to cut wood has been found.',
+    hint: 'The woodcutters are tired of their axes.',
+  },
+  {
+    id: 'masonry',
+    name: 'Masonry',
+    when: { produced: 'stone', total: N.masonry.stone },
+    effect: { unlock: 'stone-house' },
+    toast: 'Your people learned to shape stone.',
+    hint: 'Loose stones are piling up.',
+  },
+  {
+    id: 'irrigation',
+    name: 'Irrigation',
+    when: { standing: 'farm', count: N.irrigation.farms },
+    effect: {
+      boost: 'farm',
+      near: 'water',
+      radius: N.irrigation.radius,
+      factor: N.irrigation.factor,
+    },
+    toast: 'Channels now carry water to the fields.',
+    hint: 'The farmers are digging little channels.',
+  },
+  {
+    id: 'lanterns',
+    name: 'Lanterns',
+    when: { nights: N.lanterns.nights },
+    effect: { unlock: 'lantern' },
+    toast: 'Someone has made a light that lasts the night.',
+    hint: 'The nights are very dark.',
+  },
+  {
+    id: 'map-making',
+    name: 'Map making',
+    when: { explorations: N.mapMaking.explorations },
+    effect: { exploreRadius: N.mapMaking.radius },
+    toast: 'Your explorers started drawing maps.',
+    hint: 'Someone is scratching lines in the sand.',
+  },
+];
+
+function met(state: State, when: Condition): boolean {
+  if ('standing' in when)
+    return state.buildings.filter((b) => b.type === when.standing).length >= when.count;
+  if ('produced' in when) return state.produced[when.produced] >= when.total;
+  if ('nights' in when) return nights(state) >= when.nights;
+  return state.reveals.length - 1 >= when.explorations;
+}
+
+/** Adds every insight whose condition has become true, once, in table order. */
+export function discover(state: State): State {
+  const found = INSIGHTS.filter((i) => !state.insights.includes(i.id) && met(state, i.when));
+  return found.length
+    ? { ...state, insights: [...state.insights, ...found.map((i) => i.id)] }
+    : state;
+}
+
+const effects = (state: State) =>
+  INSIGHTS.filter((i) => state.insights.includes(i.id)).map((i) => i.effect);
+
+/** Whether a building may be built: locked only while the insight that unlocks it is missing. */
+export function unlocked(state: State, building: BuildingId): boolean {
+  return INSIGHTS.every(
+    (i) => !('unlock' in i.effect) || i.effect.unlock !== building || state.insights.includes(i.id),
+  );
+}
+
+/** How far exploring reveals. */
+export function exploreRadius(state: State): number {
+  return effects(state).reduce(
+    (r, e) => ('exploreRadius' in e ? Math.max(r, e.exploreRadius) : r),
+    EXPLORE.radius,
+  );
+}
+
+/**
+ * The production factor discovered insights give a building where it stands. `land` is asked
+ * for only when a boost applies, since rebuilding the explored set is not free.
+ */
+export function boost(state: State, building: Placed, land = () => revealed(state)): number {
+  let factor = 1;
+  for (const e of effects(state)) {
+    if (!('boost' in e) || e.boost !== building.type) continue;
+    const known = land();
+    const near = disc(building.x, building.y, e.radius).some(
+      ([x, y]) => known.has(key(x, y)) && terrain(state, x, y) === e.near,
+    );
+    if (near) factor *= e.factor;
+  }
+  return factor;
+}
+
+/** The first insight not yet found, for the world panel's hint. */
+export const nextHint = (state: State) => INSIGHTS.find((i) => !state.insights.includes(i.id));

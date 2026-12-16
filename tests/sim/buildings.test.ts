@@ -10,7 +10,7 @@ import { must, near, place, rich, spot } from './helpers';
 type Row = {
   cost: Partial<Record<Resource, number>>;
   on: Terrain[];
-  near?: Terrain;
+  near?: Terrain | 'land';
   homes?: number;
   makes?: Partial<Record<Resource, number>>;
   storage?: number;
@@ -25,10 +25,19 @@ const SPEC: Record<string, Row> = {
   farm: { cost: { wood: 10, stone: 5 }, on: ['grass'], makes: { food: 5 } },
   camp: { cost: { wood: 20, food: 20 }, on: ['grass', 'sand'], makes: { supplies: 3 } },
   storehouse: { cost: { wood: 30, stone: 15 }, on: ['grass', 'sand'], storage: 200 },
+  'stilt-house': { cost: { wood: 30 }, on: ['water'], near: 'land', homes: 3 },
+  sawmill: {
+    cost: { wood: 40, stone: 30 },
+    on: ['grass', 'sand'],
+    near: 'forest',
+    makes: { wood: 20 },
+  },
+  'stone-house': { cost: { stone: 50, wood: 20 }, on: ['grass', 'sand'], homes: 4 },
+  lantern: { cost: { wood: 5, stone: 5 }, on: ['grass', 'sand'] },
 };
 const TERRAINS: Terrain[] = ['water', 'sand', 'grass', 'forest', 'rock'];
 
-it('has exactly the seven buildings of 0.1 so far, with stable ids', () => {
+it('has exactly the eleven buildings of SPEC section 11, with stable ids', () => {
   expect(Object.keys(BUILDINGS).sort()).toEqual(Object.keys(SPEC).sort());
 });
 
@@ -58,7 +67,7 @@ describe.each(Object.entries(SPEC))('%s', (id, row) => {
     it(`needs ${row.near} next to it`, () => {
       const state = rich();
       const kind = row.near!;
-      const lonely = spot(state, (x, y, t) => t === 'grass' && !near(state, x, y, kind));
+      const lonely = spot(state, (x, y, t) => t === row.on[0] && !near(state, x, y, kind));
       expect(canBuild(state, building, lonely.x, lonely.y)).toBe(`Needs ${kind} next to it`);
     });
   }

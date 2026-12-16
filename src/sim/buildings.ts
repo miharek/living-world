@@ -1,5 +1,6 @@
 import { BUILDING_NUMBERS } from '../balance';
 import { RESOURCES, type Resource, type State } from './state';
+import { unlocked } from './insights';
 import { AROUND, key, revealed, terrain, type Terrain } from './world';
 
 /** Building type ids. They are written into saves and must never change meaning. */
@@ -8,8 +9,8 @@ export type BuildingId = keyof typeof BUILDING_NUMBERS;
 interface Rules {
   name: string;
   placedOn: readonly Terrain[];
-  /** A terrain that must be on one of the 8 tiles around, on explored land. */
-  needsNearby?: Terrain;
+  /** What must be on one of the 8 tiles around, on explored land; land is anything but water. */
+  needsNearby?: Terrain | 'land';
 }
 
 const RULES: Record<BuildingId, Rules> = {
@@ -20,6 +21,10 @@ const RULES: Record<BuildingId, Rules> = {
   farm: { name: 'Farm', placedOn: ['grass'] },
   camp: { name: 'Explorer camp', placedOn: ['grass', 'sand'] },
   storehouse: { name: 'Storehouse', placedOn: ['grass', 'sand'] },
+  'stilt-house': { name: 'Stilt house', placedOn: ['water'], needsNearby: 'land' },
+  sawmill: { name: 'Sawmill', placedOn: ['grass', 'sand'], needsNearby: 'forest' },
+  'stone-house': { name: 'Stone house', placedOn: ['grass', 'sand'] },
+  lantern: { name: 'Lantern', placedOn: ['grass', 'sand'] },
 };
 
 export interface BuildingDef extends Rules {
@@ -51,6 +56,7 @@ export function canBuild(
   land = revealed(state),
 ): string | null {
   const def = BUILDINGS[type];
+  if (!unlocked(state, type)) return 'Not discovered yet';
   if (!land.has(key(x, y))) return 'Explore this land first';
   if (state.buildings.some((b) => b.x === x && b.y === y)) return 'Something is already built here';
   const here = terrain(state, x, y);
@@ -58,9 +64,11 @@ export function canBuild(
   const needs = def.needsNearby;
   if (
     needs &&
-    !AROUND.some(
-      ([dx, dy]) => land.has(key(x + dx, y + dy)) && terrain(state, x + dx, y + dy) === needs,
-    )
+    !AROUND.some(([dx, dy]) => {
+      if (!land.has(key(x + dx, y + dy))) return false;
+      const t = terrain(state, x + dx, y + dy);
+      return needs === 'land' ? t !== 'water' : t === needs;
+    })
   ) {
     return `Needs ${needs} next to it`;
   }

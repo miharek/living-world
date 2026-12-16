@@ -214,4 +214,40 @@ export const buildingModels = {
       box(0.22, 0.24, 0.02, 0, 0, 0.25, P.trunk),
       prism(0.58, 0.82, 0, 0.32, 0, P.roofs[2]),
     ),
+  'stilt-house': () =>
+    merge(
+      ...[
+        [-0.15, -0.15],
+        [0.15, -0.15],
+        [-0.15, 0.15],
+        [0.15, 0.15],
+      ].map(([x, z]) => box(0.05, 0.3, 0.05, x!, -0.12, z!, P.trunk)),
+      box(0.5, 0.04, 0.5, 0, 0.14, 0, P.trunk, P.plank),
+      ...house(0.36, 0.24, 0, 0, P.roofs[2]).map((g) => g.translate(0, 0.18, 0)),
+    ),
+  sawmill: () =>
+    merge(
+      box(0.5, 0.26, 0.38, -0.06, 0, -0.06, P.walls, P.wallShade),
+      prism(0.48, 0.56, -0.06, 0.26, -0.06, P.roofs[1]),
+      paint(
+        new CylinderGeometry(0.17, 0.17, 0.06, 12).rotateZ(Math.PI / 2).translate(0.24, 0.17, 0.08),
+        P.plank,
+        P.trunk,
+      ),
+      log(-0.1, 0, 0.27),
+      log(-0.1, 0.09, 0.27),
+    ),
+  'stone-house': () =>
+    merge(
+      box(0.46, 0.34, 0.46, 0, 0, 0, P.stone[0], P.stone[1]),
+      box(0.13, 0.22, 0.02, 0, 0, 0.23, P.trunk),
+      box(0.02, 0.1, 0.12, 0.23, 0.17, 0, P.wallShade),
+      pyramid(0.46, 0.3, 0, 0.34, 0, P.roofs[0]),
+    ),
+  lantern: () =>
+    merge(
+      box(0.04, 0.42, 0.04, 0, 0, 0, P.trunk),
+      box(0.12, 0.02, 0.04, 0.05, 0.4, 0, P.trunk),
+      box(0.08, 0.1, 0.08, 0.1, 0.3, 0, P.light),
+    ),
 } satisfies Record<string, () => BufferGeometry>;

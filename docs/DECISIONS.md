@@ -2,6 +2,38 @@
 
 A short log of decisions made while building. Newest milestone first.
 
+## M4, 16 December 2026
+
+- **Building ids for the locked four are `stilt-house`, `sawmill`, `stone-house` and
+  `lantern`.** Insight ids are `stilts`, `saw-blades`, `masonry`, `irrigation`, `lanterns`
+  and `map-making`. All are written into saves and never change meaning.
+- **Insight conditions and effects are a few generic kinds**: a count of standing buildings,
+  a lifetime total, nights passed or explorations; and unlock a building, boost a building
+  near a terrain, or widen exploring. Adding an insight of these kinds touches only
+  `sim/insights.ts` and `balance.ts` (SPEC section 15).
+- **Insights and the age are brought up to date after every move and every `advance`**, in
+  one `settle` step. Insights fire in table order when several come at once.
+- **"Needs revealed land nearby" for the stilt house means any explored tile that is not
+  water.**
+- **Locked buildings are hidden from the building row**, not shown greyed out, so the player
+  never sees a list of what exists.
+- **A boosted building's sheet says how much more it makes**, for example "Working · 7.5 food
+  a minute, 50% more than usual".
+- **Terrain is remembered once computed.** Noise was most of the cost of scanning land; the
+  balance bot went from 65 to under 2 seconds a world. The memo is cleared whole past
+  200,000 tiles.
+- **The balance bot** (`tests/sim/bot.ts`) makes one move every 2 seconds of play: it builds
+  down a fixed plan, adds a home when helpers run out and a storehouse when full, explores
+  up to 10 times and gathers what it lacks. On 8 seeds it finds all six insights by about
+  minute 9 and is never stuck.
+- **Screenshots of a grown world come from the bot.** The screenshot script plays it for 30
+  minutes in Node and writes the result as a save before the page loads, through the real
+  load path.
+- **Insights found while away are listed in the away report**; those found while playing get
+  a toast.
+- **The intro shows once per device**, remembered in the device settings.
+- **The world panel opens from the title card.** Its hint is the first undiscovered insight's.
+
 ## M3, 16 December 2026
 
 - **Exploring costs by straight-line distance** from the start tile:

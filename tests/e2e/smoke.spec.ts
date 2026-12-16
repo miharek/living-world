@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Action } from '../../src/sim/actions';
+import { AROUND, revealed, terrain } from '../../src/sim/world';
 import { grow } from '../sim/player';
 import { centre, open, sheet } from './helpers';
 
@@ -181,4 +182,45 @@ test('a reload keeps the world, and a later return reports the time away', async
   await report.getByRole('button', { name: 'Carry on' }).click();
   await expect(report).toHaveCount(0);
   await expect(page.locator('.resource-bar .amount').first()).toHaveText('150/150');
+});
+
+test('the world panel shows the leans, what was learned and a hint', async ({ page }) => {
+  await open(page);
+  await page.locator('.title-card').click();
+  const panel = page.getByRole('dialog', { name: 'Mossford' });
+  await expect(panel).toContainText('What your world leans to');
+  await expect(panel).toContainText('Nothing yet.');
+  await expect(panel).toContainText('Your people keep looking at the water.');
+  await panel.getByRole('button', { name: 'Close' }).click();
+  await expect(panel).toHaveCount(0);
+});
+
+test('two fishing docks bring an insight, its toast and the stilt house', async ({ page }) => {
+  await open(page);
+  const { moves, state } = grow(1, ['dock', 'dock']);
+  await page.evaluate((list) => list.forEach((m) => (window as unknown as Hooks).act(m)), moves);
+  await expect(page.getByRole('status')).toHaveText('Your people learned to build on water.');
+  await expect(page.locator('.title-card')).toContainText('The Age of Reeds');
+
+  const land = revealed(state);
+  const [wx, wy] = [...land]
+    .map((k) => k.split(',').map(Number) as [number, number])
+    .find(
+      ([x, y]) =>
+        terrain(state, x, y) === 'water' &&
+        AROUND.some(
+          ([dx, dy]) =>
+            land.has(`${x + dx},${y + dy}`) && terrain(state, x + dx, y + dy) !== 'water',
+        ),
+    )!;
+  const at = await page.evaluate(
+    ([x, y]) => (window as unknown as Hooks).screenOf(x!, y!),
+    [wx, wy],
+  );
+  await page.mouse.click(at.x, at.y);
+  await expect(sheet(page).getByRole('heading')).toHaveText('Water');
+  // Discovered and allowed here; two docks have used up the wood it needs.
+  await expect(sheet(page).getByRole('button', { name: /^Stilt house/ })).toContainText(
+    'Not enough wood',
+  );
 });

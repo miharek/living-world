@@ -60,6 +60,8 @@ export interface WorldView {
   select(tile: { x: number; y: number } | null): void;
   /** Where a tile shows on the canvas, in CSS pixels. */
   screenOf(x: number, y: number): { x: number; y: number };
+  /** Pans, gently, so a tile shows between two heights of the screen. */
+  keepInView(tile: { x: number; y: number }, top: number, bottom: number): void;
 }
 
 /**
@@ -159,6 +161,20 @@ export function createScene(
 
   return {
     screenOf: (x, y) => view.screenOf(x, y),
+    keepInView(tile, top, bottom) {
+      const y = view.screenOf(tile.x, tile.y).y;
+      const shift = y > bottom ? y - bottom : y < top ? y - top : 0;
+      if (!shift) return;
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const steps = still ? 1 : 12;
+      let done = 0;
+      const step = () => {
+        view.pan(0, -shift / steps);
+        requestRender();
+        if (++done < steps) requestAnimationFrame(step);
+      };
+      step();
+    },
     setLand(tiles, frontier) {
       const old = new Set<{ dispose(): void }>();
       for (const mesh of landMeshes) {

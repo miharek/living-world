@@ -1,4 +1,5 @@
 import type { AwayReport } from '../sim/explore';
+import { INSIGHTS } from '../sim/insights';
 import { RESOURCES } from '../sim/state';
 import { Modal } from './Modal';
 import { duration } from './text';
@@ -28,6 +29,11 @@ export function AwayModal({ report, close }: { report: AwayReport; close: () => 
       ) : (
         <p>Nothing was made. Buildings with a helper keep working while you are away.</p>
       )}
+      {INSIGHTS.filter((i) => report.learned.includes(i.id)).map((i) => (
+        <p key={i.id} class="hint">
+          {i.toast}
+        </p>
+      ))}
     </Modal>
   );
 }

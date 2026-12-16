@@ -1,11 +1,14 @@
-import type { Signal } from '@preact/signals';
+import { signal, type Signal } from '@preact/signals';
 import type { Action } from '../sim/actions';
 import type { AwayReport } from '../sim/explore';
 import type { State } from '../sim/state';
 import { AwayModal } from './AwayModal';
+import { Intro } from './Intro';
+import { Pops, type Pop } from './Pops';
 import { TileSheet } from './TileSheet';
 import { Toasts } from './Toasts';
 import { TopBar } from './TopBar';
+import { WorldPanel } from './WorldPanel';
 
 interface Props {
   name: string;
@@ -14,15 +17,27 @@ interface Props {
   notice: Signal<string | null>;
   report: Signal<AwayReport | null>;
   toasts: Signal<string[]>;
+  pops: Signal<Pop[]>;
+  intro: Signal<boolean>;
   act: (action: Action) => void;
 }
 
-/** Everything on top of the scene. */
-export function Game({ name, state, selected, notice, report, toasts, act }: Props) {
+const panel = signal(false);
+
+/** Everything on top of the scene. One modal at a time: intro, then away report, then panel. */
+export function Game(props: Props) {
+  const { name, state, selected, notice, report, toasts, pops, intro, act } = props;
+  let modal = null;
+  if (intro.value) modal = <Intro name={name} close={() => (intro.value = false)} />;
+  else if (report.value)
+    modal = <AwayModal report={report.value} close={() => (report.value = null)} />;
+  else if (panel.value)
+    modal = <WorldPanel name={name} state={state.value} close={() => (panel.value = false)} />;
   return (
     <>
-      <TopBar name={name} state={state} />
+      <TopBar name={name} state={state} open={() => (panel.value = true)} />
       <Toasts toasts={toasts} />
+      <Pops pops={pops} />
       <TileSheet
         state={state}
         tile={selected}
@@ -30,7 +45,7 @@ export function Game({ name, state, selected, notice, report, toasts, act }: Pro
         act={act}
         close={() => (selected.value = null)}
       />
-      {report.value && <AwayModal report={report.value} close={() => (report.value = null)} />}
+      {modal}
     </>
   );
 }

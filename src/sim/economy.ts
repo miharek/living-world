@@ -1,5 +1,8 @@
 import { BASE_CAP } from '../balance';
 import { BUILDINGS, staffed } from './buildings';
+import { boost } from './insights';
+import { settle } from './progress';
+import { revealed } from './world';
 import { noResources, RESOURCES, type Resources, type State } from './state';
 
 /** The storage cap every resource shares (SPEC section 10). */
@@ -23,10 +26,13 @@ export function helpers(state: State): { total: number; used: number } {
 export function rates(state: State): Resources {
   const working = staffed(state);
   const rate = noResources();
+  let known: Set<string> | undefined;
+  const land = () => (known ??= revealed(state));
   state.buildings.forEach((b, i) => {
     if (!working[i]) return;
+    const factor = boost(state, b, land);
     for (const [res, n] of Object.entries(BUILDINGS[b.type].produces))
-      rate[res as keyof Resources] += n;
+      rate[res as keyof Resources] += n * factor;
   });
   return rate;
 }
@@ -53,5 +59,5 @@ export function addCapped(state: State, gains: Partial<Resources>): State {
 export function advance(state: State, seconds: number): State {
   const rate = rates(state);
   const gains = Object.fromEntries(RESOURCES.map((res) => [res, (rate[res] / 60) * seconds]));
-  return { ...addCapped(state, gains), time: state.time + seconds };
+  return settle({ ...addCapped(state, gains), time: state.time + seconds });
 }

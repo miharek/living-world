@@ -4,9 +4,10 @@ import { GATHER } from '../balance';
 import type { Action } from '../sim/actions';
 import { BUILDINGS, canBuild, staffed, type BuildingId } from '../sim/buildings';
 import { cannotExplore, exploreCost } from '../sim/explore';
+import { boost, unlocked } from '../sim/insights';
 import type { Resource, State } from '../sim/state';
 import { key, revealed, terrain } from '../sim/world';
-import { amounts, capital } from './text';
+import { amounts, capital, num } from './text';
 
 type Tile = { x: number; y: number };
 
@@ -51,6 +52,7 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
         key={key(t.x, t.y)}
         type={type}
         working={staffed(s)[index]!}
+        factor={boost(s, s.buildings[index]!)}
         tile={t}
         act={act}
       />
@@ -60,8 +62,9 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
     title = capital(kind);
     const gives: Partial<Record<Resource, number>> | undefined =
       GATHER[kind as keyof typeof GATHER];
-    const fits = (Object.keys(BUILDINGS) as BuildingId[]).filter((id) =>
-      BUILDINGS[id].placedOn.includes(kind),
+    // Only what has been discovered: the player never sees a list of what exists.
+    const fits = (Object.keys(BUILDINGS) as BuildingId[]).filter(
+      (id) => BUILDINGS[id].placedOn.includes(kind) && unlocked(s, id),
     );
     body = (
       <>
@@ -112,20 +115,26 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
 function BuildingInfo(props: {
   type: BuildingId;
   working: boolean;
+  factor: number;
   tile: Tile;
   act: Props['act'];
 }) {
-  const { type, working, tile, act } = props;
+  const { type, working, factor, tile, act } = props;
   const def = BUILDINGS[type];
   const [sure, setSure] = useState(false);
   const refund = Object.fromEntries(
     Object.entries(def.cost).map(([res, n]) => [res, Math.floor(n / 2)]),
   );
   let status: string;
+  const made = Object.fromEntries(
+    Object.entries(def.produces).map(([res, n]) => [res, num(n * factor)]),
+  );
   if (def.workers) {
-    status = working ? `Working · ${amounts(def.produces)} a minute` : 'Needs a helper';
+    status = working ? `Working · ${amounts(made)} a minute` : 'Needs a helper';
+    if (working && factor > 1) status += `, ${num((factor - 1) * 100)}% more than usual`;
   } else if (def.homes) status = `Home for ${def.homes} helpers`;
-  else status = `Adds ${def.storage} to every cap`;
+  else if (def.storage) status = `Adds ${def.storage} to every cap`;
+  else status = 'A light at night';
   return (
     <>
       <p class="status">{status}</p>

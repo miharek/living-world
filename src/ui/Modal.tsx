@@ -11,14 +11,22 @@ interface Props {
 
 /** A card in the middle of the screen that keeps focus until it is closed. */
 export function Modal({ title, action, close, children }: Props) {
-  const button = useRef<HTMLButtonElement>(null);
-  useEffect(() => button.current?.focus(), []);
+  const dialog = useRef<HTMLElement>(null);
+  // Focus goes to the dialog itself, so screen readers start at its title and no ring shows.
+  useEffect(() => dialog.current?.focus(), []);
   return (
     <div class="backdrop" onKeyDown={(e) => e.key === 'Escape' && close()}>
-      <section class="card modal" role="dialog" aria-modal="true" aria-label={title}>
+      <section
+        ref={dialog}
+        tabIndex={-1}
+        class="card modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+      >
         <h2>{title}</h2>
         {children}
-        <button ref={button} class="primary" onClick={close}>
+        <button class="primary" onClick={close}>
           {action}
         </button>
       </section>

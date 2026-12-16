@@ -60,6 +60,27 @@ export const BUILDING_NUMBERS = {
   farm: { cost: { wood: 10, stone: 5 }, workers: 1, produces: { food: 5 } },
   camp: { cost: { wood: 20, food: 20 }, workers: 1, produces: { supplies: 3 } },
   storehouse: { cost: { wood: 30, stone: 15 }, storage: 200 },
+  'stilt-house': { cost: { wood: 30 }, homes: 3 },
+  sawmill: { cost: { wood: 40, stone: 30 }, workers: 1, produces: { wood: 20 } },
+  'stone-house': { cost: { stone: 50, wood: 20 }, homes: 4 },
+  lantern: { cost: { wood: 5, stone: 5 } },
+};
+
+/** The numbers in each insight's condition and effect (SPEC section 15). */
+export const INSIGHT_NUMBERS = {
+  stilts: { docks: 2 },
+  sawBlades: { wood: 300 },
+  masonry: { stone: 120 },
+  irrigation: { farms: 3, radius: 2, factor: 1.5 },
+  lanterns: { nights: 1 },
+  mapMaking: { explorations: 6, radius: 3 },
+};
+
+/** What each building adds to the three leans that name the age (SPEC section 16). */
+export const LEAN = {
+  water: { dock: 1, 'stilt-house': 2 },
+  growth: { farm: 1, woodcutter: 0.5 },
+  stone: { quarry: 1, sawmill: 2, 'stone-house': 1 },
 };
 
 /** What one tap gathers on each terrain (SPEC section 13). */

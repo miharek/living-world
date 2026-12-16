@@ -1,24 +1,30 @@
 import type { Signal } from '@preact/signals';
 import { caps, helpers, rates } from '../sim/economy';
+import { AGE_NAMES, type Age } from '../sim/lean';
 import { RESOURCES, type State } from '../sim/state';
 import { clock, phaseAt } from '../sim/time';
-import { capital } from './text';
+import { capital, num } from './text';
 
-/** Title card and resource bar (SPEC section 17). */
-export function TopBar({ name, state }: { name: string; state: Signal<State> }) {
-  const s = state.value;
+/** Title card and resource bar (SPEC section 17). Tapping the title card opens the world panel. */
+export function TopBar(props: { name: string; state: Signal<State>; open: () => void }) {
+  const s = props.state.value;
   const { day, hour } = clock(s);
   const cap = caps(s);
   const rate = rates(s);
   const crew = helpers(s);
   return (
     <header class="top">
-      <div class="card title-card">
-        <strong>{name}</strong>
+      <button
+        class="card title-card"
+        onClick={props.open}
+        aria-label={`${props.name}, world panel`}
+      >
+        <strong>{props.name}</strong>
         <span>
           Day {day} · {phaseAt(hour)}
         </span>
-      </div>
+        <span class="age">{capital(AGE_NAMES[s.age as Age])}</span>
+      </button>
       <ul class="card resource-bar">
         {RESOURCES.map((res) => {
           const amount = Math.floor(s.resources[res]);
@@ -29,7 +35,7 @@ export function TopBar({ name, state }: { name: string; state: Signal<State> }) 
                 {amount}
                 <small>/{cap}</small>
               </span>
-              <span class="rate">+{rate[res]}/min</span>
+              <span class="rate">{rate[res] ? `+${num(rate[res])}/min` : '\u00a0'}</span>
             </li>
           );
         })}
