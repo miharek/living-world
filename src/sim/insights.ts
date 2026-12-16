@@ -121,7 +121,8 @@ export const INSIGHTS: Insight[] = [
     name: 'Great works',
     when: { buildings: N.greatWorks.buildings },
     effect: { unlock: ['lighthouse', 'long-hall', 'tower'] },
-    toast: 'Your people want to build something that will last. Three great works are possible.',
+    toast:
+      'Your people want to build something that will last: a lighthouse, a long hall and a stone tower.',
     hint: 'Your people sketch tall shapes in the dirt.',
   },
 ];

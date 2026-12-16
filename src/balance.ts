@@ -145,8 +145,14 @@ export const SEASON_FACTORS = {
   winter: { farm: 0.25, dock: 0.5, harbour: 0.5 },
 } as const satisfies Record<string, Partial<Record<keyof typeof BUILDING_NUMBERS, number>>>;
 
-/** Food each person living in a home eats a minute. */
+/** Food each working helper eats a minute; in winter everyone in a home eats (SPEC 13a). */
 export const EAT_PER_MINUTE = 0.75;
+
+/** How much more everyone eats in winter, when there is nothing to forage. */
+export const WINTER_EAT = 1.5;
+
+/** Each building of a kind already standing makes the next one cost this much more. */
+export const COST_GROWTH = 1.15;
 
 /** The slowest other work gets when the food runs out: half speed. Nothing else is lost. */
 export const HUNGER_FLOOR = 0.5;

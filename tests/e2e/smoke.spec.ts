@@ -198,6 +198,19 @@ test('build cards say what a building would make on this tile', async ({ page })
   await expect(sheet(page).getByRole('button', { name: /^Hut/ })).not.toContainText('a minute');
 });
 
+test('each building of a kind costs more than the last, and its card says so', async ({ page }) => {
+  await open(page);
+  const c = centre(page);
+  await page.mouse.click(c.x, c.y);
+  const hut = () => sheet(page).getByRole('button', { name: /^Hut/ });
+  await expect(hut()).toContainText('15 wood');
+  await hut().click();
+  // The next hut, on a tile beside it, costs 15% more.
+  const next = await page.evaluate(() => (window as unknown as Hooks).screenOf(1, 0));
+  await page.mouse.click(next.x, next.y);
+  await expect(hut()).toContainText('17 wood');
+});
+
 test('a building with no free helper is said to stand idle, before and after', async ({ page }) => {
   await open(page);
   const c = centre(page);
@@ -271,6 +284,14 @@ test('two fishing docks bring an insight, its toast and the stilt house', async 
   const at = await page.evaluate(
     ([x, y]) => (window as unknown as Hooks).screenOf(x!, y!),
     [wx, wy],
+  );
+  // The second dock cost 17 wood, so gather once more to afford the 30-wood stilt house.
+  const forest = [...land]
+    .map((k) => k.split(',').map(Number) as [number, number])
+    .find(([x, y]) => terrain(state, x, y) === 'forest' && !findHere(state, x, y))!;
+  await page.evaluate(
+    ([x, y]) => (window as unknown as Hooks).act({ type: 'gather', x: x!, y: y! }),
+    forest,
   );
   await page.mouse.click(at.x, at.y);
   await expect(sheet(page).getByRole('heading')).toHaveText('Water');
@@ -383,6 +404,7 @@ test('clearing a forest tile turns it to grass you can build on', async ({ page 
   const at = await page.evaluate(([x, y]) => (window as unknown as Hooks).screenOf(x!, y!), forest);
   await page.mouse.click(at.x, at.y);
   await expect(sheet(page).getByRole('heading')).toHaveText('Forest');
+  await expect(sheet(page)).toContainText('Makes room to build. It cannot be undone.');
   await sheet(page)
     .getByRole('button', { name: /^Clear to grass/ })
     .click();

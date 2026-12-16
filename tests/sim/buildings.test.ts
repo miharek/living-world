@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { apply } from '../../src/sim/actions';
-import { BUILDINGS, canBuild, staffed, type BuildingId } from '../../src/sim/buildings';
+import { BUILDINGS, canBuild, costOf, staffed, type BuildingId } from '../../src/sim/buildings';
 import { caps, helpers, rates } from '../../src/sim/economy';
 import { newWorld, type Resource, type State } from '../../src/sim/state';
 import { hash2 } from '../../src/sim/hash';
@@ -204,4 +204,45 @@ it('leaves room at the start for a woodcutter, a quarry and a fishing dock, for 
       expect(room, `${building}, seed ${seed}`).toBe(true);
     }
   }
+});
+
+describe('rising costs (SPEC section 11)', () => {
+  it('make each building of a kind cost 15% more than the one before, rounded', () => {
+    let s = rich();
+    const paid: number[] = [];
+    for (let i = 0; i < 4; i++) {
+      const before = s.resources.wood;
+      expect(costOf(s, 'woodcutter').wood).toBe(Math.round(10 * 1.15 ** i));
+      s = place(s, 'woodcutter');
+      paid.push(before - s.resources.wood);
+    }
+    expect(paid).toEqual([10, 12, 13, 15]);
+    // Other kinds keep their own price.
+    expect(costOf(s, 'hut')).toEqual(BUILDINGS.hut.cost);
+  });
+
+  it('refund half of what the last one cost, and lower the price again', () => {
+    let s = place(place(place(rich(), 'woodcutter'), 'woodcutter'), 'woodcutter');
+    const one = s.buildings.find((b) => b.type === 'woodcutter')!;
+    const before = s.resources.wood;
+    s = must(s, { type: 'remove', x: one.x, y: one.y });
+    expect(s.resources.wood - before).toBe(Math.floor(13 / 2));
+    expect(costOf(s, 'woodcutter').wood).toBe(13);
+  });
+
+  it('are what the build check asks for', () => {
+    const s = place(place(rich(), 'woodcutter'), 'woodcutter');
+    const poor: State = { ...s, resources: { ...s.resources, wood: 12 } };
+    const at = spot(
+      poor,
+      (x, y, t) =>
+        t === 'grass' &&
+        near(poor, x, y, 'forest') &&
+        !poor.buildings.some((b) => b.x === x && b.y === y),
+    );
+    expect(canBuild(poor, 'woodcutter', at.x, at.y)).toBe('Not enough wood');
+    expect(
+      canBuild({ ...poor, resources: { ...poor.resources, wood: 13 } }, 'woodcutter', at.x, at.y),
+    ).toBeNull();
+  });
 });

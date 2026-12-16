@@ -1,4 +1,4 @@
-import { EAT_PER_MINUTE, HUNGER_FLOOR, SEASON_FACTORS } from '../balance';
+import { EAT_PER_MINUTE, HUNGER_FLOOR, SEASON_FACTORS, WINTER_EAT } from '../balance';
 import { BUILDINGS, caps, staffed, surroundings, type BuildingId } from './buildings';
 import { boost } from './insights';
 import { settle } from './progress';
@@ -38,9 +38,13 @@ export function rates(state: State): Resources {
   return rate;
 }
 
-/** Food everyone living in a home eats a minute (SPEC section 13a). */
+/**
+ * Food eaten a minute (SPEC section 13a): each working helper eats; helpers without work find
+ * their own, except in winter, when everyone eats from the store and half as much again.
+ */
 export function upkeep(state: State): number {
-  return helpers(state).total * EAT_PER_MINUTE;
+  const { total, used } = helpers(state);
+  return season(state) === 'winter' ? total * EAT_PER_MINUTE * WINTER_EAT : used * EAT_PER_MINUTE;
 }
 
 /**

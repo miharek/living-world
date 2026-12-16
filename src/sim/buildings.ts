@@ -1,4 +1,4 @@
-import { BASE_CAP, BUILDING_NUMBERS, SURROUNDINGS } from '../balance';
+import { BASE_CAP, BUILDING_NUMBERS, COST_GROWTH, SURROUNDINGS } from '../balance';
 import { RESOURCES, type Resource, type State } from './state';
 import { findHere } from './finds';
 import { unlocked } from './insights';
@@ -88,10 +88,28 @@ export function canBuild(
   ) {
     return `Needs ${needs} next to it`;
   }
-  const short = RESOURCES.find((res) => state.resources[res] < (def.cost[res] ?? 0));
+  const price = costOf(state, type);
+  const short = RESOURCES.find((res) => state.resources[res] < (price[res] ?? 0));
   if (!short) return null;
-  const cost = def.cost[short]!;
+  const cost = price[short]!;
   return cost > caps(state) ? `Needs room for ${cost} ${short}` : `Not enough ${short}`;
+}
+
+/**
+ * What the next building of this kind costs: its table cost, 15% more for each one of the
+ * kind already standing, rounded (SPEC section 11). `standing` is for the refund on removal.
+ */
+export function costOf(
+  state: State,
+  type: BuildingId,
+  standing = state.buildings.filter((b) => b.type === type).length,
+): Partial<Record<Resource, number>> {
+  return Object.fromEntries(
+    Object.entries(BUILDINGS[type].cost).map(([res, n]) => [
+      res,
+      Math.round(n * COST_GROWTH ** standing),
+    ]),
+  );
 }
 
 /**

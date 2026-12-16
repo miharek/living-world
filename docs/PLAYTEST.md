@@ -91,3 +91,24 @@ night, two returns after 1 and 2 hours, and a find.
 | The world panel opens over the tile sheet, and a tap outside doesn't close it.             | Done.                                                                  |
 | The age changes with every single building early on.                                       | Done.                                                                  |
 | Season toast touches the title card; night pops are hard to read; over-cap amounts in red. | Done.                                                                  |
+
+## Review 9, 17 December 2026 (fresh playtest of the middle and late game)
+
+A new agent with no earlier reviews played the bot's worlds at 30, 60 and 120 minutes on a
+390 px phone, and ran 8 game years outside the browser.
+
+| Finding                                                                                | Status                                                                                       |
+| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| After 30 to 60 minutes there is nothing to spend on; everything sits at the cap.       | Done: each building of a kind costs 15% more than the last.                                  |
+| Hours away are worthless: the report never says the wood and stone stores were full.   | Done: it names every store full now.                                                         |
+| Winter is no threat: food never fell below 726.                                        | Done: everyone eats 1.5 times as much in winter; a full store now drops 120 to 260.          |
+| Building a town is punished: homes without jobs ate the food.                          | Done: helpers without work feed themselves outside winter.                                   |
+| Build cards don't say what homes, storage and landmarks do.                            | Done: "Home for 2", "+200 to every store", "Landmark".                                       |
+| No direction after the last insight; great works doesn't name the landmarks.           | Done: a hint about the landmark still to build, then the far land; the news names all three. |
+| Landmarks feel flat; the long hall looks like a woodcutter.                            | Open: next batch.                                                                            |
+| Exploring and finds stop mattering against big stores.                                 | Open: next batch.                                                                            |
+| The build row keeps built landmarks and offers gathering into a full store.            | Done: built landmarks leave the row; gathering is disabled with the reason.                  |
+| Clearing gives nothing silently at the cap, and lowers output beside it unannounced.   | Done: the sheet says both before you clear.                                                  |
+| Broken: see-through panes and cliff strips stand in the water by an explored corridor. | Open: next batch.                                                                            |
+| Broken: the one-hour report said food filled up when it had fallen.                    | Done: "full" means full now.                                                                 |
+| At the smallest zoom a tile is 22 px tall.                                             | Open: zooming out is the player's choice; the default is 45 px.                              |

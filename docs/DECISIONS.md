@@ -2,6 +2,32 @@
 
 A short log of decisions made while building. Newest milestone first.
 
+## The late game, 17 December 2026
+
+A second fresh playtest started from the test bot's worlds at 30, 60 and 120 minutes. It
+found that after about an hour nothing was worth buying, winter never threatened anyone,
+and building homes only cost food. These changes answer that.
+
+- **Costs rise 15% for each building of a kind already standing** (`COST_GROWTH`). It is
+  the usual idle-game rule: there is always a next thing to save for, and the stores'
+  caps start to matter. Refunds are half of what the last one cost.
+- **Helpers without work feed themselves, except in winter.** Before, every home ate, so
+  a town of stone houses ran out of food for nothing. Now homes are free until winter.
+- **In winter everyone eats, half as much again** (`WINTER_EAT`). In the bot's two-hour
+  worlds winter now eats 30 to 33 food a minute against 21 to 25 made: a full store
+  drops by 120 to 260 over the 24 minutes. Felt, survivable when prepared, and a reason
+  for smokehouses, granaries and preserving. Before, food rose all winter.
+- **Build cards say what every building is for,** built landmarks leave the build row,
+  and gathering is disabled with the reason when its store is full.
+- **Clearing says what it costs besides its price:** how much less the buildings beside
+  the tile will make, and when the store it fills is already full.
+- **The away report's "store is full" means full now.** It had said food filled up when
+  food had fallen.
+- **After the last insight the world panel points somewhere:** a landmark still to build,
+  then the land farther out. The great works news names the three landmarks.
+- **Not changed yet:** the long hall looks too much like a woodcutter, and late
+  exploring and finds are too cheap against big stores. They are next.
+
 ## Where you build matters, 17 December 2026
 
 - **Why:** the player asked for placement to be logical. It was, as a yes or no; now it is

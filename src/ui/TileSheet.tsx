@@ -2,14 +2,21 @@ import type { Signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
 import { CLEAR, GATHER } from '../balance';
 import { cannotClear, cannotGather, type Action } from '../sim/actions';
-import { BUILDINGS, canBuild, staffed, surroundings, type BuildingId } from '../sim/buildings';
+import {
+  BUILDINGS,
+  canBuild,
+  costOf,
+  staffed,
+  surroundings,
+  type BuildingId,
+} from '../sim/buildings';
 import { cannotExplore, exploreCost } from '../sim/explore';
 import { boost, unlocked } from '../sim/insights';
-import { helpers, hunger } from '../sim/economy';
+import { caps, helpers, hunger, rates } from '../sim/economy';
 import { FIND_NAMES, findGifts, findHere } from '../sim/finds';
 import { season, type Season } from '../sim/time';
 import { SEASON_FACTORS } from '../balance';
-import type { Resource, State } from '../sim/state';
+import { RESOURCES, type Resource, type State } from '../sim/state';
 import { key, revealed, terrain } from '../sim/world';
 import { amounts, capital, num } from './text';
 
@@ -62,6 +69,7 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
         factor={boost(s, s.buildings[index]!) * surroundings(s, type, t.x, t.y, land)}
         now={season(s)}
         work={hunger(s)}
+        refund={costOf(s, type, s.buildings.filter((b) => b.type === type).length - 1)}
         tile={t}
         act={act}
       />
@@ -84,20 +92,34 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
     title = capital(kind);
     const gives: Partial<Record<Resource, number>> | undefined =
       GATHER[kind as keyof typeof GATHER];
-    // Only the daily rest disables the button; a full store is said when tapped.
-    const rested = cannotGather(s, t.x, t.y) === 'Already gathered today';
-    // Only what has been discovered: the player never sees a list of what exists.
+    // A rested tile or a full store disables the button, with the reason under it.
+    const blocked = cannotGather(s, t.x, t.y);
+    const rested =
+      blocked === 'Already gathered today'
+        ? 'Gathered today. It grows back tomorrow.'
+        : blocked?.endsWith('storage is full')
+          ? blocked
+          : null;
+    // Only what has been discovered, and no landmark that already stands: the player never
+    // sees a list of what exists.
     const fits = (Object.keys(BUILDINGS) as BuildingId[]).filter(
-      (id) => BUILDINGS[id].placedOn.includes(kind) && unlocked(s, id),
+      (id) =>
+        BUILDINGS[id].placedOn.includes(kind) &&
+        unlocked(s, id) &&
+        !(BUILDINGS[id].unique && s.buildings.some((b) => b.type === id)),
     );
     body = (
       <>
         {gives && (
           <>
-            <button class="primary" disabled={rested} onClick={() => act({ type: 'gather', ...t })}>
+            <button
+              class="primary"
+              disabled={rested !== null}
+              onClick={() => act({ type: 'gather', ...t })}
+            >
               Gather {amounts(gives)}
             </button>
-            {rested && <p class="why">Gathered today. It grows back tomorrow.</p>}
+            {rested && <p class="why">{rested}</p>}
           </>
         )}
         {(kind === 'forest' || kind === 'rock') && (
@@ -105,6 +127,7 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
             cost={CLEAR[kind].cost}
             gives={CLEAR[kind].gives}
             why={cannotClear(s, t.x, t.y)}
+            note={clearingNote(s, kind, t)}
             onClear={() => act({ type: 'clear', ...t })}
           />
         )}
@@ -123,7 +146,8 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
                       onClick={() => act({ type: 'build', building: id, ...t })}
                     >
                       <strong>{BUILDINGS[id].name}</strong>
-                      <span>{amounts(BUILDINGS[id].cost)}</span>
+                      <span>{amounts(costOf(s, id))}</span>
+                      {what(id) && <span class="here">{what(id)}</span>}
                       {(!why || why.startsWith('Not enough') || why.startsWith('Needs room')) &&
                         Object.keys(BUILDINGS[id].produces).length > 0 && (
                           <span class="here">{yieldHere(s, id, t, land)}</span>
@@ -156,6 +180,18 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
   );
 }
 
+/** What a building that makes nothing is for, said on its card: "Home for 2". */
+function what(id: BuildingId): string | null {
+  const def = BUILDINGS[id];
+  if (Object.keys(def.produces).length) return def.unique ? 'Landmark' : null;
+  const does = def.homes
+    ? `Home for ${def.homes}`
+    : def.storage
+      ? `+${def.storage} to every store`
+      : 'A light at night';
+  return def.unique ? `Landmark · ${does}` : does;
+}
+
 /** What a building would make a minute on this tile, before season and hunger: "12 wood here". */
 function yieldHere(s: State, id: BuildingId, t: Tile, land: Set<string>): string {
   const factor = boost(s, { type: id, ...t }, () => land) * surroundings(s, id, t.x, t.y, land);
@@ -180,6 +216,7 @@ function ClearButton(props: {
   cost: Partial<Record<Resource, number>>;
   gives: Partial<Record<Resource, number>>;
   why: string | null;
+  note: string;
   onClear: () => void;
 }) {
   const paid = Object.keys(props.cost).length ? `${amounts(props.cost)} · ` : '';
@@ -188,9 +225,25 @@ function ClearButton(props: {
       <button class="secondary" disabled={props.why !== null} onClick={props.onClear}>
         Clear to grass · {paid}+{amounts(props.gives)}
       </button>
-      <p class="why">{props.why ?? 'Makes room to build. It cannot be undone.'}</p>
+      <p class="why">{props.why ?? props.note}</p>
     </>
   );
+}
+
+/** What clearing this tile would cost besides its price: output beside it, a full store. */
+function clearingNote(s: State, kind: 'forest' | 'rock', t: Tile): string {
+  const notes = ['Makes room to build. It cannot be undone.'];
+  const before = rates(s);
+  const after = rates({ ...s, cleared: [...s.cleared, key(t.x, t.y)] });
+  const lost = RESOURCES.filter((res) => before[res] - after[res] > 0.01).map(
+    (res) => `${num(before[res] - after[res])} ${res}`,
+  );
+  if (lost.length) notes.push(`Buildings beside it will make ${lost.join(', ')} a minute less.`);
+  const full = (Object.keys(CLEAR[kind].gives) as Resource[]).filter(
+    (res) => s.resources[res] >= caps(s),
+  );
+  if (full.length) notes.push(`${capital(full[0]!)} storage is full, so it gives nothing.`);
+  return notes.join(' ');
 }
 
 function BuildingInfo(props: {
@@ -199,6 +252,7 @@ function BuildingInfo(props: {
   factor: number;
   now: Season;
   work: number;
+  refund: Partial<Record<Resource, number>>;
   tile: Tile;
   act: Props['act'];
 }) {
@@ -208,7 +262,7 @@ function BuildingInfo(props: {
   const def = BUILDINGS[type];
   const [sure, setSure] = useState(false);
   const refund = Object.fromEntries(
-    Object.entries(def.cost).map(([res, n]) => [res, Math.floor(n / 2)]),
+    Object.entries(props.refund).map(([res, n]) => [res, Math.floor(n / 2)]),
   );
   let status: string;
   const made = Object.fromEntries(

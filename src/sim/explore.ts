@@ -1,5 +1,5 @@
 import { BUILDINGS, caps, staffed, type BuildingId } from './buildings';
-import { hunger } from './economy';
+import { hunger, rates } from './economy';
 import { EXPLORE } from '../balance';
 import { noResources, RESOURCES, type Resource, type Resources, type State } from './state';
 import { exploreRadius } from './insights';
@@ -64,7 +64,8 @@ export function awayReport(before: State, after: State): AwayReport {
     eaten: Math.max(0, before.resources.food + gained.food - after.resources.food),
     hungry: hunger(after) < 1,
     season: season(after) === season(before) ? null : season(after),
-    full: RESOURCES.filter((res) => gained[res] > 0 && after.resources[res] >= caps(after)),
+    // Every store at its cap that something is made for, full before leaving or not.
+    full: RESOURCES.filter((res) => rates(after)[res] > 0 && after.resources[res] >= caps(after)),
     idle: [
       ...new Set(
         after.buildings

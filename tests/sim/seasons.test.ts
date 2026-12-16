@@ -45,19 +45,32 @@ describe('seasons', () => {
   });
 });
 
-describe('upkeep', () => {
-  it('feeds everyone who lives in a home, three quarters of a unit a minute each', () => {
-    const s = place(place(rich(), 'hut'), 'hut');
-    expect(upkeep(s)).toBe(3);
-    expect(effectiveRates(s).food).toBe(-3);
+describe('upkeep (SPEC section 13a)', () => {
+  // Two huts, four people, and one of them works as a woodcutter.
+  const town = () => place(place(place(rich(), 'hut'), 'hut'), 'woodcutter');
+
+  it('feeds each working helper three quarters of a unit a minute', () => {
+    expect(upkeep(town())).toBe(0.75);
+    expect(effectiveRates(town()).food).toBe(-0.75);
     expect(upkeep(rich())).toBe(0);
   });
 
+  it('lets helpers without work find their own food, except in winter', () => {
+    const homes = place(place(rich(), 'hut'), 'hut');
+    expect(upkeep(homes)).toBe(0);
+    for (const day of [1, 4, 7]) expect(upkeep(on(town(), day)), `day ${day}`).toBe(0.75);
+  });
+
+  it('feeds everyone half as much again in winter', () => {
+    expect(upkeep(on(town(), 10))).toBe(4 * 0.75 * 1.5);
+    expect(upkeep(on(place(place(rich(), 'hut'), 'hut'), 10))).toBe(4.5);
+  });
+
   it('eats the store down to zero and never below', () => {
-    const s = place(place(rich(), 'hut'), 'hut');
+    const s = town();
     const later = advance({ ...s, resources: { ...s.resources, food: 10 } }, 60 * 60);
     expect(later.resources.food).toBe(0);
-    expect(advance(s, 60).resources.food).toBeCloseTo(s.resources.food - 3);
+    expect(advance(s, 60).resources.food).toBeCloseTo(s.resources.food - 0.75);
   });
 });
 
@@ -80,18 +93,18 @@ describe('hunger', () => {
   it('slows other work to the share of food people get, never below half', () => {
     expect(effectiveRates(cutters(0)).wood).toBe(4);
     expect(advance(cutters(0), 60).resources.wood).toBeCloseTo(4);
-    // Six people eat 4.5 a minute; in winter a farm and a dock make 1.25 + 3 of it.
+    // In winter six people eat 6.75 a minute; a farm and a dock make 1.25 + 3 of it.
     const farmed = on(cutters(0, 'hut', 'hut', 'farm', 'dock'), 10, 0);
-    expect(hunger(farmed)).toBeCloseTo(4.25 / 4.5);
-    expect(effectiveRates(farmed).wood).toBeCloseTo(8 * (4.25 / 4.5));
+    expect(hunger(farmed)).toBeCloseTo(4.25 / 6.75);
+    expect(effectiveRates(farmed).wood).toBeCloseTo(8 * (4.25 / 6.75));
     expect(effectiveRates(farmed).food).toBe(0);
   });
 
   it('starts the moment the food runs out, within one step', () => {
-    // Two people eat 1.5 a minute: 1 food lasts 40 seconds, then 80 seconds at half speed.
+    // The woodcutter eats 0.75 a minute: 1 food lasts 80 seconds, then 40 seconds at half speed.
     const later = advance(cutters(1), 120);
     expect(later.resources.food).toBe(0);
-    expect(later.resources.wood).toBeCloseTo(8 * (40 / 60) + 4 * (80 / 60));
+    expect(later.resources.wood).toBeCloseTo(8 * (80 / 60) + 4 * (40 / 60));
   });
 
   it('never takes anything away: buildings stay and no resource drops below zero', () => {
@@ -107,7 +120,7 @@ describe('hunger', () => {
 
 it('one large step equals many small ones across seasons and hunger', () => {
   const s = place(place(place(place(rich(), 'hut'), 'farm'), 'woodcutter'), 'hut');
-  // Winter: four people eat 3 a minute and the farm makes 1.25, so 5 food lasts under 3 minutes.
+  // Winter: four people eat 4.5 a minute and the farm makes 1.25, so 5 food lasts 2 minutes.
   const start = on({ ...s, resources: { wood: 0, stone: 0, food: 5, supplies: 0 } }, 10);
   const seconds = 4 * DAY_SECONDS;
   let small = start;

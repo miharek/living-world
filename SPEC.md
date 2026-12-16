@@ -247,8 +247,17 @@ Rules:
   to it" or "Not enough wood". The UI shows that reason.
 - When a cost is more than the stores can hold, the reason says so: "Needs
   room for 700 stone", not "Not enough stone".
-- A landmark that already stands gives "Only one can be built" on every tile.
-- Removing a building refunds half of its cost, rounded down.
+- A landmark that already stands gives "Only one can be built" on every tile,
+  and its card leaves the build row.
+- Costs rise: each building of a kind already standing makes the next one of
+  that kind cost 15% more, rounded. The table gives the first one's cost. The
+  tenth woodcutter costs 35 wood. This keeps something worth saving for at any
+  size, and gives storage a purpose.
+- Removing a building refunds half of what the last one of its kind cost,
+  rounded down, and lowers the next price again.
+- Each build card says its cost now, and what the building is for: what it
+  would make a minute on that tile, "Home for 2", "+200 to every store", or
+  "Landmark".
 
 ## 11a. Clearing land
 
@@ -331,8 +340,11 @@ A gentle survival layer. Hard rule 4 still holds: nothing is ever lost.
   autumn and winter. A season starts at midnight.
 - Farms make 25% more in summer and a quarter as much in winter. Fishing docks
   make half as much in winter.
-- Everyone living in a home eats 0.75 food a minute. The resource bar shows food
-  after eating, so it can fall.
+- Each working helper eats 0.75 food a minute. Helpers without work find their
+  own food, so homes cost nothing to keep. In winter there is nothing to
+  find: everyone living in a home eats from the store, half as much again
+  (1.125 a minute). A big town has to stock food before winter. The resource
+  bar shows food after eating, so it can fall.
 - When the food store is empty and people eat more than is made, other work
   slows to the share of food they get, never below half. Food buildings keep
   working at full speed. Work speeds up again as soon as there is food.
@@ -383,7 +395,7 @@ shows a toast.
 | Old stories | 3 finds searched | Exploring reveals radius 4 | The old finds tell of lands farther out. Explorers now see more. | The old things your people found keep them talking at night. |
 | Granaries | 1,500 food made in total | Granary | Your people learned to keep grain dry and safe. | There is more food than there are baskets. |
 | Shipwrights | 12 explorations | Harbour | Your people learned to build boats that go farther out. | The explorers want to cross the water. |
-| Great works | 25 buildings stand | Lighthouse, long hall, stone tower | Your people want to build something that will last. Three great works are possible. | Your people sketch tall shapes in the dirt. |
+| Great works | 25 buildings stand | Lighthouse, long hall, stone tower | Your people want to build something that will last: a lighthouse, a long hall and a stone tower. | Your people sketch tall shapes in the dirt. |
 
 Preserving, old stories, granaries and shipwrights came after 0.1, in M8;
 great works in M9.

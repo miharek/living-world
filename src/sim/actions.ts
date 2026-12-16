@@ -1,5 +1,5 @@
 import { CLEAR, GATHER } from '../balance';
-import { BUILDINGS, canBuild, type BuildingId } from './buildings';
+import { BUILDINGS, canBuild, costOf, type BuildingId } from './buildings';
 import { addCapped, caps } from './economy';
 import { cannotExplore, explore } from './explore';
 import { findAt, findGifts, findHere } from './finds';
@@ -51,19 +51,23 @@ function build(state: State, type: BuildingId, x: number, y: number): Result {
   const reason = canBuild(state, type, x, y);
   if (reason) return fail(reason);
   const resources = { ...state.resources };
-  for (const [res, n] of Object.entries(BUILDINGS[type].cost)) resources[res as Resource] -= n;
+  for (const [res, n] of Object.entries(costOf(state, type))) resources[res as Resource] -= n;
   return {
     ok: true,
     state: { ...state, resources, buildings: [...state.buildings, { type, x, y }] },
   };
 }
 
-/** Removes a building and refunds half its cost, rounded down, even past the cap. */
+/**
+ * Removes a building and refunds half of what the last of its kind cost, rounded down, even
+ * past the cap.
+ */
 function remove(state: State, x: number, y: number): Result {
   const index = state.buildings.findIndex((b) => b.x === x && b.y === y);
   if (index < 0) return fail('Nothing is built here');
   const resources = { ...state.resources };
-  const cost = BUILDINGS[state.buildings[index]!.type].cost;
+  const type = state.buildings[index]!.type;
+  const cost = costOf(state, type, state.buildings.filter((b) => b.type === type).length - 1);
   for (const [res, n] of Object.entries(cost)) resources[res as Resource] += Math.floor(n / 2);
   const buildings = state.buildings.filter((_, i) => i !== index);
   return { ok: true, state: { ...state, resources, buildings } };

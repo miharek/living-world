@@ -1,6 +1,6 @@
 import { DAY_SECONDS, GATHER } from '../../src/balance';
 import { apply, type Action } from '../../src/sim/actions';
-import { BUILDINGS, canBuild, type BuildingId } from '../../src/sim/buildings';
+import { BUILDINGS, canBuild, costOf, type BuildingId } from '../../src/sim/buildings';
 import { advance, caps, helpers } from '../../src/sim/economy';
 import { cannotExplore, exploreCost } from '../../src/sim/explore';
 import { findHere } from '../../src/sim/finds';
@@ -138,7 +138,7 @@ export function play(seed: number, minutes: number) {
     idleSince = null;
     const build = moves.find((m) => m.type === 'build' && want.includes(m.building));
     const explore = moves.find((m) => m.type === 'explore');
-    const cost = want.length ? BUILDINGS[want[0]!].cost : {};
+    const cost = want.length ? costOf(state, want[0]!) : {};
     const short = (Object.keys(cost) as Resource[]).find(
       (res) => state.resources[res] < (cost[res] ?? 0),
     );

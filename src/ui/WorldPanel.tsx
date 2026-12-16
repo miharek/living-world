@@ -2,6 +2,7 @@ import type { Signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
 import type { Settings } from '../save/settings';
 import { importText } from '../save/transfer';
+import { BUILDINGS, type BuildingId } from '../sim/buildings';
 import { INSIGHTS, nextHint } from '../sim/insights';
 import { AGE_NAMES, lean, type Age } from '../sim/lean';
 import type { State } from '../sim/state';
@@ -76,9 +77,18 @@ function Overview({ state: s }: Props) {
       ) : (
         <p>Nothing yet.</p>
       )}
-      {hint && <p class="hint">{capital(hint.hint)}</p>}
+      <p class="hint">{hint ? capital(hint.hint) : whatNext(s)}</p>
     </>
   );
+}
+
+/** Once every insight is found: a landmark still to build, or the land still to explore. */
+function whatNext(s: State): string {
+  const waiting = (Object.keys(BUILDINGS) as BuildingId[]).find(
+    (id) => BUILDINGS[id].unique && !s.buildings.some((b) => b.type === id),
+  );
+  if (waiting) return `The ${BUILDINGS[waiting].name.toLowerCase()} still waits to be built.`;
+  return 'Everything is learned. The land farther out holds richer finds.';
 }
 
 function Menu({ settings, go }: Props & { go: (v: View) => void }) {
