@@ -15,7 +15,7 @@ const fired = (s: State, id: string) => s.insights.filter((i) => i === id).lengt
 const bare = (): State => ({ ...rich(), insights: [] });
 
 describe('insights', () => {
-  it('are the ten of SPEC section 15, each with a toast and a hint', () => {
+  it('are the eleven of SPEC section 15, each with a toast and a hint', () => {
     expect(INSIGHTS.map((i) => i.id)).toEqual([
       'stilts',
       'saw-blades',
@@ -27,6 +27,7 @@ describe('insights', () => {
       'old-stories',
       'granaries',
       'shipwrights',
+      'great-works',
     ]);
     for (const i of INSIGHTS) {
       expect(i.toast, i.id).toMatch(/^[A-Z].*\.$/);
@@ -165,6 +166,17 @@ describe('insights', () => {
     expect(fired(discover(at(11)), 'shipwrights')).toBe(0);
     expect(fired(discover(at(12)), 'shipwrights')).toBe(1);
     expect(unlocked(discover(at(12)), 'harbour')).toBe(true);
+  });
+
+  it('great works: fires when 25 buildings stand, and unlocks the three landmarks', () => {
+    let s: State = { ...bare(), resources: { wood: 5000, stone: 5000, food: 5000, supplies: 0 } };
+    for (let i = 0; i < 24; i++) s = place(s, 'hut');
+    expect(fired(s, 'great-works')).toBe(0);
+    expect(unlocked(s, 'lighthouse')).toBe(false);
+    s = place(s, 'hut');
+    expect(fired(s, 'great-works')).toBe(1);
+    for (const id of ['lighthouse', 'long-hall', 'tower'] as const)
+      expect(unlocked(s, id)).toBe(true);
   });
 
   it('keep locked buildings out of reach until they are discovered', () => {

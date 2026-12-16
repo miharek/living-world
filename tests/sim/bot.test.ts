@@ -15,7 +15,13 @@ it.each([1, 2, 3, 4, 5, 6, 7, 8])(
     expect(Object.keys(found).sort()).toEqual(INSIGHTS.map((i) => i.id).sort());
     for (const [id, seconds] of Object.entries(found))
       expect(seconds, id).toBeLessThanOrEqual(FIRST.includes(id) ? 3600 : 7200);
-    expect(state.buildings.length).toBeGreaterThanOrEqual(18);
+    expect(state.buildings.length).toBeGreaterThanOrEqual(21);
+    // The landmarks give the second hour's surplus somewhere to go.
+    for (const id of ['lighthouse', 'long-hall', 'tower'])
+      expect(
+        state.buildings.some((b) => b.type === id),
+        id,
+      ).toBe(true);
   },
   60_000,
 );

@@ -12,6 +12,7 @@ export const UNLOCKING = [
   'preserving',
   'granaries',
   'shipwrights',
+  'great-works',
 ];
 
 /**

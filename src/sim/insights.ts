@@ -10,11 +10,12 @@ type Condition =
   | { produced: Resource; total: number }
   | { nights: number }
   | { explorations: number }
-  | { finds: number };
+  | { finds: number }
+  | { buildings: number };
 
 /** What an insight changes. Each kind is applied by a function below. */
 type Effect =
-  | { unlock: BuildingId }
+  | { unlock: BuildingId | BuildingId[] }
   | { boost: BuildingId; near: Terrain; radius: number; factor: number }
   | { exploreRadius: number };
 
@@ -115,6 +116,14 @@ export const INSIGHTS: Insight[] = [
     toast: 'Your people learned to build boats that go farther out.',
     hint: 'The explorers want to cross the water.',
   },
+  {
+    id: 'great-works',
+    name: 'Great works',
+    when: { buildings: N.greatWorks.buildings },
+    effect: { unlock: ['lighthouse', 'long-hall', 'tower'] },
+    toast: 'Your people want to build something that will last. Three great works are possible.',
+    hint: 'Your people sketch tall shapes in the dirt.',
+  },
 ];
 
 function met(state: State, when: Condition): boolean {
@@ -123,6 +132,7 @@ function met(state: State, when: Condition): boolean {
   if ('produced' in when) return state.produced[when.produced] >= when.total;
   if ('nights' in when) return nights(state) >= when.nights;
   if ('finds' in when) return state.found.length >= when.finds;
+  if ('buildings' in when) return state.buildings.length >= when.buildings;
   return state.reveals.length - 1 >= when.explorations;
 }
 
@@ -140,7 +150,10 @@ const effects = (state: State) =>
 /** Whether a building may be built: locked only while the insight that unlocks it is missing. */
 export function unlocked(state: State, building: BuildingId): boolean {
   return INSIGHTS.every(
-    (i) => !('unlock' in i.effect) || i.effect.unlock !== building || state.insights.includes(i.id),
+    (i) =>
+      !('unlock' in i.effect) ||
+      ![i.effect.unlock].flat().includes(building) ||
+      state.insights.includes(i.id),
   );
 }
 

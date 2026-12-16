@@ -8,7 +8,7 @@ Play it at https://miharek.github.io/living-world/
 
 ## What works so far
 
-Milestones M0 to M8:
+Milestones M0 to M9:
 
 - A world generated from a seed: grass, sand, water, forest and rock, with a start area
   that always has room for a woodcutter, a quarry and a fishing dock. The first visit makes a new
@@ -43,6 +43,9 @@ Milestones M0 to M8:
 - Four more things to learn later on: preserving in the first winter (the smokehouse),
   old stories after three finds (explorers see farther), granaries once food piles up, and
   shipwrights after twelve explorations (the harbour).
+- Great works once 25 buildings stand: a lighthouse, a long hall and a stone tower, one of
+  each per world, for when the stores are full.
+- Helpers stand at their workplaces by day and go home at dusk.
 - The world saves itself on this device every few seconds and when you leave. Time keeps
   passing while you are away, up to 8 hours, and a report says what was made.
 - The start area floats in a soft sky as a slab with a grass lip, soil and stone on its

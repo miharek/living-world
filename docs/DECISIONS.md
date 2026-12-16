@@ -2,6 +2,22 @@
 
 A short log of decisions made while building. Newest milestone first.
 
+## M9, 16 December 2026
+
+- **Why:** after about an hour every store sat at its cap with nothing worth spending on.
+  Landmarks are big, one-off projects that use that surplus and change how the world looks.
+- **New ids:** insight `great-works`; buildings `lighthouse`, `long-hall`, `tower`.
+- **Great works fires at 25 buildings**, about the hour mark for the balance bot. One new
+  condition kind (buildings standing); an unlock effect may now name several buildings.
+- **Each landmark does something useful, with no new rules:** the lighthouse makes supplies
+  (for exploring farther), the long hall houses 8, the stone tower adds 500 to every cap.
+  Each adds 3 to its lean, so building one can turn the age.
+- **One of each per world** (`unique` in the buildings table).
+- **"Needs room for 700 stone"** replaces "Not enough stone" when a cost is above the cap.
+  Otherwise a player waits for stone that can never arrive.
+- **The lean list in SPEC section 16 caught up** with M8: smokehouse and harbour count for
+  water, the granary for growth. The code had them; the spec did not.
+
 ## Helpers you can see, 16 December 2026
 
 - **Why:** the spec says "two helpers move in", but helpers never appeared, and a living

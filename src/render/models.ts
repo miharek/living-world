@@ -309,6 +309,47 @@ export const buildingModels = {
       prism(0.22, 0.02, 0.1, 0.1, 0.28, P.walls),
       box(0.16, 0.14, 0.16, -0.3, 0.05, -0.14, P.plank, P.trunk),
     ),
+  // Landmarks: one of each per world, and taller than anything else.
+  lighthouse: () =>
+    merge(
+      box(0.5, 0.06, 0.5, 0, 0, 0, P.stone[0], P.stone[1]),
+      ...[0, 1, 2, 3].map((i) =>
+        paint(
+          new CylinderGeometry(0.15 - i * 0.012, 0.16 - i * 0.012, 0.22, 10).translate(
+            0,
+            0.17 + i * 0.22,
+            0,
+          ),
+          i % 2 ? P.roofs[0] : P.walls,
+          i % 2 ? P.roofs[0] : P.wallShade,
+        ),
+      ),
+      box(0.26, 0.03, 0.26, 0, 0.94, 0, P.trunk),
+      paint(new CylinderGeometry(0.09, 0.09, 0.12, 8).translate(0, 1.03, 0), P.light),
+      paint(new ConeGeometry(0.13, 0.14, 8).translate(0, 1.16, 0), P.roofs[0]),
+    ),
+  'long-hall': () =>
+    merge(
+      box(0.86, 0.32, 0.44, 0, 0, 0, P.walls, P.wallShade),
+      box(0.16, 0.24, 0.02, 0, 0, 0.22, P.trunk),
+      ...[-0.28, 0.28].map((x) => box(0.1, 0.1, 0.02, x, 0.14, 0.22, P.wallShade)),
+      prism(0.58, 0.96, 0, 0.32, 0, P.roofs[1]),
+      box(0.04, 0.22, 0.04, 0.4, 0.46, 0, P.trunk),
+    ),
+  tower: () =>
+    merge(
+      box(0.4, 0.9, 0.4, 0, 0, 0, P.stone[0], P.stone[1]),
+      ...[
+        [-0.15, -0.15],
+        [0.15, -0.15],
+        [-0.15, 0.15],
+        [0.15, 0.15],
+      ].map(([x, z]) => box(0.1, 0.1, 0.1, x!, 0.9, z!, P.stone[0], P.stone[1])),
+      box(0.12, 0.2, 0.02, 0, 0, 0.2, P.trunk),
+      box(0.06, 0.1, 0.02, 0.08, 0.55, 0.2, P.trunk),
+      box(0.02, 0.24, 0.02, 0, 1.0, 0, P.trunk),
+      box(0.14, 0.08, 0.01, 0.07, 1.14, 0, P.roofs[2]),
+    ),
 } satisfies Record<string, () => BufferGeometry>;
 
 /** A helper at work: a tiny figure, 0.14 tall. */

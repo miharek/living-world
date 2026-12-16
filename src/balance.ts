@@ -67,6 +67,13 @@ export const BUILDING_NUMBERS = {
   smokehouse: { cost: { wood: 30, stone: 15 }, workers: 1, produces: { food: 4 } },
   granary: { cost: { wood: 60, stone: 40 }, storage: 400 },
   harbour: { cost: { wood: 80, stone: 40 }, workers: 2, produces: { food: 10, supplies: 2 } },
+  lighthouse: {
+    cost: { wood: 400, stone: 400, supplies: 150 },
+    workers: 1,
+    produces: { supplies: 6 },
+  },
+  'long-hall': { cost: { wood: 600, stone: 300, food: 400 }, homes: 8 },
+  tower: { cost: { stone: 700, wood: 300 }, storage: 500 },
 };
 
 /** The numbers in each insight's condition and effect (SPEC section 15). */
@@ -81,13 +88,14 @@ export const INSIGHT_NUMBERS = {
   oldStories: { finds: 3, radius: 4 },
   granaries: { food: 1500 },
   shipwrights: { explorations: 12 },
+  greatWorks: { buildings: 25 },
 };
 
 /** What each building adds to the three leans that name the age (SPEC section 16). */
 export const LEAN = {
-  water: { dock: 1, 'stilt-house': 2, smokehouse: 1, harbour: 2 },
-  growth: { farm: 1, woodcutter: 0.5, granary: 1 },
-  stone: { quarry: 1, sawmill: 2, 'stone-house': 1 },
+  water: { dock: 1, 'stilt-house': 2, smokehouse: 1, harbour: 2, lighthouse: 3 },
+  growth: { farm: 1, woodcutter: 0.5, granary: 1, 'long-hall': 3 },
+  stone: { quarry: 1, sawmill: 2, 'stone-house': 1, tower: 3 },
 };
 
 /** What one tap gathers on each terrain (SPEC section 13). */

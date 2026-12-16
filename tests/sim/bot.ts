@@ -34,6 +34,9 @@ const PLAN: BuildingId[] = [
   'smokehouse',
   'granary',
   'harbour',
+  'lighthouse',
+  'long-hall',
+  'tower',
 ];
 
 /** Unsearched finds on explored land, worked out again only when land or finds change. */

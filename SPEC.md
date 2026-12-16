@@ -229,16 +229,23 @@ A building occupies one tile. "Nearby" means any of the 8 surrounding tiles.
 | Smokehouse | 30 wood, 15 stone | grass, sand | water | 4 food a minute, the same in winter | 1 |
 | Granary | 60 wood, 40 stone | grass, sand | none | Raises every cap by 400 | none |
 | Harbour | 80 wood, 40 stone | water | revealed land | 10 food and 2 supplies a minute, half in winter | 2 |
+| Lighthouse | 400 wood, 400 stone, 150 supplies | grass, sand | water | 6 supplies a minute; a landmark | 1 |
+| Long hall | 600 wood, 300 stone, 400 food | grass, sand | none | Home for 8 helpers; a landmark | none |
+| Stone tower | 700 stone, 300 wood | grass, sand | none | Raises every cap by 500; a landmark | none |
 
 Stilt house, sawmill, stone house and lantern are locked until their insight is
 discovered (section 15). Smokehouse, granary and harbour came after 0.1, in M8,
-and are locked the same way.
+and are locked the same way. The three landmarks came in M9: great works
+unlocks them, and only one of each may stand in a world.
 
 Rules:
 
 - One building per tile. Forest and rock tiles cannot be built on.
 - `canBuild` returns either ok or one clear reason, such as "Needs forest next
   to it" or "Not enough wood". The UI shows that reason.
+- When a cost is more than the stores can hold, the reason says so: "Needs
+  room for 700 stone", not "Not enough stone".
+- A landmark that already stands gives "Only one can be built" on every tile.
 - Removing a building refunds half of its cost, rounded down.
 
 ## 12. Helpers and jobs
@@ -341,8 +348,10 @@ shows a toast.
 | Old stories | 3 finds searched | Exploring reveals radius 4 | The old finds tell of lands farther out. Explorers now see more. | The old things your people found keep them talking at night. |
 | Granaries | 1,500 food made in total | Granary | Your people learned to keep grain dry and safe. | There is more food than there are baskets. |
 | Shipwrights | 12 explorations | Harbour | Your people learned to build boats that go farther out. | The explorers want to cross the water. |
+| Great works | 25 buildings stand | Lighthouse, long hall, stone tower | Your people want to build something that will last. Three great works are possible. | Your people sketch tall shapes in the dirt. |
 
-The last four came after 0.1, in M8.
+Preserving, old stories, granaries and shipwrights came after 0.1, in M8;
+great works in M9.
 
 The world panel shows discovered insights and one hint for an undiscovered one.
 
@@ -353,9 +362,12 @@ and `balance.ts`.
 
 Three scores describe what the player has built:
 
-- water: fishing docks, plus 2 for each stilt house
-- growth: farms, plus 0.5 for each woodcutter
-- stone: quarries, plus 2 for each sawmill, plus 1 for each stone house
+- water: fishing docks and smokehouses, plus 2 for each stilt house and
+  harbour, plus 3 for the lighthouse
+- growth: farms and granaries, plus 0.5 for each woodcutter, plus 3 for the
+  long hall
+- stone: quarries, plus 2 for each sawmill, plus 1 for each stone house, plus 3
+  for the stone tower
 
 The highest score names the age: "the Age of Reeds" for water, "the Age of
 Orchards" for growth, "the Age of Chisels" for stone. With no buildings of
@@ -573,6 +585,13 @@ Build in this order. Each milestone ends deployed and playable.
   granary and harbour, as sections 11 and 15 describe.
 - Done when: the balance bot finds the first six insights within 60 minutes
   and all ten within 120 on 8 worlds, and is never stuck.
+
+**M9. Great works** (after 0.1)
+
+- The great works insight and the three landmarks, as sections 11 and 15
+  describe, so the stores have a use once everything else is built.
+- Done when: the balance bot builds all three landmarks within 120 minutes on
+  8 worlds.
 
 ## 23. Later phases, not part of 0.1
 

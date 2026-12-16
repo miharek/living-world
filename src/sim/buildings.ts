@@ -1,4 +1,4 @@
-import { BUILDING_NUMBERS } from '../balance';
+import { BASE_CAP, BUILDING_NUMBERS } from '../balance';
 import { RESOURCES, type Resource, type State } from './state';
 import { findHere } from './finds';
 import { unlocked } from './insights';
@@ -12,6 +12,8 @@ interface Rules {
   placedOn: readonly Terrain[];
   /** What must be on one of the 8 tiles around, on explored land; land is anything but water. */
   needsNearby?: Terrain | 'land';
+  /** A landmark: only one may stand in a world. */
+  unique?: true;
 }
 
 const RULES: Record<BuildingId, Rules> = {
@@ -29,6 +31,14 @@ const RULES: Record<BuildingId, Rules> = {
   smokehouse: { name: 'Smokehouse', placedOn: ['grass', 'sand'], needsNearby: 'water' },
   granary: { name: 'Granary', placedOn: ['grass', 'sand'] },
   harbour: { name: 'Harbour', placedOn: ['water'], needsNearby: 'land' },
+  lighthouse: {
+    name: 'Lighthouse',
+    placedOn: ['grass', 'sand'],
+    needsNearby: 'water',
+    unique: true,
+  },
+  'long-hall': { name: 'Long hall', placedOn: ['grass', 'sand'], unique: true },
+  tower: { name: 'Stone tower', placedOn: ['grass', 'sand'], unique: true },
 };
 
 export interface BuildingDef extends Rules {
@@ -61,6 +71,7 @@ export function canBuild(
 ): string | null {
   const def = BUILDINGS[type];
   if (!unlocked(state, type)) return 'Not discovered yet';
+  if (def.unique && state.buildings.some((b) => b.type === type)) return 'Only one can be built';
   if (!land.has(key(x, y))) return 'Explore this land first';
   if (state.buildings.some((b) => b.x === x && b.y === y)) return 'Something is already built here';
   if (findHere(state, x, y)) return 'Search here first';
@@ -78,7 +89,14 @@ export function canBuild(
     return `Needs ${needs} next to it`;
   }
   const short = RESOURCES.find((res) => state.resources[res] < (def.cost[res] ?? 0));
-  return short ? `Not enough ${short}` : null;
+  if (!short) return null;
+  const cost = def.cost[short]!;
+  return cost > caps(state) ? `Needs room for ${cost} ${short}` : `Not enough ${short}`;
+}
+
+/** The most of each resource the stores hold: the base cap plus every building's storage. */
+export function caps(state: State): number {
+  return state.buildings.reduce((cap, b) => cap + BUILDINGS[b.type].storage, BASE_CAP);
 }
 
 /** For each building in build order, whether it has the helpers it needs (SPEC section 12). */

@@ -1,5 +1,5 @@
-import { BASE_CAP, EAT_PER_MINUTE, HUNGER_FLOOR, SEASON_FACTORS } from '../balance';
-import { BUILDINGS, staffed, type BuildingId } from './buildings';
+import { EAT_PER_MINUTE, HUNGER_FLOOR, SEASON_FACTORS } from '../balance';
+import { BUILDINGS, caps, staffed, type BuildingId } from './buildings';
 import { boost } from './insights';
 import { settle } from './progress';
 import { revealed } from './world';
@@ -7,9 +7,7 @@ import { noResources, RESOURCES, type Resources, type State } from './state';
 import { season, untilNextSeason } from './time';
 
 /** The storage cap every resource shares (SPEC section 10). */
-export function caps(state: State): number {
-  return state.buildings.reduce((cap, b) => cap + BUILDINGS[b.type].storage, BASE_CAP);
-}
+export { caps };
 
 /** Helpers living in homes, and how many of them have a job (SPEC section 12). */
 export function helpers(state: State): { total: number; used: number } {

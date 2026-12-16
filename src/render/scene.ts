@@ -38,6 +38,9 @@ const LIGHTS: Partial<Record<Placed['type'], [number, number, number]>> = {
   'stone-house': [0.13, 0.13, 0.24],
   camp: [0.18, 0.05, -0.22],
   lantern: [0.1, 0.35, 0],
+  lighthouse: [0, 1.03, 0],
+  'long-hall': [0.28, 0.19, 0.24],
+  tower: [0.08, 0.6, 0.22],
 };
 
 /** Where each worker stands, from the building's centre; anything else uses WORK_SPOT. */

@@ -64,3 +64,11 @@ Played a fresh world (seed 5) from the intro: tapped the start tile, gathered, b
 | Tiles about 55 by 28 px on a 390 px phone are hard to tap. | Done: 71 by 36 px; see DECISIONS.                                                                       |
 | Safari never tested.                                       | Done in WebKit: 15 of 16 browser tests pass; the pinch can't run there. Real iOS still open.            |
 | Frame rate never measured.                                 | Done on a laptop GPU at phone resolution: 60 fps, also with a 4 times slower CPU. Phone GPU still open. |
+
+## Review 7, 16 December 2026 (late game, second look)
+
+| Finding                                                                       | Status                              |
+| ----------------------------------------------------------------------------- | ----------------------------------- |
+| After an hour every store is full and nothing is worth buying.                | Done in M9: three landmarks.        |
+| Helpers were only a number; the world looked empty of people.                 | Done: figures at workplaces by day. |
+| A cost above the cap said "Not enough stone", so a player could wait forever. | Done: "Needs room for 700 stone".   |

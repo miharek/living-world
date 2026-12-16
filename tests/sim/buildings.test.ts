@@ -47,10 +47,19 @@ const SPEC: Record<string, Row> = {
     near: 'land',
     makes: { food: 10, supplies: 2 },
   },
+  lighthouse: {
+    cost: { wood: 400, stone: 400, supplies: 150 },
+    on: ['grass', 'sand'],
+    near: 'water',
+    makes: { supplies: 6 },
+  },
+  'long-hall': { cost: { wood: 600, stone: 300, food: 400 }, on: ['grass', 'sand'], homes: 8 },
+  tower: { cost: { stone: 700, wood: 300 }, on: ['grass', 'sand'], storage: 500 },
 };
+const LANDMARKS: BuildingId[] = ['lighthouse', 'long-hall', 'tower'];
 const TERRAINS: Terrain[] = ['water', 'sand', 'grass', 'forest', 'rock'];
 
-it('has exactly the fourteen buildings of SPEC section 11, with stable ids', () => {
+it('has exactly the seventeen buildings of SPEC section 11, with stable ids', () => {
   expect(Object.keys(BUILDINGS).sort()).toEqual(Object.keys(SPEC).sort());
 });
 
@@ -104,6 +113,23 @@ describe('canBuild', () => {
     const at = spot(state, (_x, _y, t) => t === 'grass');
     expect(canBuild(state, 'hut', at.x, at.y)).toBe('Not enough wood');
     expect(canBuild(state, 'farm', at.x, at.y)).toBe('Not enough stone');
+  });
+
+  it('says when the store is too small for the cost, not only that there is too little', () => {
+    const state: State = { ...rich(), resources: { wood: 999, stone: 100, food: 0, supplies: 0 } };
+    const at = spot(state, (_x, _y, t) => t === 'grass');
+    expect(canBuild(state, 'tower', at.x, at.y)).toBe('Needs room for 700 stone');
+    const roomy = place(place(place(rich(), 'storehouse'), 'storehouse'), 'storehouse');
+    const short: State = { ...roomy, resources: { wood: 999, stone: 100, food: 0, supplies: 0 } };
+    const free = spot(short, (_x, _y, t) => t === 'grass');
+    expect(canBuild(short, 'tower', free.x, free.y)).toBe('Not enough stone');
+  });
+
+  it.each(LANDMARKS)('lets only one %s stand in a world', (landmark) => {
+    const once = place(rich(5, 5000), landmark);
+    const at = spot(once, (_x, _y, t) => BUILDINGS[landmark].placedOn.includes(t));
+    expect(canBuild(once, landmark, at.x, at.y)).toBe('Only one can be built');
+    expect(canBuild(once, 'hut', at.x, at.y)).toBeNull();
   });
 
   it('refuses land that is not explored, and tiles that are taken', () => {
