@@ -1,0 +1,532 @@
+# Living World: game spec
+
+Working title. Version 0.1 of the spec, 16 December 2026.
+
+## 1. Summary
+
+Living World is a calm, endless builder set in a miniature world that the player
+looks down on. The player explores outward without limit, builds by tapping, and
+the world keeps producing while they are away. It runs in the browser on desktop
+and phone from one codebase.
+
+Version 0.1 is a complete small game with no server and no AI. Everything later
+(shared discoveries, AI-generated content, more layers) is listed in section 23
+and must not be built yet.
+
+## 2. Hard rules
+
+These apply to every version.
+
+1. No payments, ads, premium currency, energy timers or anything a player could
+   pay to skip. Progress comes only from play and from time.
+2. No analytics, tracking or third-party scripts.
+3. Nothing gets built unless the player builds it. The game never places or
+   changes a structure on its own.
+4. No fail states. Nothing destroys the player's work.
+5. Version 0.1 makes no network calls after the page has loaded. It is fully
+   playable offline.
+
+## 3. Goals and non-goals for 0.1
+
+Goals:
+
+- Playable on a phone within the first milestone or two, at a public URL.
+- A satisfying loop: explore, gather, build, leave, return to progress.
+- Endless exploration from a seeded world.
+- A world that visibly behaves like a real one: day, night, lit windows.
+- A look that holds up: a floating slab of land, soft lighting, clean modern UI.
+
+Non-goals for 0.1:
+
+- No server, accounts, multiplayer or cloud saves.
+- No AI calls of any kind.
+- No piece-by-piece construction. 0.1 places whole buildings. Pieces and
+  blueprints come later (section 23).
+- No character to walk around with, no tool hotbar, no combat.
+- No downloaded art packs. All models are built in code.
+
+## 4. Player experience
+
+First ten minutes:
+
+1. The player sees a small slab of land floating in a soft sky: grass, a few
+   trees, a river or pond, a rock outcrop. A short intro explains two things:
+   tap land to build, tap the faded edge to explore.
+2. They tap grass and build a hut. Two helpers move in.
+3. They build a woodcutter next to forest and a fishing dock next to water.
+   Numbers start ticking up.
+4. They tap a faded tile at the edge and spend supplies to reveal more land.
+   The slab grows.
+5. Dusk comes. Windows light up.
+6. A toast appears: "Your people learned to build on water." A new building is
+   available.
+
+A return visit:
+
+1. A report shows how long they were away and what was produced.
+2. They spend the stockpile on new buildings and on exploring.
+3. The title shows the age their world has earned, for example "Day 14, the Age
+   of Reeds".
+
+## 5. Tech stack
+
+- Language: TypeScript, strict mode.
+- Build: Vite.
+- Rendering: Three.js with the WebGL 2 renderer. WebGPU is a later option.
+- UI overlay: Preact with signals. Plain CSS, no CSS framework.
+- Tests: Vitest for the simulation, Playwright for a smoke test and screenshots.
+- Lint and format: ESLint and Prettier.
+- PWA: vite-plugin-pwa, so the game installs and runs offline.
+- Deploy: GitHub Pages through a GitHub Actions workflow on every push to main.
+- Font: the system UI font stack. No web font requests.
+
+Use the latest stable versions. Do not add other runtime dependencies without a
+reason written in the pull request or commit message.
+
+## 6. Repository layout
+
+```
+/
+  CLAUDE.md
+  SPEC.md
+  PROMPTS.md
+  README.md
+  package.json
+  index.html
+  vite.config.ts
+  src/
+    sim/        pure game rules, no DOM, no Three.js
+    render/     Three.js scene, meshes, lighting, camera, picking
+    ui/         Preact components and styles
+    save/       save format, migrations, storage, export and import
+    app.ts      wires sim, render, ui and save together
+    balance.ts  every tunable number in one file
+  tests/
+    sim/        unit and property tests
+    e2e/        Playwright smoke test and screenshot script
+  screenshots/  output of the screenshot script, git-ignored
+  .github/workflows/
+    ci.yml      typecheck, lint, test, build
+    deploy.yml  build and publish to GitHub Pages
+  docs/
+    DECISIONS.md  short log of decisions made while building
+```
+
+A `server/` folder is added in a later phase. Do not create it now.
+
+## 7. Architecture
+
+Four layers with one direction of dependency: `ui` and `render` read from `sim`;
+`sim` imports nothing from them.
+
+- **sim** holds the whole game state in one plain object and exposes pure
+  functions: `newWorld(seed)`, `advance(state, seconds)`, `build`, `remove`,
+  `gather`, `explore`, `rates(state)`, `canBuild(state, type, x, y)`.
+  It is deterministic. It never reads the clock and never calls `Math.random`.
+  All randomness comes from the seed through a hash function.
+- **render** draws the state. It keeps its own caches and rebuilds instance
+  buffers only when the revealed land or the buildings change.
+- **ui** shows resources, sheets, toasts and modals, and calls sim functions
+  through `app.ts`.
+- **save** turns state into a versioned JSON object and back.
+
+`app.ts` owns the loop. It measures real elapsed time, calls `advance`, saves,
+and asks the renderer to draw. Rendering is on demand: draw when the state, the
+camera or the lighting changed, not every frame. Lighting updates about twice a
+second. When the tab is hidden, stop drawing. On return, advance by the time
+that passed.
+
+## 8. World
+
+### Coordinates
+
+The world is a square grid of tiles with integer coordinates `(x, y)`. The
+start tile is `(0, 0)`. The world is unbounded in every direction.
+
+### Generation
+
+Terrain is a pure function of the seed and the coordinates.
+
+- Value noise from a 2D integer hash, smoothed with smoothstep.
+- Elevation `e = 0.55 n(x/9, y/9) + 0.30 n(x/4, y/4) + 0.15 n(x/2, y/2)`.
+- Moisture `m` uses the same formula with a different seed offset.
+
+| Terrain | Rule | Target share |
+| --- | --- | --- |
+| water | `e < 0.36` | about 20% |
+| sand | `0.36 <= e < 0.40` | about 5% |
+| rock | `e > 0.66` | about 12% |
+| forest | otherwise, `m > 0.55` | about 25% |
+| grass | otherwise | about 38% |
+
+Tune the thresholds in `balance.ts` until a sample of 100,000 tiles lands within
+5 percentage points of each target. A test enforces this.
+
+### Start position
+
+Search outward from the noise origin for the nearest grass tile that has, within
+radius 3, at least 3 forest tiles and 2 water tiles, and within radius 5, at
+least 1 rock tile. Store the offset in the state so that this tile becomes
+`(0, 0)`.
+
+### Revealed land
+
+- A new world reveals all tiles within radius 3 of the start.
+- Revealed land is stored as a list of reveal operations `[x, y, radius]`, not
+  as a list of tiles. The set of revealed tiles is rebuilt from that list.
+- A frontier tile is an unrevealed tile with at least one revealed neighbour in
+  the four main directions.
+
+### World name
+
+Built from the seed out of two word lists, for example "Riverbend",
+"Mossford", "Heronreach".
+
+## 9. Time
+
+- One game day lasts 8 real minutes.
+- A new world starts at 08:00 on day 1.
+- Phases by hour: night before 5, dawn before 7.5, morning before 11, midday
+  before 14, afternoon before 17, golden hour before 19, dusk before 20.5, then
+  night.
+- The count of nights passed is tracked for insights.
+- Time also advances while the player is away.
+
+## 10. Resources and storage
+
+Four resources: wood, stone, food, supplies.
+
+- Starting amounts: wood 40, stone 10, food 30, supplies 12.
+- Storage cap for each resource: 150, plus 200 for every storehouse.
+- Production stops at the cap. Nothing is lost when a storehouse is removed, but
+  production stays stopped until the amount is under the cap.
+- Lifetime totals produced are tracked separately for insights.
+
+## 11. Buildings
+
+A building occupies one tile. "Nearby" means any of the 8 surrounding tiles.
+
+| Building | Cost | Placed on | Needs nearby | Effect | Worker |
+| --- | --- | --- | --- | --- | --- |
+| Hut | 15 wood | grass, sand | none | Home for 2 helpers | none |
+| Woodcutter | 10 wood | grass, sand | forest | 8 wood a minute | 1 |
+| Quarry | 20 wood | grass, sand | rock | 5 stone a minute | 1 |
+| Fishing dock | 15 wood | grass, sand | water | 6 food a minute | 1 |
+| Farm | 10 wood, 5 stone | grass | none | 5 food a minute | 1 |
+| Explorer camp | 20 wood, 20 food | grass, sand | none | 3 supplies a minute | 1 |
+| Storehouse | 30 wood, 15 stone | grass, sand | none | Raises every cap by 200 | none |
+| Stilt house | 30 wood | water | revealed land | Home for 3 helpers | none |
+| Sawmill | 40 wood, 30 stone | grass, sand | forest | 20 wood a minute | 1 |
+| Stone house | 50 stone, 20 wood | grass, sand | none | Home for 4 helpers | none |
+| Lantern | 5 wood, 5 stone | grass, sand | none | A light at night | none |
+
+The last four are locked until their insight is discovered (section 15).
+
+Rules:
+
+- One building per tile. Forest and rock tiles cannot be built on.
+- `canBuild` returns either ok or one clear reason, such as "Needs forest next
+  to it" or "Not enough wood". The UI shows that reason.
+- Removing a building refunds half of its cost, rounded down.
+
+## 12. Helpers and jobs
+
+- Total helpers is the sum of homes.
+- Each building that needs a worker takes one helper, in the order the
+  buildings were built.
+- A building without a helper is idle. It produces nothing and is marked idle in
+  the scene and in its sheet with the text "Needs a helper".
+- Helpers have no names or needs in 0.1.
+
+## 13. Gathering, production and time away
+
+Gathering by tap, so the player can never get stuck:
+
+| Tile | Gives |
+| --- | --- |
+| forest | 2 wood |
+| rock | 1 stone |
+| water | 2 food |
+| grass | 1 food |
+
+Production:
+
+- `rates(state)` returns the per-minute rate for each resource from all working
+  buildings.
+- `advance(state, seconds)` adds `rate / 60 * seconds`, clamps to the cap,
+  advances the clock, counts nights, and checks insights.
+- With the Irrigation insight, a farm with water within radius 2 produces 50%
+  more.
+
+Time away:
+
+- On load, compute the seconds since the last save, capped at 8 hours, and call
+  the same `advance` function once.
+- Show a report: time away, amount gained per resource, and nights passed.
+- A property test checks that one large `advance` call gives the same result as
+  many small ones, within rounding.
+
+## 14. Exploring
+
+- Tapping a frontier tile offers "Explore here" with its cost.
+- Cost in supplies: `4 + 2 * floor(distance from the start / 4)`.
+- Exploring reveals every tile within radius 2 of the tapped tile. With the Map
+  making insight the radius is 3.
+- Each exploration is counted for insights.
+
+## 15. Insights
+
+Insights replace a preset tech tree. The player is never shown a list of what
+exists. Each insight fires once, when its condition first becomes true, and
+shows a toast.
+
+| Insight | Condition | Unlocks | Toast | Hint before it fires |
+| --- | --- | --- | --- | --- |
+| Stilts | 2 fishing docks stand | Stilt house | Your people learned to build on water. | Your people keep looking at the water. |
+| Saw blades | 300 wood produced in total | Sawmill | A better way to cut wood has been found. | The woodcutters are tired of their axes. |
+| Masonry | 120 stone produced in total | Stone house | Your people learned to shape stone. | Loose stones are piling up. |
+| Irrigation | 3 farms stand | Farms near water grow 50% more | Channels now carry water to the fields. | The farmers are digging little channels. |
+| Lanterns | 1 night has passed | Lantern | Someone has made a light that lasts the night. | The nights are very dark. |
+| Map making | 6 explorations | Exploring reveals radius 3 | Your explorers started drawing maps. | Someone is scratching lines in the sand. |
+
+The world panel shows discovered insights and one hint for an undiscovered one.
+
+Insights are data. Adding one must not need changes outside `sim/insights.ts`
+and `balance.ts`.
+
+## 16. World lean and age names
+
+Three scores describe what the player has built:
+
+- water: fishing docks, plus 2 for each stilt house
+- growth: farms, plus 0.5 for each woodcutter
+- stone: quarries, plus 2 for each sawmill, plus 1 for each stone house
+
+The highest score names the age: "the Age of Reeds" for water, "the Age of
+Orchards" for growth, "the Age of Chisels" for stone. With no buildings of
+these kinds the age is "the First Days". Ties keep the previous age.
+
+The age appears in the title card. It is a description of what happened, never
+a gate.
+
+## 17. UI and controls
+
+Mobile first. Every control is at least 44 px. There is no persistent toolbar
+of tools.
+
+Controls:
+
+- Drag to pan. Pinch or mouse wheel to zoom between 0.5 and 2.5.
+- Tap a tile to select it. A drag longer than 6 px is not a tap.
+- No camera rotation in 0.1.
+
+Components:
+
+- **Title card**, top left: world name, day, phase and age. Tapping it opens the
+  world panel.
+- **Resource bar**, top: the four resources with amount and cap, the rate per
+  minute in small text, and helpers used out of total.
+- **Tile sheet**, a bottom sheet that appears on selection:
+  - Unknown land: explore button with cost.
+  - Empty tile: terrain name, a gather button, and a horizontal row of
+    buildings that fit this terrain, each with cost and, if blocked, the reason.
+  - Building: name, status, rate, and a remove button.
+- **Toasts** for insights.
+- **Away report**, a modal on return.
+- **Intro**, a modal on first run, three short lines.
+- **World panel**: lean bars, discovered insights, one hint.
+- **Menu**: export save, import save, new world, with a built-in confirm step.
+
+Text is sentence case, plain and short. The browser's alert, confirm and prompt
+are never used. Respect the reduced-motion setting.
+
+## 18. Art direction
+
+The look is a clean miniature: a floating slab of land in a soft sky, simple
+rounded shapes, real lighting.
+
+Camera and scene:
+
+- Orthographic camera at the classic isometric angle, yaw 45 degrees, pitch
+  about 35 degrees.
+- One tile is one unit. The slab is drawn with side faces wherever revealed
+  land borders unrevealed land: a grass lip, a soil band and a stone band.
+- Water tiles on the edge spill over as a simple waterfall.
+- Frontier tiles are drawn as faint, translucent tiles so the player can see
+  where to tap.
+
+Models, all built in code from simple geometry:
+
+- Round trees and pines, rocks and small peaks with a snow cap.
+- Houses as a box with a pyramid roof. Stilt house on four posts.
+- Woodcutter hut with a log pile, sawmill with a wheel, quarry with cut blocks.
+- Dock as a plank with a small boat, farm as a striped field, camp as a tent
+  with a flag, storehouse as a wide barn, lantern as a post with a light.
+- Idle buildings show a small grey marker.
+
+Lighting:
+
+- One directional sun that moves across the sky with the game clock, plus soft
+  ambient light. Shadows on by default, with a setting to turn them off.
+- Dawn and dusk tint warm. Night is a dim blue, with warm lights at homes,
+  camps and lanterns.
+- The sky is a vertical gradient that follows the time of day.
+
+Palette:
+
+| Use | Colour |
+| --- | --- |
+| Grass | `#A4D77E`, with `#95CD70` and `#B4E08E` as variation |
+| Grass lip | `#7DBB5B` |
+| Sand | `#EBDDA8` |
+| Water | `#58BFE0`, highlights `#C4F0FA` |
+| Soil | `#7A5236` and `#A0714B` |
+| Stone | `#8C93A3` and `#6F7686` |
+| Tree | `#3FA35F`, highlight `#66C47E`, pine `#2C8A5A` |
+| Trunk and wood | `#7A5236`, plank `#C99A5B` |
+| Walls | `#F6E8CC`, shade `#DBC49E` |
+| Roofs | `#E4684A`, `#EDBB52`, `#4F97CB` |
+| Rock | `#B9C1CC`, shade `#939CAB`, snow `#FFFFFF` |
+| Light | `#FFD66B` |
+| Day sky | `#BFE2F3` to `#F4FAFC` |
+| Night tint | `#1B2A6B` |
+| UI ink | `#14222B`, secondary text `#4A5B66` |
+| UI surface | white at 88 to 95% opacity, radius 16 px, soft shadow |
+
+UI style: light glass cards over the scene, dark primary buttons with white
+text, outlined secondary buttons.
+
+Performance of the scene:
+
+- Use instanced meshes: one per terrain type and one per prop type.
+- Pick tiles by intersecting the tap ray with the ground plane and converting
+  to grid coordinates. Do not raycast against meshes.
+
+## 19. Saving
+
+- Local first. Store the save in IndexedDB, falling back to localStorage.
+- The save is a versioned JSON object: version, seed, start offset, reveal
+  operations, buildings in build order, resources, lifetime totals, insights,
+  game clock, and the real time of the last save.
+- Autosave every 5 seconds when something changed, and when the page is hidden.
+- Each version change adds a migration function and a test with a sample save
+  of the old version. Old saves must always load.
+- Export gives the save as a text string with a copy button. Import accepts
+  that string. This is how a player moves between phone and desktop in 0.1.
+
+## 20. Quality bars
+
+- 60 frames a second on a mid-range phone at default zoom, with 2,000 revealed
+  tiles and 100 buildings.
+- First load under 3 seconds on a fast connection. JavaScript under 350 kB
+  gzipped.
+- An idle game must be light on battery: draw on demand, stop when hidden.
+- Works in current Chrome, Safari, Firefox and Edge, including Safari on iOS.
+
+## 21. Testing
+
+Simulation tests with Vitest:
+
+- The same seed always gives the same terrain.
+- Terrain shares fall inside the target ranges.
+- The start position meets its guarantees for 200 random seeds.
+- Every row of the buildings table: cost, placement, nearby rule, effect.
+- Worker assignment and idle buildings.
+- Caps, and production stopping at the cap.
+- One large `advance` equals many small ones.
+- Each insight fires once, at its condition.
+- Save round trip, and loading a sample of every older save version.
+
+A balance bot: a scripted player with a simple strategy plays headless. It must
+discover all six insights within 60 simulated minutes of active play, and it
+must never reach a state where no useful action is possible. This guards
+against soft locks when numbers change.
+
+End-to-end with Playwright:
+
+- A smoke test: the page loads, the canvas is not blank, tapping the centre
+  opens the tile sheet, building a hut changes the helper count.
+- A screenshot script, `npm run shots`, that saves the game at phone size and
+  desktop size, at midday and at night, into `screenshots/`. Look at these
+  after every visual change.
+
+## 22. Milestones
+
+Build in this order. Each milestone ends deployed and playable.
+
+**M0. Skeleton**
+
+- Repository, tooling, CI and the deploy workflow.
+- A scene with a fixed small slab, the camera, and the day and night lighting
+  driven by a debug time slider.
+- Done when: all scripts pass, and the deployed URL shows the slab on a phone.
+
+**M1. World and camera**
+
+- Terrain generation, start position, revealed land, the slab look, frontier
+  tiles.
+- Pan, zoom and tile picking with a selection highlight.
+- Done when: the generation tests pass, and the player can pan around a
+  generated start area and select tiles on desktop and phone.
+
+**M2. Building and economy**
+
+- Resources, the first seven buildings, helpers, production, gathering.
+- Resource bar and tile sheet.
+- Done when: the building and production tests pass, and a player can grow from
+  the starting resources to ten buildings.
+
+**M3. Exploring and time away**
+
+- Exploring with supplies, saving, the away report.
+- Done when: the slab grows by exploring, a reload keeps everything, and
+  reopening after a pause shows a correct report.
+
+**M4. Insights and identity**
+
+- Insights with toasts and unlocks, lean and age names, the world panel, the
+  intro.
+- Done when: the insight tests and the balance bot pass.
+
+**M5. Polish**
+
+- Night lights, waterfalls, idle markers, export and import, PWA install and
+  offline play, a performance pass, reduced motion.
+- Done when: the quality bars in section 20 are met and the screenshots look
+  right at both sizes, day and night.
+
+## 23. Later phases, not part of 0.1
+
+Do not build these yet. They are here so that 0.1 does not close doors.
+
+- **Pieces and blueprints.** Buildings are assembled from floors, walls, roofs
+  and doors on a finer grid. Any build can be saved as a blueprint.
+- **Helpers with character.** Names, traits, likes, routines, and requests the
+  player can accept or decline. Rule-based, no AI.
+- **Layers.** Underground as a cave layer, then air, space and other planets.
+  Each planet is a new seed.
+- **Things as data.** Every building and machine becomes a definition that
+  picks behaviours from a fixed library, such as store, produce, convert, give
+  power, need power, shelter, give light.
+- **Shared discoveries.** A server with Spring Boot, PostgreSQL and Redis keeps
+  a registry. A combination of ingredients is generated once by a small AI
+  model, checked, saved forever and served to every player. The first finder
+  is credited.
+- **Generated art.** The kit of 3D pieces is produced with AI tools, and each
+  discovery is assembled from the kit by a look recipe.
+- **AI-written mechanics.** New behaviours written by a coding agent, tested in
+  a sandbox, trialled in one world, then promoted for everyone.
+
+What this means for 0.1:
+
+- Keep buildings and insights as data tables, not as code branches.
+- Keep the simulation pure and deterministic.
+- Keep ids stable. A building type id written into a save must never change
+  meaning.
+
+## 24. Open decisions
+
+- The game's name.
+- Whether 0.1 should already place pieces instead of whole buildings. This spec
+  says whole buildings, to be playable sooner.
+- Whether sound belongs in 0.1. This spec leaves it out.
