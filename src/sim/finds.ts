@@ -1,7 +1,7 @@
 import { FIND_CHANCE, FIND_GROWTH, FIND_MIN_DISTANCE, FINDS } from '../balance';
 import { hash2 } from './hash';
 import type { Resources } from './state';
-import { key, terrain, type Land, type Terrain } from './world';
+import { key, natural, type Land, type Terrain } from './world';
 
 export type FindId = keyof typeof FINDS;
 
@@ -21,7 +21,8 @@ const KINDS = Object.keys(FINDS) as FindId[];
 export function findAt(land: Land, x: number, y: number): FindId | null {
   if (Math.hypot(x, y) < FIND_MIN_DISTANCE) return null;
   if (hash2(land.seed ^ FIND_SALT, x, y) >= FIND_CHANCE) return null;
-  const here = terrain(land, x, y);
+  // Where the find is fixed by the world as made, so clearing never moves one.
+  const here = natural(land, x, y);
   const fits = KINDS.filter((k) => (FINDS[k].on as readonly Terrain[]).includes(here));
   if (!fits.length) return null;
   return fits[Math.floor(hash2(land.seed ^ KIND_SALT, x, y) * fits.length)]!;

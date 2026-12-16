@@ -28,6 +28,10 @@ export interface State extends Land {
   age: string;
   /** Tiles whose find has been searched, as "x,y" (SPEC section 14a). */
   found: string[];
+  /** Forest and rock tiles cleared to grass, as "x,y" (SPEC section 11a). */
+  cleared: string[];
+  /** Tiles gathered on `day`; each grows back the next day (SPEC section 13). */
+  gathered: { day: number; tiles: string[] };
 }
 
 export const noResources = (): Resources => ({ wood: 0, stone: 0, food: 0, supplies: 0 });
@@ -45,5 +49,7 @@ export function newWorld(seed: number): State {
     insights: [],
     age: 'first',
     found: [],
+    cleared: [],
+    gathered: { day: 0, tiles: [] },
   };
 }

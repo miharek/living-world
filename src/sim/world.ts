@@ -19,6 +19,8 @@ export interface Land {
   /** The start tile in noise coordinates. Game coordinate (0, 0) is this tile. */
   origin: { x: number; y: number };
   reveals: Reveal[];
+  /** Forest and rock tiles the player cleared to grass, as "x,y" (SPEC section 11a). */
+  cleared?: string[];
 }
 
 const MOISTURE_SALT = 0x5bd1e995;
@@ -49,8 +51,15 @@ function noiseTerrain(seed: number, x: number, y: number): Terrain {
   return layered(seed + MOISTURE_SALT, x, y) > TERRAIN.forestMoistureAbove ? 'forest' : 'grass';
 }
 
-/** Terrain at game coordinates. */
+/** Terrain at game coordinates, after any clearing. */
 export function terrain(state: Land, x: number, y: number): Terrain {
+  // shortcut: a list scan per lookup; a Set if worlds ever hold thousands of cleared tiles.
+  if (state.cleared?.length && state.cleared.includes(key(x, y))) return 'grass';
+  return natural(state, x, y);
+}
+
+/** Terrain as the world was made, before any clearing. */
+export function natural(state: Land, x: number, y: number): Terrain {
   return terrainAt(state.seed, x + state.origin.x, y + state.origin.y);
 }
 

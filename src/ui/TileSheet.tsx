@@ -1,7 +1,7 @@
 import type { Signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
-import { GATHER } from '../balance';
-import type { Action } from '../sim/actions';
+import { CLEAR, GATHER } from '../balance';
+import { cannotClear, cannotGather, type Action } from '../sim/actions';
 import { BUILDINGS, canBuild, staffed, type BuildingId } from '../sim/buildings';
 import { cannotExplore, exploreCost } from '../sim/explore';
 import { boost, unlocked } from '../sim/insights';
@@ -81,6 +81,8 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
     title = capital(kind);
     const gives: Partial<Record<Resource, number>> | undefined =
       GATHER[kind as keyof typeof GATHER];
+    // Only the daily rest disables the button; a full store is said when tapped.
+    const rested = cannotGather(s, t.x, t.y) === 'Already gathered today';
     // Only what has been discovered: the player never sees a list of what exists.
     const fits = (Object.keys(BUILDINGS) as BuildingId[]).filter(
       (id) => BUILDINGS[id].placedOn.includes(kind) && unlocked(s, id),
@@ -88,9 +90,20 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
     body = (
       <>
         {gives && (
-          <button class="primary" onClick={() => act({ type: 'gather', ...t })}>
-            Gather {amounts(gives)}
-          </button>
+          <>
+            <button class="primary" disabled={rested} onClick={() => act({ type: 'gather', ...t })}>
+              Gather {amounts(gives)}
+            </button>
+            {rested && <p class="why">Gathered today. It grows back tomorrow.</p>}
+          </>
+        )}
+        {(kind === 'forest' || kind === 'rock') && (
+          <ClearButton
+            cost={CLEAR[kind].cost}
+            gives={CLEAR[kind].gives}
+            why={cannotClear(s, t.x, t.y)}
+            onClear={() => act({ type: 'clear', ...t })}
+          />
         )}
         {fits.length > 0 && (
           <ul class="build-row" aria-label="Buildings">
@@ -128,6 +141,24 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
         {notice.value}
       </p>
     </section>
+  );
+}
+
+/** Clearing forest or rock to grass, to make room for building (SPEC section 11a). */
+function ClearButton(props: {
+  cost: Partial<Record<Resource, number>>;
+  gives: Partial<Record<Resource, number>>;
+  why: string | null;
+  onClear: () => void;
+}) {
+  const paid = Object.keys(props.cost).length ? `${amounts(props.cost)} · ` : '';
+  return (
+    <>
+      <button class="secondary" disabled={props.why !== null} onClick={props.onClear}>
+        Clear to grass · {paid}+{amounts(props.gives)}
+      </button>
+      <p class="why">{props.why ?? 'Makes room to build. It cannot be undone.'}</p>
+    </>
   );
 }
 

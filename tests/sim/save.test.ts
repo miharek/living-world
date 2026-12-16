@@ -30,6 +30,13 @@ describe('save', () => {
     expect(fromSave(sample(2)).state.found).toEqual(['5,-2']);
   });
 
+  it('gives a version 2 world no cleared tiles and nothing gathered today', () => {
+    expect(fromSave(sample(2)).state.cleared).toEqual([]);
+    expect(fromSave(sample(2)).state.gathered).toEqual({ day: 0, tiles: [] });
+    expect(fromSave(sample(3)).state.cleared).toEqual(['2,1']);
+    expect(fromSave(sample(3)).state.gathered).toEqual({ day: 1, tiles: ['0,1'] });
+  });
+
   it('refuses what is not a save, and saves from a newer game', () => {
     expect(() => fromSave('nope')).toThrow('This save could not be read');
     expect(() => fromSave({ ...sample(1), buildings: 'x' })).toThrow('This save could not be read');

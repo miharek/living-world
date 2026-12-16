@@ -1,4 +1,4 @@
-import { GATHER } from '../../src/balance';
+import { DAY_SECONDS, GATHER } from '../../src/balance';
 import { apply, type Action } from '../../src/sim/actions';
 import { BUILDINGS, canBuild, type BuildingId } from '../../src/sim/buildings';
 import { advance, caps, helpers } from '../../src/sim/economy';
@@ -6,6 +6,7 @@ import { cannotExplore, exploreCost } from '../../src/sim/explore';
 import { findHere } from '../../src/sim/finds';
 import { unlocked } from '../../src/sim/insights';
 import { newWorld, RESOURCES, type Resource, type State } from '../../src/sim/state';
+import { clock } from '../../src/sim/time';
 import { AROUND, frontier, key, revealed, terrain } from '../../src/sim/world';
 
 /** Seconds of play between two moves. */
@@ -32,7 +33,9 @@ const PLAN: BuildingId[] = [
   'stone-house',
   'sawmill',
   'smokehouse',
+  'quarry',
   'granary',
+  'quarry',
   'harbour',
   'lighthouse',
   'long-hall',
@@ -62,6 +65,7 @@ export function usefulMoves(state: State, wants: BuildingId[]): Action[] {
   const cap = caps(state);
   const moves: Action[] = [];
   const taken = new Set(state.buildings.map((b) => key(b.x, b.y)));
+  const rested = new Set(state.gathered.day === clock(state).day ? state.gathered.tiles : []);
   for (const building of wants) {
     if (!unlocked(state, building)) continue;
     const plain = BUILDINGS[building].needsNearby ? 0 : 1;
@@ -84,7 +88,7 @@ export function usefulMoves(state: State, wants: BuildingId[]): Action[] {
   for (const [x, y] of tiles) {
     const gives = GATHER[terrain(state, x, y) as keyof typeof GATHER] as
       Partial<Record<Resource, number>> | undefined;
-    if (!gives || taken.has(key(x, y))) continue;
+    if (!gives || taken.has(key(x, y)) || rested.has(key(x, y))) continue;
     if (Object.keys(gives).some((res) => state.resources[res as Resource] < cap))
       moves.push({ type: 'gather', x, y });
   }
@@ -115,17 +119,23 @@ export function play(seed: number, minutes: number) {
   let state = newWorld(seed);
   const found: Record<string, number> = {};
   let stuckAt: number | null = null;
+  let idleSince: number | null = null;
   for (let step = 0; step * MOVE_SECONDS < minutes * 60; step++) {
     const want = wants(state);
     const moves = usefulMoves(state, want);
     if (!moves.length) {
-      // Nothing it wants is possible; it is stuck only if nothing at all is. A stuck state
-      // lasts, so looking every 30 seconds of play is enough and keeps the bot fast.
-      if (step % 15 === 0 && !usefulMoves(state, Object.keys(BUILDINGS) as BuildingId[]).length)
-        stuckAt ??= step * MOVE_SECONDS;
+      // Nothing it wants is possible now. Waiting for production or for gathered tiles to
+      // grow back is fine; stuck means no useful move at all for a whole game day. Looking
+      // every 30 seconds of play is enough and keeps the bot fast.
+      if (step % 15 === 0) {
+        if (usefulMoves(state, Object.keys(BUILDINGS) as BuildingId[]).length) idleSince = null;
+        else if ((idleSince ??= step * MOVE_SECONDS) <= step * MOVE_SECONDS - DAY_SECONDS)
+          stuckAt ??= idleSince;
+      }
       state = advance(state, MOVE_SECONDS);
       continue;
     }
+    idleSince = null;
     const build = moves.find((m) => m.type === 'build' && want.includes(m.building));
     const explore = moves.find((m) => m.type === 'explore');
     const cost = want.length ? BUILDINGS[want[0]!].cost : {};

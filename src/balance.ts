@@ -38,11 +38,17 @@ export const START = {
   minRock: 1,
 };
 
+/** Clearing a forest or rock tile to grass: what it costs and gives (SPEC section 11a). */
+export const CLEAR = {
+  forest: { cost: {}, gives: { wood: 10 } },
+  rock: { cost: { wood: 30 }, gives: { stone: 20 } },
+};
+
 /** Real seconds in one game day (SPEC section 9). */
 export const DAY_SECONDS = 8 * 60;
 
 /** Resources a new world starts with (SPEC section 10). */
-export const START_RESOURCES = { wood: 40, stone: 10, food: 30, supplies: 12 };
+export const START_RESOURCES = { wood: 60, stone: 10, food: 30, supplies: 12 };
 
 /** Storage cap of every resource before any storehouse (SPEC section 10). */
 export const BASE_CAP = 150;

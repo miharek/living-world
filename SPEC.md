@@ -203,7 +203,8 @@ Built from the seed out of two word lists, for example "Riverbend",
 
 Four resources: wood, stone, food, supplies.
 
-- Starting amounts: wood 40, stone 10, food 30, supplies 12.
+- Starting amounts: wood 60, stone 10, food 30, supplies 12. (Wood was 40 in
+  0.1; see the gathering rest in section 13.)
 - Storage cap for each resource: 150, plus 200 for every storehouse.
 - Production stops at the cap. Nothing is lost when a storehouse is removed, but
   production stays stopped until the amount is under the cap.
@@ -240,13 +241,34 @@ unlocks them, and only one of each may stand in a world.
 
 Rules:
 
-- One building per tile. Forest and rock tiles cannot be built on.
+- One building per tile. Forest and rock tiles cannot be built on, but they
+  can be cleared to grass first (section 11a).
 - `canBuild` returns either ok or one clear reason, such as "Needs forest next
   to it" or "Not enough wood". The UI shows that reason.
 - When a cost is more than the stores can hold, the reason says so: "Needs
   room for 700 stone", not "Not enough stone".
 - A landmark that already stands gives "Only one can be built" on every tile.
 - Removing a building refunds half of its cost, rounded down.
+
+## 11a. Clearing land
+
+The player can clear a forest or rock tile to grass, to make room for building,
+for example to grow a town into the woods or level a rock outcrop.
+
+| Clearing | Costs | Gives |
+| --- | --- | --- |
+| Forest | nothing | 10 wood |
+| Rock | 30 wood | 20 stone |
+
+- Only explored forest and rock can be cleared. The tile becomes grass for good;
+  there is no undo.
+- What clearing gives stops at the cap, as gathering does, and counts as made
+  for insights.
+- An unsearched find must be searched first: "Search here first".
+- A building keeps the last tile it was placed beside: clearing the only forest
+  next to a woodcutter gives "The woodcutter next to it needs this forest".
+- Cleared tiles are saved as a list of "x,y" keys. Finds stay where the world
+  first put them; clearing never moves or makes one.
 
 ## 12. Helpers and jobs
 
@@ -270,6 +292,11 @@ Gathering by tap, so the player can never get stuck:
 | rock | 1 stone |
 | water | 2 food |
 | grass | 1 food |
+
+- Each tile can be gathered once a day; it grows back the next day. The sheet
+  says "Gathered today. It grows back tomorrow." Tapping helps a new world
+  start, but buildings carry the economy.
+- A full store refuses: "Wood storage is full".
 
 Production:
 

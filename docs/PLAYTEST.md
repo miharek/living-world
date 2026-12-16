@@ -72,3 +72,22 @@ Played a fresh world (seed 5) from the intro: tapped the start tile, gathered, b
 | After an hour every store is full and nothing is worth buying.                | Done in M9: three landmarks.        |
 | Helpers were only a number; the world looked empty of people.                 | Done: figures at workplaces by day. |
 | A cost above the cap said "Not enough stone", so a player could wait forever. | Done: "Needs room for 700 stone".   |
+
+## Review 8, 17 December 2026 (fresh playtest by an agent, phone)
+
+An agent that had not seen earlier reviews played seed 42 at 390 px: about 15 minutes, a
+night, two returns after 1 and 2 hours, and a find.
+
+| Finding                                                                                    | Status                                                                 |
+| ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| Buildings built idle with no warning; the bar showed helpers 4/4 as if all was well.       | Open: next batch.                                                      |
+| 20 gather taps gave 40 wood in 2 s; clearing 4 forests gave 80 wood past the cap.          | Done: one gather per tile a day; clearing gives 10 wood up to the cap. |
+| After the opening, every card said "Not enough wood" for about 8 minutes.                  | Done: 60 starting wood.                                                |
+| Supplies run out after two explores, and nothing points to the explorer camp.              | Open: next batch.                                                      |
+| The start island is cropped on a phone; new land appears off screen.                       | Open: next batch (follow new land).                                    |
+| The frontier is nearly invisible by day.                                                   | Open: next batch.                                                      |
+| The build row is in a fixed order; on sand the dock is fourth and off screen.              | Open: next batch.                                                      |
+| The away report doesn't say when a store filled up.                                        | Open: next batch.                                                      |
+| The world panel opens over the tile sheet, and a tap outside doesn't close it.             | Open: next batch.                                                      |
+| The age changes with every single building early on.                                       | Open: next batch.                                                      |
+| Season toast touches the title card; night pops are hard to read; over-cap amounts in red. | Open: next batch.                                                      |

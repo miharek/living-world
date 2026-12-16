@@ -46,6 +46,7 @@ Milestones M0 to M9:
 - Great works once 25 buildings stand: a lighthouse, a long hall and a stone tower, one of
   each per world, for when the stores are full.
 - Helpers stand at their workplaces by day and go home at dusk.
+- Clear forest or rock to grass to make room for a town.
 - The world saves itself on this device every few seconds and when you leave. Time keeps
   passing while you are away, up to 8 hours, and a report says what was made.
 - The start area floats in a soft sky as a slab with a grass lip, soil and stone on its

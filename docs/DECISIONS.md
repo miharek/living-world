@@ -2,6 +2,42 @@
 
 A short log of decisions made while building. Newest milestone first.
 
+## Fresh playtest fixes, 17 December 2026
+
+A playtest by an agent that had not seen earlier reviews, on a phone screen. Its
+findings and what became of them are in `docs/PLAYTEST.md`, Review 8.
+
+- **Gathering rests each tile for the rest of the day.** Twenty quick taps on forest gave
+  40 wood in two seconds, five minutes of a woodcutter, so the best way to play was
+  tapping. Now each tile gives once a day; near the start that is about 2 wood a minute,
+  against a woodcutter's 8. The day is the one in the title card, so tiles grow back at
+  midnight; the sheet says "tomorrow". Stored in the save as `gathered`, added to version
+  3, which had not been released yet.
+- **The game starts with 60 wood, not 40.** With tapping limited, 40 wood went on the
+  spec's opening (hut, woodcutter, dock) and the next eight minutes were waiting. 60 leaves
+  enough for a quarry.
+- **The balance bot's "never stuck" means no useful move for a whole game day.** Waiting
+  for production or for tiles to grow back is part of the game now, not a soft lock. The
+  bot's plan gained two quarries: its tower used to be paid for with rock taps.
+- **The M2 test player now gathers and waits,** and must reach ten buildings within half
+  an hour of game time as well as in under 100 moves.
+
+## Clearing land, 16 December 2026
+
+- **Asked for by the player:** forest and rock could not be built on or removed, so there
+  was no way to make room for a town. Forest and rock tiles can now be cleared to grass.
+- **Forest is free to clear and gives 10 wood; rock costs 30 wood and gives 20 stone,** up
+  to the cap. Forest is the easy way to make room; rock is a project. Neither can be undone,
+  and the sheet says so. (First drafted at 20 wood past the cap; the fresh playtest below
+  cleared four tiles for 80 wood at once, more than ten minutes of a woodcutter.)
+- **Clearing never strands a building:** the last forest beside a woodcutter, or rock
+  beside a quarry, cannot be cleared. Otherwise a woodcutter could keep cutting with no
+  trees left.
+- **Save version 3** adds `cleared`; version 2 saves load with an empty list (sample and
+  test in `tests/sim/saves/v3.json` and `save.test.ts`).
+- **Finds keep the world's first terrain,** so clearing a tile never makes a find appear or
+  change kind.
+
 ## M9, 16 December 2026
 
 - **Why:** after about an hour every store sat at its cap with nothing worth spending on.

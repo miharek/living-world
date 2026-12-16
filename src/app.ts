@@ -167,10 +167,11 @@ effect(() => {
 });
 
 const reveals = computed(() => state.value.reveals);
+const cleared = computed(() => state.value.cleared);
 const buildings = computed(() => state.value.buildings);
 effect(() => {
   const { seed, origin } = state.peek();
-  const land = { seed, origin, reveals: reveals.value };
+  const land = { seed, origin, reveals: reveals.value, cleared: cleared.value };
   const tiles = revealed(land);
   view.setLand(revealedTiles(land, tiles), frontier(land, tiles), now.value);
 });

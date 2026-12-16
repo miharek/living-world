@@ -15,7 +15,7 @@ function cutting(wood: number): State {
 describe('a new world', () => {
   it('starts with the resources of SPEC section 10, at 08:00 on day 1', () => {
     const state = newWorld(3);
-    expect(state.resources).toEqual({ wood: 40, stone: 10, food: 30, supplies: 12 });
+    expect(state.resources).toEqual({ wood: 60, stone: 10, food: 30, supplies: 12 });
     expect(state.produced).toEqual({ wood: 0, stone: 0, food: 0, supplies: 0 });
     expect(state.buildings).toEqual([]);
     expect(clock(state)).toEqual({ day: 1, hour: 8 });
@@ -111,6 +111,22 @@ describe('gather', () => {
     });
   });
 
+  it('rests a tile until the next day once it is gathered', () => {
+    const state = rich(1, 100);
+    const at = tileOf(state, 'forest');
+    const once = must(state, { type: 'gather', ...at });
+    expect(apply(once, { type: 'gather', ...at })).toEqual({
+      ok: false,
+      reason: 'Already gathered today',
+    });
+    // Another tile is still fine, and the first grows back the next day.
+    const other = spot(once, (x, y, t) => t === 'forest' && (x !== at.x || y !== at.y));
+    expect(apply(once, { type: 'gather', ...other }).ok).toBe(true);
+    const midnight = ((24 - 8) / 24) * 480;
+    expect(apply(advance(once, midnight - 5), { type: 'gather', ...at }).ok).toBe(false);
+    expect(apply(advance(once, midnight + 5), { type: 'gather', ...at }).ok).toBe(true);
+  });
+
   it('needs explored land', () => {
     expect(apply(newWorld(1), { type: 'gather', x: 40, y: 40 })).toEqual({
       ok: false,
@@ -135,7 +151,7 @@ describe('apply', () => {
 });
 
 describe('a player', () => {
-  it('grows from the starting resources to ten buildings, by gathering alone', () => {
+  it('grows from the starting resources to ten buildings in half an hour, by gathering and waiting', () => {
     const wishes = [
       'hut',
       'woodcutter',
@@ -155,6 +171,7 @@ describe('a player', () => {
         `seed ${seed}`,
       ).toEqual(wishes);
       expect(moves.length, `seed ${seed}`).toBeLessThan(100);
+      expect(state.time, `seed ${seed}`).toBeLessThan(30 * 60);
     }
   });
 });

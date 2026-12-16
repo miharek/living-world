@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { Action } from '../../src/sim/actions';
 import { findHere } from '../../src/sim/finds';
 import { AROUND, disc, revealed, terrain } from '../../src/sim/world';
+import { START_RESOURCES } from '../../src/balance';
 import { toSave } from '../../src/save/format';
 import { bigWorld } from '../sim/big';
 import { grow } from '../sim/player';
@@ -73,7 +74,9 @@ test('tapping the centre opens the tile sheet, and a hut adds two helpers', asyn
   await expect(helpers).toHaveText('0/2');
   await expect(sheet(page).getByRole('heading')).toHaveText('Hut');
   await expect(sheet(page)).toContainText('Home for 2 helpers');
-  await expect(page.locator('.resource-bar li').first()).toContainText('25/150');
+  await expect(page.locator('.resource-bar li').first()).toContainText(
+    `${START_RESOURCES.wood - 15}/150`,
+  );
 
   await sheet(page).getByRole('button', { name: 'Remove' }).click();
   await sheet(page)
@@ -86,7 +89,8 @@ test('tapping the centre opens the tile sheet, and a hut adds two helpers', asyn
 });
 
 test('the clock runs', async ({ page }) => {
-  await open(page, 10.97, false);
+  // Three real seconds before midday, so the intro is dismissed while it is still morning.
+  await open(page, 10.85, false);
   await expect(page.getByText('morning')).toBeVisible();
   await expect(page.getByText('midday')).toBeVisible({ timeout: 5000 });
 });
@@ -194,7 +198,9 @@ test('a reload keeps the world, and a later return reports the time away', async
   await page.goto('/');
   const report = page.getByRole('dialog', { name: 'While you were away' });
   await expect(report).toContainText('2 h went by, and 15 nights passed.');
-  await expect(report).toContainText(/\+13\d wood/);
+  // The woodcutter fills the store: what was there plus what the report says is the cap.
+  const gained = Number((await report.textContent())!.match(/\+(\d+) wood/)![1]);
+  expect(Number(wood!.split('/')[0]) + gained).toBeGreaterThanOrEqual(149);
   await report.getByRole('button', { name: 'Carry on' }).click();
   await expect(report).toHaveCount(0);
   await expect(page.locator('.resource-bar .amount').first()).toHaveText('150/150');
@@ -235,10 +241,8 @@ test('two fishing docks bring an insight, its toast and the stilt house', async 
   );
   await page.mouse.click(at.x, at.y);
   await expect(sheet(page).getByRole('heading')).toHaveText('Water');
-  // Discovered and allowed here; two docks have used up the wood it needs.
-  await expect(sheet(page).getByRole('button', { name: /^Stilt house/ })).toContainText(
-    'Not enough wood',
-  );
+  // Discovered, allowed on this tile, and affordable.
+  await expect(sheet(page).getByRole('button', { name: /^Stilt house/ })).toBeEnabled();
 });
 
 test('a save copied out loads back, and a new world asks first', async ({ page }) => {
@@ -326,6 +330,36 @@ test('the title card names the season and says when the food has run out', async
   const card = page.locator('.title-card');
   await expect(card).toContainText('Day 10 · winter · midday');
   await expect(card).toContainText('Out of food · work at 50%');
+});
+
+test('clearing a forest tile turns it to grass you can build on', async ({ page }) => {
+  const world = grow(1, ['hut']).state;
+  const forest = disc(0, 0, 3)
+    .filter(([x, y]) => terrain(world, x, y) === 'forest' && !findHere(world, x, y))
+    .sort((a, b) => Math.hypot(...a) - Math.hypot(...b))[0]!;
+  // Only the first load gets this world, so the reload below shows what the game saved.
+  await page.addInitScript(
+    (save) => {
+      if (!localStorage.getItem('living-world.save'))
+        localStorage.setItem('living-world.save', JSON.stringify(save));
+    },
+    toSave(world, Date.now()),
+  );
+  await page.goto('/?still');
+  await page.waitForSelector('#scene canvas[data-frames]');
+  const at = await page.evaluate(([x, y]) => (window as unknown as Hooks).screenOf(x!, y!), forest);
+  await page.mouse.click(at.x, at.y);
+  await expect(sheet(page).getByRole('heading')).toHaveText('Forest');
+  await sheet(page)
+    .getByRole('button', { name: /^Clear to grass/ })
+    .click();
+  await expect(sheet(page).getByRole('heading')).toHaveText('Grass');
+  await expect(sheet(page).getByRole('button', { name: /^Hut/ })).toBeEnabled();
+  // Kept after a reload.
+  await page.reload();
+  await page.waitForSelector('#scene canvas[data-frames]');
+  await page.mouse.click(at.x, at.y);
+  await expect(sheet(page).getByRole('heading')).toHaveText('Grass');
 });
 
 test('a find on explored land is searched once, from its sheet', async ({ page }) => {
