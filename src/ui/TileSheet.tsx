@@ -2,7 +2,7 @@ import type { Signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
 import { CLEAR, GATHER } from '../balance';
 import { cannotClear, cannotGather, type Action } from '../sim/actions';
-import { BUILDINGS, canBuild, staffed, type BuildingId } from '../sim/buildings';
+import { BUILDINGS, canBuild, staffed, surroundings, type BuildingId } from '../sim/buildings';
 import { cannotExplore, exploreCost } from '../sim/explore';
 import { boost, unlocked } from '../sim/insights';
 import { helpers, hunger } from '../sim/economy';
@@ -59,7 +59,7 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
         key={key(t.x, t.y)}
         type={type}
         working={staffed(s)[index]!}
-        factor={boost(s, s.buildings[index]!)}
+        factor={boost(s, s.buildings[index]!) * surroundings(s, type, t.x, t.y, land)}
         now={season(s)}
         work={hunger(s)}
         tile={t}
@@ -124,6 +124,10 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
                     >
                       <strong>{BUILDINGS[id].name}</strong>
                       <span>{amounts(BUILDINGS[id].cost)}</span>
+                      {(!why || why.startsWith('Not enough') || why.startsWith('Needs room')) &&
+                        Object.keys(BUILDINGS[id].produces).length > 0 && (
+                          <span class="here">{yieldHere(s, id, t, land)}</span>
+                        )}
                       {why && <span class="why">{why}</span>}
                       {lonely && <span class="heads-up">Will stand idle: no free helper</span>}
                     </button>
@@ -150,6 +154,15 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
       </p>
     </section>
   );
+}
+
+/** What a building would make a minute on this tile, before season and hunger: "12 wood here". */
+function yieldHere(s: State, id: BuildingId, t: Tile, land: Set<string>): string {
+  const factor = boost(s, { type: id, ...t }, () => land) * surroundings(s, id, t.x, t.y, land);
+  const made = Object.fromEntries(
+    Object.entries(BUILDINGS[id].produces).map(([res, n]) => [res, num(n * factor)]),
+  );
+  return `${amounts(made)} a minute here`;
 }
 
 /**
@@ -206,8 +219,11 @@ function BuildingInfo(props: {
   );
   if (def.workers) {
     status = working ? `Working · ${amounts(made)} a minute` : 'Needs a helper';
-    if (working && factor > 1) status += `, ${num((factor - 1) * 100)}% more than usual`;
-    if (working && factor < 1) status += `, ${num((1 - factor) * 100)}% less in ${now}`;
+    // The bonus from where it stands and the season are said apart, so neither hides the other.
+    if (working && props.factor > 1)
+      status += `, ${num((props.factor - 1) * 100)}% more for where it stands`;
+    if (working && seasonal !== 1)
+      status += `, ${num(Math.abs(seasonal - 1) * 100)}% ${seasonal > 1 ? 'more' : 'less'} in ${now}`;
     if (working && work < 1 && !def.produces.food) status += '. Slower while food is out';
   } else if (def.homes) status = `Home for ${def.homes} helpers`;
   else if (def.storage) status = `Adds ${def.storage} to every cap`;

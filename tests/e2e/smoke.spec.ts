@@ -188,6 +188,16 @@ test('exploring a frontier tile grows the land', async ({ page }) => {
   await expect(sheet(page).getByRole('heading')).not.toHaveText('Unknown land');
 });
 
+test('build cards say what a building would make on this tile', async ({ page }) => {
+  await open(page);
+  const c = centre(page);
+  await page.mouse.click(c.x, c.y);
+  await expect(sheet(page).getByRole('button', { name: /^Woodcutter/ })).toContainText(
+    /\d+(\.\d)? wood a minute here/,
+  );
+  await expect(sheet(page).getByRole('button', { name: /^Hut/ })).not.toContainText('a minute');
+});
+
 test('a building with no free helper is said to stand idle, before and after', async ({ page }) => {
   await open(page);
   const c = centre(page);

@@ -245,6 +245,12 @@ button:disabled {
   font-size: 12px;
 }
 
+/* What the building would make on this tile, so spots can be compared. */
+.build .here {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
 /* Advice, not a refusal: the card can still be built. */
 .build .heads-up {
   color: #9a6a12;

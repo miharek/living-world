@@ -1,4 +1,4 @@
-import { BASE_CAP, BUILDING_NUMBERS } from '../balance';
+import { BASE_CAP, BUILDING_NUMBERS, SURROUNDINGS } from '../balance';
 import { RESOURCES, type Resource, type State } from './state';
 import { findHere } from './finds';
 import { unlocked } from './insights';
@@ -92,6 +92,25 @@ export function canBuild(
   if (!short) return null;
   const cost = def.cost[short]!;
   return cost > caps(state) ? `Needs room for ${cost} ${short}` : `Not enough ${short}`;
+}
+
+/**
+ * How much faster a building at (x, y) works for the terrain around it: 1, plus a step for
+ * each explored tile of the terrain it needs beyond the first (SPEC section 12).
+ */
+export function surroundings(
+  state: State,
+  type: BuildingId,
+  x: number,
+  y: number,
+  land: Set<string>,
+): number {
+  const needs = BUILDINGS[type].needsNearby;
+  if (!needs || needs === 'land') return 1;
+  const count = AROUND.filter(
+    ([dx, dy]) => land.has(key(x + dx, y + dy)) && terrain(state, x + dx, y + dy) === needs,
+  ).length;
+  return 1 + SURROUNDINGS.step * Math.min(SURROUNDINGS.extra, Math.max(0, count - 1));
 }
 
 /** The most of each resource the stores hold: the base cap plus every building's storage. */

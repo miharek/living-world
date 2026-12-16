@@ -103,6 +103,12 @@ export const INSIGHT_NUMBERS = {
  */
 export const AGE = { start: 3, lead: 1 };
 
+/**
+ * A building that needs a terrain nearby works faster with more of it around (SPEC section
+ * 12): `step` for each tile of it beyond the first, for at most `extra` tiles.
+ */
+export const SURROUNDINGS = { step: 0.25, extra: 3 };
+
 /** What each building adds to the three leans that name the age (SPEC section 16). */
 export const LEAN = {
   water: { dock: 1, 'stilt-house': 2, smokehouse: 1, harbour: 2, lighthouse: 3 },

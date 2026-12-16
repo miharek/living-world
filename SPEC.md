@@ -278,6 +278,14 @@ for example to grow a town into the woods or level a rock outcrop.
 - A building without a helper is idle. It produces nothing and is marked idle in
   the scene and in its sheet with the text "Needs a helper".
 - Helpers have no names or needs in 0.1.
+- A building that needs a terrain nearby works faster with more of it around:
+  25% more for each explored tile of it beyond the first, at most 75% (four
+  tiles). A woodcutter in a clearing makes 8 wood a minute; one with forest on
+  four sides makes 14. Buildings that need only land, or nothing, are not
+  affected. Clearing a tile lowers what the buildings beside it make.
+- Each build card says what the building would make a minute on that tile,
+  before season and hunger: "12 wood a minute here". A building's sheet says
+  its bonus apart from the season's.
 - By day each working helper stands as a small figure at the building they
   staff. When the lights come on at dusk they go home, so the workplaces are
   empty at night.

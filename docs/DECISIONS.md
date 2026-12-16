@@ -2,6 +2,21 @@
 
 A short log of decisions made while building. Newest milestone first.
 
+## Where you build matters, 17 December 2026
+
+- **Why:** the player asked for placement to be logical. It was, as a yes or no; now it is
+  also a choice. A woodcutter in deep forest makes up to 75% more than one at the edge,
+  and clearing forest beside it costs some of that. Clearing and placement now pull
+  against each other.
+- **25% for each tile beyond the first, up to three more** (`SURROUNDINGS` in balance.ts).
+  It multiplies with irrigation and the season.
+- **Build cards show the yield on that tile,** so spots can be compared before building.
+- **The building sheet says the placement bonus and the season apart.** Combined, a dock
+  with +50% in winter (half) had read "25% less in winter".
+- **Test helper:** `place` prefers a tile with exactly one tile of the needed terrain, so the
+  existing tests keep checking the table's base numbers; `surroundings.test.ts` covers the
+  bonus.
+
 ## Fresh playtest fixes, 17 December 2026
 
 A playtest by an agent that had not seen earlier reviews, on a phone screen. Its
