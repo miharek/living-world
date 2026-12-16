@@ -64,6 +64,9 @@ export const BUILDING_NUMBERS = {
   sawmill: { cost: { wood: 40, stone: 30 }, workers: 1, produces: { wood: 20 } },
   'stone-house': { cost: { stone: 50, wood: 20 }, homes: 4 },
   lantern: { cost: { wood: 5, stone: 5 } },
+  smokehouse: { cost: { wood: 30, stone: 15 }, workers: 1, produces: { food: 4 } },
+  granary: { cost: { wood: 60, stone: 40 }, storage: 400 },
+  harbour: { cost: { wood: 80, stone: 40 }, workers: 2, produces: { food: 10, supplies: 2 } },
 };
 
 /** The numbers in each insight's condition and effect (SPEC section 15). */
@@ -74,12 +77,16 @@ export const INSIGHT_NUMBERS = {
   irrigation: { farms: 3, radius: 2, factor: 1.5 },
   lanterns: { nights: 1 },
   mapMaking: { explorations: 6, radius: 3 },
+  preserving: { nights: 9 },
+  oldStories: { finds: 3, radius: 4 },
+  granaries: { food: 1500 },
+  shipwrights: { explorations: 12 },
 };
 
 /** What each building adds to the three leans that name the age (SPEC section 16). */
 export const LEAN = {
-  water: { dock: 1, 'stilt-house': 2 },
-  growth: { farm: 1, woodcutter: 0.5 },
+  water: { dock: 1, 'stilt-house': 2, smokehouse: 1, harbour: 2 },
+  growth: { farm: 1, woodcutter: 0.5, granary: 1 },
   stone: { quarry: 1, sawmill: 2, 'stone-house': 1 },
 };
 
@@ -109,7 +116,7 @@ export const SEASON_FACTORS = {
   spring: {},
   summer: { farm: 1.25 },
   autumn: {},
-  winter: { farm: 0.25, dock: 0.5 },
+  winter: { farm: 0.25, dock: 0.5, harbour: 0.5 },
 } as const satisfies Record<string, Partial<Record<keyof typeof BUILDING_NUMBERS, number>>>;
 
 /** Food each person living in a home eats a minute. */
@@ -130,7 +137,7 @@ export const FINDS = {
 } as const;
 
 /** The share of land tiles that hold a find. */
-export const FIND_CHANCE = 0.035;
+export const FIND_CHANCE = 0.05;
 
 /** No finds closer than this to the start, so the first ones reward exploring. */
 export const FIND_MIN_DISTANCE = 5;

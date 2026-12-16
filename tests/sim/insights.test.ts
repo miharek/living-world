@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { apply } from '../../src/sim/actions';
 import { canBuild } from '../../src/sim/buildings';
 import { advance, rates } from '../../src/sim/economy';
-import { exploreRadius, INSIGHTS, unlocked } from '../../src/sim/insights';
+import { findHere } from '../../src/sim/finds';
+import { discover, exploreRadius, INSIGHTS, unlocked } from '../../src/sim/insights';
 import { newWorld, type State } from '../../src/sim/state';
 import { disc, terrain } from '../../src/sim/world';
 import { must, near, place, rich, spot } from './helpers';
@@ -14,7 +15,7 @@ const fired = (s: State, id: string) => s.insights.filter((i) => i === id).lengt
 const bare = (): State => ({ ...rich(), insights: [] });
 
 describe('insights', () => {
-  it('are the six of SPEC section 15, each with a toast and a hint', () => {
+  it('are the ten of SPEC section 15, each with a toast and a hint', () => {
     expect(INSIGHTS.map((i) => i.id)).toEqual([
       'stilts',
       'saw-blades',
@@ -22,6 +23,10 @@ describe('insights', () => {
       'irrigation',
       'lanterns',
       'map-making',
+      'preserving',
+      'old-stories',
+      'granaries',
+      'shipwrights',
     ]);
     for (const i of INSIGHTS) {
       expect(i.toast, i.id).toMatch(/^[A-Z].*\.$/);
@@ -113,6 +118,53 @@ describe('insights', () => {
     expect(exploreRadius(s)).toBe(3);
     s = must(s, { type: 'explore', x: 10, y: 0 });
     expect(s.reveals.at(-1)).toEqual([10, 0, 3]);
+  });
+
+  it('preserving: fires once the first winter has begun, and unlocks the smokehouse', () => {
+    const s = bare();
+    // The ninth night ends at dawn on day 10, the first morning of winter.
+    const dawn = ((9 * 24 + 5 - 8) / 24) * DAY;
+    expect(fired(advance(s, dawn - 10), 'preserving')).toBe(0);
+    const later = advance(s, dawn + 10);
+    expect(fired(later, 'preserving')).toBe(1);
+    expect(unlocked(later, 'smokehouse')).toBe(true);
+    expect(unlocked(s, 'smokehouse')).toBe(false);
+  });
+
+  it('old stories: fires after 3 finds are searched, and exploring then reveals radius 4', () => {
+    let s: State = {
+      ...bare(),
+      reveals: [[0, 0, 30]],
+      resources: { wood: 0, stone: 0, food: 0, supplies: 0 },
+    };
+    const finds = disc(0, 0, 30).filter(([x, y]) => findHere(s, x, y));
+    finds.slice(0, 3).forEach(([x, y], i) => {
+      expect(fired(s, 'old-stories'), `before find ${i + 1}`).toBe(0);
+      s = must(s, { type: 'search', x, y });
+    });
+    expect(fired(s, 'old-stories')).toBe(1);
+    expect(exploreRadius(s)).toBe(4);
+  });
+
+  it('granaries: fires when 1,500 food has been made, and unlocks the granary', () => {
+    const s = { ...bare(), produced: { wood: 0, stone: 0, food: 1499, supplies: 0 } };
+    expect(fired(discover(s), 'granaries')).toBe(0);
+    const more = discover({ ...s, produced: { ...s.produced, food: 1500 } });
+    expect(fired(more, 'granaries')).toBe(1);
+    expect(unlocked(more, 'granary')).toBe(true);
+  });
+
+  it('shipwrights: fires after 12 explorations, and unlocks the harbour', () => {
+    const at = (n: number): State => ({
+      ...bare(),
+      reveals: [
+        [0, 0, 3],
+        ...Array.from({ length: n }, (_, i): [number, number, number] => [i + 4, 0, 2]),
+      ],
+    });
+    expect(fired(discover(at(11)), 'shipwrights')).toBe(0);
+    expect(fired(discover(at(12)), 'shipwrights')).toBe(1);
+    expect(unlocked(discover(at(12)), 'harbour')).toBe(true);
   });
 
   it('keep locked buildings out of reach until they are discovered', () => {

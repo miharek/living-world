@@ -72,12 +72,14 @@ function search(state: State, x: number, y: number): Result {
   const find = findAt(state, x, y);
   if (!find) return fail('Nothing to find here');
   if (state.found.includes(key(x, y))) return fail('Already searched');
-  const gives = findGifts(find, x, y);
-  const full = (Object.keys(gives) as Resource[]).find(
-    (res) => state.resources[res] >= caps(state),
-  );
-  if (full) return fail(`${capital(full)} storage is full`);
-  return { ok: true, state: { ...addCapped(state, gives), found: [...state.found, key(x, y)] } };
+  // A find fills the store past its cap, so it is never wasted; the cap never takes it back.
+  const resources = { ...state.resources };
+  const produced = { ...state.produced };
+  for (const [res, n] of Object.entries(findGifts(find, x, y)) as [Resource, number][]) {
+    resources[res] += n;
+    produced[res] += n;
+  }
+  return { ok: true, state: { ...state, resources, produced, found: [...state.found, key(x, y)] } };
 }
 
 function gather(state: State, x: number, y: number): Result {

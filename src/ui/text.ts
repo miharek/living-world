@@ -21,6 +21,14 @@ export function duration(seconds: number): string {
 /** A number with at most one decimal: 8, 7.5. */
 export const num = (n: number) => String(Math.round(n * 10) / 10);
 
+/** A whole amount that fits the resource bar: 950, then 1.2k, 12k. */
+export const short = (n: number) =>
+  n < 1000
+    ? String(n)
+    : n < 10000
+      ? `${num(Math.floor(n / 100) / 10)}k`
+      : `${Math.floor(n / 1000)}k`;
+
 /** What a new season brings, said when it comes (SPEC section 13a). */
 export const SEASON_NEWS = {
   spring: 'Spring has come. The fields wake up.',

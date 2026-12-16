@@ -226,8 +226,13 @@ A building occupies one tile. "Nearby" means any of the 8 surrounding tiles.
 | Sawmill | 40 wood, 30 stone | grass, sand | forest | 20 wood a minute | 1 |
 | Stone house | 50 stone, 20 wood | grass, sand | none | Home for 4 helpers | none |
 | Lantern | 5 wood, 5 stone | grass, sand | none | A light at night | none |
+| Smokehouse | 30 wood, 15 stone | grass, sand | water | 4 food a minute, the same in winter | 1 |
+| Granary | 60 wood, 40 stone | grass, sand | none | Raises every cap by 400 | none |
+| Harbour | 80 wood, 40 stone | water | revealed land | 10 food and 2 supplies a minute, half in winter | 2 |
 
-The last four are locked until their insight is discovered (section 15).
+Stilt house, sawmill, stone house and lantern are locked until their insight is
+discovered (section 15). Smokehouse, granary and harbour came after 0.1, in M8,
+and are locked the same way.
 
 Rules:
 
@@ -304,12 +309,13 @@ A gentle survival layer. Hard rule 4 still holds: nothing is ever lost.
 
 ### 14a. Finds (added after 0.1, milestone M7)
 
-- About 3.5% of land tiles at least 5 tiles from the start hold a find, chosen
+- About 5% of land tiles at least 5 tiles from the start hold a find, chosen
   by the seed: old ruins on grass, a berry thicket in forest, driftwood on
   sand, a stone cairn on rock. A gold marker floats above each.
 - `{ type: 'search', x, y }` searches a find once, on explored land. It gives
-  its resources, plus 10% for each tile of distance beyond the first 5. A full
-  store refuses, as gathering does, so nothing is wasted.
+  its resources, plus 10% for each tile of distance beyond the first 5. A find
+  fills the store past its cap, so it is never wasted; the cap never takes back
+  what is above it.
 - A find blocks building on its tile until it is searched.
 - The save keeps the searched tiles as `found`. Save version 2 adds it; a
   version 1 save loads with nothing searched.
@@ -328,6 +334,12 @@ shows a toast.
 | Irrigation | 3 farms stand | Farms near water grow 50% more | Channels now carry water to the fields. | The farmers are digging little channels. |
 | Lanterns | 1 night has passed | Lantern | Someone has made a light that lasts the night. | The nights are very dark. |
 | Map making | 6 explorations | Exploring reveals radius 3 | Your explorers started drawing maps. | Someone is scratching lines in the sand. |
+| Preserving | 9 nights have passed (the first winter) | Smokehouse | Your people learned to smoke and dry food for the cold months. | Your people worry about the cold months. |
+| Old stories | 3 finds searched | Exploring reveals radius 4 | The old finds tell of lands farther out. Explorers now see more. | The old things your people found keep them talking at night. |
+| Granaries | 1,500 food made in total | Granary | Your people learned to keep grain dry and safe. | There is more food than there are baskets. |
+| Shipwrights | 12 explorations | Harbour | Your people learned to build boats that go farther out. | The explorers want to cross the water. |
+
+The last four came after 0.1, in M8.
 
 The world panel shows discovered insights and one hint for an undiscovered one.
 
@@ -480,8 +492,9 @@ Simulation tests with Vitest:
 - Save round trip, and loading a sample of every older save version.
 
 A balance bot: a scripted player with a simple strategy plays headless. It must
-discover all six insights within 60 simulated minutes of active play, and it
-must never reach a state where no useful action is possible. This guards
+discover the first six insights within 60 simulated minutes of active play and
+all of them within 120, and it must never reach a state where no useful action
+is possible. This guards
 against soft locks when numbers change.
 
 End-to-end with Playwright:
@@ -550,6 +563,13 @@ Build in this order. Each milestone ends deployed and playable.
 - Finds, searching and the save change as section 14a describes.
 - Done when: finds are deterministic and as rare as set, version 1 saves load,
   and the balance bot still passes.
+
+**M8. Second insights** (after 0.1)
+
+- Preserving, old stories, granaries and shipwrights, with the smokehouse,
+  granary and harbour, as sections 11 and 15 describe.
+- Done when: the balance bot finds the first six insights within 60 minutes
+  and all ten within 120 on 8 worlds, and is never stuck.
 
 ## 23. Later phases, not part of 0.1
 

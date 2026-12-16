@@ -26,6 +26,9 @@ const RULES: Record<BuildingId, Rules> = {
   sawmill: { name: 'Sawmill', placedOn: ['grass', 'sand'], needsNearby: 'forest' },
   'stone-house': { name: 'Stone house', placedOn: ['grass', 'sand'] },
   lantern: { name: 'Lantern', placedOn: ['grass', 'sand'] },
+  smokehouse: { name: 'Smokehouse', placedOn: ['grass', 'sand'], needsNearby: 'water' },
+  granary: { name: 'Granary', placedOn: ['grass', 'sand'] },
+  harbour: { name: 'Harbour', placedOn: ['water'], needsNearby: 'land' },
 };
 
 export interface BuildingDef extends Rules {

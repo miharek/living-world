@@ -2,6 +2,28 @@
 
 A short log of decisions made while building. Newest milestone first.
 
+## M8, 16 December 2026
+
+- **Why:** after about 30 minutes everything was built and nothing new could be learned.
+  Four more insights give longer goals, each tied to a pillar: preserving to surviving
+  winter, old stories to exploring, granaries to building up, shipwrights to going far.
+- **New ids:** insights `preserving`, `old-stories`, `granaries`, `shipwrights`; buildings
+  `smokehouse`, `granary`, `harbour`. Written into saves, so they never change meaning.
+- **One new condition kind**, finds searched. Effects reuse unlock and explore radius.
+- **Preserving fires at dawn on day 10**, a few minutes into the first winter, so the
+  smokehouse comes when it is needed. The smokehouse makes less than a dock (4, not 6) but
+  winter does not slow it.
+- **Finds now fill the store past its cap.** The bot, like any grown colony, kept its stores
+  full and so could never search a find: finds were worthless late in the game. Now they
+  always pay, and the cap still never takes back what is above it.
+- **Finds are 5% of far land, up from 3.5%.** At 3.5% one world in eight had too few within
+  reach for old stories in two hours of play.
+- **The balance bot plays 120 minutes**: the first six insights by minute 60, all ten by 120,
+  on 8 worlds. Its stuck check runs every 30 seconds of play, which keeps it at about 2
+  seconds a world.
+- **Big numbers are shortened in the resource bar** (1.2k), since four digits did not fit on
+  a phone.
+
 ## M7, 16 December 2026
 
 - **Why:** exploring found only more of the same land. Finds give a reason to go farther,

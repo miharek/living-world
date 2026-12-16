@@ -3,7 +3,7 @@ import { caps, effectiveRates, helpers, hunger } from '../sim/economy';
 import { AGE_NAMES, type Age } from '../sim/lean';
 import { RESOURCES, type State } from '../sim/state';
 import { clock, phaseAt, season } from '../sim/time';
-import { capital, num } from './text';
+import { capital, num, short } from './text';
 
 /** Title card and resource bar (SPEC section 17). Tapping the title card opens the world panel. */
 export function TopBar(props: { name: string; state: Signal<State>; open: () => void }) {
@@ -34,8 +34,8 @@ export function TopBar(props: { name: string; state: Signal<State>; open: () => 
             <li key={res} class={amount >= cap ? 'is-full' : undefined}>
               <span class="label">{capital(res)}</span>
               <span class="amount">
-                {amount}
-                <small>/{cap}</small>
+                {short(amount)}
+                <small>/{short(cap)}</small>
               </span>
               <span class={rate[res] < 0 ? 'rate is-falling' : 'rate'}>
                 {rate[res]

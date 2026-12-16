@@ -3,7 +3,7 @@ import { apply, type Action } from '../../src/sim/actions';
 import { BUILDINGS, canBuild, type BuildingId } from '../../src/sim/buildings';
 import { advance, caps, helpers } from '../../src/sim/economy';
 import { cannotExplore, exploreCost } from '../../src/sim/explore';
-import { findGifts, findHere } from '../../src/sim/finds';
+import { findHere } from '../../src/sim/finds';
 import { unlocked } from '../../src/sim/insights';
 import { newWorld, RESOURCES, type Resource, type State } from '../../src/sim/state';
 import { AROUND, frontier, key, revealed, terrain } from '../../src/sim/world';
@@ -11,7 +11,7 @@ import { AROUND, frontier, key, revealed, terrain } from '../../src/sim/world';
 /** Seconds of play between two moves. */
 export const MOVE_SECONDS = 2;
 /** The bot stops exploring after this many reveals. */
-const EXPLORE_LIMIT = 10;
+const EXPLORE_LIMIT = 14;
 
 /** What the bot builds, in order, once it can; it adds homes and storage as it goes. */
 const PLAN: BuildingId[] = [
@@ -31,7 +31,19 @@ const PLAN: BuildingId[] = [
   'lantern',
   'stone-house',
   'sawmill',
+  'smokehouse',
+  'granary',
+  'harbour',
 ];
+
+/** Unsearched finds on explored land, worked out again only when land or finds change. */
+let findCache = { key: '', finds: [] as [number, number][] };
+function findsOf(state: State, tiles: [number, number][]) {
+  const id = `${state.seed}:${state.reveals.length}:${state.found.length}`;
+  if (findCache.key !== id)
+    findCache = { key: id, finds: tiles.filter(([x, y]) => findHere(state, x, y)) };
+  return findCache.finds;
+}
 
 function tilesOf(state: State) {
   const land = revealed(state);
@@ -65,14 +77,7 @@ export function usefulMoves(state: State, wants: BuildingId[]): Action[] {
     )[0];
   if (edge) moves.push({ type: 'explore', x: edge[0], y: edge[1] });
   // Any find in reach is worth a tap.
-  for (const [x, y] of tiles) {
-    const find = findHere(state, x, y);
-    if (
-      find &&
-      Object.keys(findGifts(find, x, y)).every((r) => state.resources[r as Resource] < cap)
-    )
-      moves.push({ type: 'search', x, y });
-  }
+  for (const [x, y] of findsOf(state, tiles)) moves.push({ type: 'search', x, y });
   for (const [x, y] of tiles) {
     const gives = GATHER[terrain(state, x, y) as keyof typeof GATHER] as
       Partial<Record<Resource, number>> | undefined;
@@ -111,8 +116,9 @@ export function play(seed: number, minutes: number) {
     const want = wants(state);
     const moves = usefulMoves(state, want);
     if (!moves.length) {
-      // Nothing it wants is possible; it is stuck only if nothing at all is.
-      if (!usefulMoves(state, Object.keys(BUILDINGS) as BuildingId[]).length)
+      // Nothing it wants is possible; it is stuck only if nothing at all is. A stuck state
+      // lasts, so looking every 30 seconds of play is enough and keeps the bot fast.
+      if (step % 15 === 0 && !usefulMoves(state, Object.keys(BUILDINGS) as BuildingId[]).length)
         stuckAt ??= step * MOVE_SECONDS;
       state = advance(state, MOVE_SECONDS);
       continue;

@@ -8,7 +8,7 @@ Play it at https://miharek.github.io/living-world/
 
 ## What works so far
 
-Milestones M0 to M7:
+Milestones M0 to M8:
 
 - A world generated from a seed: grass, sand, water, forest and rock, with a start area
   that always has room for a woodcutter, a quarry and a fishing dock. The first visit makes a new
@@ -40,6 +40,9 @@ Milestones M0 to M7:
   nothing is ever lost.
 - Explored land holds finds, marked in gold: old ruins, berry thickets, driftwood and stone
   cairns. Search each once; the farther out, the more it gives.
+- Four more things to learn later on: preserving in the first winter (the smokehouse),
+  old stories after three finds (explorers see farther), granaries once food piles up, and
+  shipwrights after twelve explorations (the harbour).
 - The world saves itself on this device every few seconds and when you leave. Time keeps
   passing while you are away, up to 8 hours, and a report says what was made.
 - The start area floats in a soft sky as a slab with a grass lip, soil and stone on its

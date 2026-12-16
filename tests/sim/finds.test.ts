@@ -76,7 +76,7 @@ describe('searching', () => {
     });
   });
 
-  it('needs explored land with a find on it, and room in the store', () => {
+  it('needs explored land with a find on it', () => {
     expect(apply(newWorld(3), { type: 'search', x: first.x, y: first.y })).toEqual({
       ok: false,
       reason: 'Explore this land first',
@@ -85,11 +85,16 @@ describe('searching', () => {
       ok: false,
       reason: 'Nothing to find here',
     });
-    const res = Object.keys(findGifts(first.find!, first.x, first.y))[0]!;
+  });
+
+  it('fills the store past its cap, so a find is never wasted', () => {
+    const gifts = findGifts(first.find!, first.x, first.y);
+    const res = Object.keys(gifts)[0] as keyof typeof gifts;
     const full = { ...world, resources: { ...world.resources, [res]: 150 } };
     const result = apply(full, { type: 'search', x: first.x, y: first.y });
-    expect(result.ok).toBe(false);
-    expect(!result.ok && result.reason).toMatch(/storage is full$/);
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.state.resources[res]).toBe(150 + gifts[res]!);
+    expect(result.state.produced[res]).toBe(full.produced[res] + gifts[res]!);
   });
 
   it('comes before building: a find blocks the tile until it is searched', () => {

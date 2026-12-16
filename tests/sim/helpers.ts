@@ -4,7 +4,15 @@ import { newWorld, type State } from '../../src/sim/state';
 import { AROUND, disc, terrain, type Terrain } from '../../src/sim/world';
 
 /** The insights that unlock buildings, and nothing else. */
-export const UNLOCKING = ['stilts', 'saw-blades', 'masonry', 'lanterns'];
+export const UNLOCKING = [
+  'stilts',
+  'saw-blades',
+  'masonry',
+  'lanterns',
+  'preserving',
+  'granaries',
+  'shipwrights',
+];
 
 /**
  * A world with plenty revealed, plenty of everything and every building unlocked, for testing

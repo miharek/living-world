@@ -277,6 +277,38 @@ export const buildingModels = {
       box(0.12, 0.02, 0.04, 0.05, 0.4, 0, P.trunk),
       box(0.08, 0.1, 0.08, 0.1, 0.3, 0, P.light),
     ),
+  smokehouse: () =>
+    merge(
+      box(0.4, 0.26, 0.34, -0.04, 0, -0.04, P.plank, P.trunk),
+      prism(0.38, 0.5, -0.04, 0.26, -0.04, P.trunk),
+      box(0.08, 0.2, 0.08, 0.1, 0.36, -0.1, P.stone[1], P.stone[0]),
+      // Fish drying on a rack in front.
+      box(0.34, 0.02, 0.02, 0.02, 0.2, 0.26, P.trunk),
+      box(0.02, 0.2, 0.02, -0.15, 0, 0.26, P.trunk),
+      box(0.02, 0.2, 0.02, 0.19, 0, 0.26, P.trunk),
+      ...[-0.07, 0.03, 0.12].map((x) => box(0.04, 0.09, 0.015, x, 0.1, 0.26, '#C8D4DC')),
+    ),
+  granary: () =>
+    merge(
+      paint(
+        new CylinderGeometry(0.22, 0.24, 0.34, 10).translate(-0.06, 0.17, -0.04),
+        P.walls,
+        P.wallShade,
+      ),
+      paint(new ConeGeometry(0.29, 0.26, 10).translate(-0.06, 0.47, -0.04), P.roofs[1]),
+      box(0.12, 0.2, 0.02, -0.06, 0, 0.2, P.trunk),
+      box(0.14, 0.12, 0.14, 0.24, 0, 0.18, P.plank, P.trunk),
+    ),
+  harbour: () =>
+    merge(
+      box(0.9, 0.05, 0.42, 0, 0, -0.08, P.plank),
+      ...[-0.38, 0, 0.38].map((x) => box(0.06, 0.16, 0.06, x, -0.14, 0.1, P.trunk)),
+      // A small boat with a mast, moored alongside.
+      box(0.5, 0.08, 0.18, 0.02, -0.06, 0.28, P.trunk, P.plank),
+      box(0.025, 0.42, 0.025, 0.02, 0.02, 0.28, P.trunk),
+      prism(0.22, 0.02, 0.1, 0.1, 0.28, P.walls),
+      box(0.16, 0.14, 0.16, -0.3, 0.05, -0.14, P.plank, P.trunk),
+    ),
 } satisfies Record<string, () => BufferGeometry>;
 
 // Finds (SPEC section 14a): small props on a tile, each with a gold marker floating above.

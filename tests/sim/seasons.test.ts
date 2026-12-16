@@ -35,6 +35,14 @@ describe('seasons', () => {
     expect(rates(on(dock, 10)).food).toBe(3);
     expect(rates(on(dock, 4)).food).toBe(6);
   });
+
+  it('halve the harbour in winter and leave the smokehouse alone', () => {
+    const smoke = place(place(rich(), 'hut'), 'smokehouse');
+    expect(rates(on(smoke, 10)).food).toBe(4);
+    const harbour = place(place(place(rich(), 'hut'), 'hut'), 'harbour');
+    expect(rates(on(harbour, 10)).food).toBe(5);
+    expect(rates(on(harbour, 4)).food).toBe(10);
+  });
 });
 
 describe('upkeep', () => {

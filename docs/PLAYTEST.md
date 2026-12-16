@@ -38,3 +38,21 @@ explored the edge.
 | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
 | Winter cost a grown colony nothing: food still rose in winter at 0.5 a person. | Done: 0.75 a person; a grown colony now uses about 300 of 750 food each winter. |
 | A new player with a hut and no food building runs dry with no hint why.        | Done: a one-time nudge when food is low and falling.                            |
+
+## Review 4, 16 December 2026 (new player, phone)
+
+Played a fresh world (seed 5) from the intro: tapped the start tile, gathered, built a hut.
+
+| Finding                                                                                                                                                                                             | Status                                                                                          |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Food turns red at −1.5/min right after the first hut: clear early feedback.                                                                                                                         | Good as is.                                                                                     |
+| Spring blossom and the waterfalls on edge water read well at phone size.                                                                                                                            | Good as is.                                                                                     |
+| At default zoom a tile is about 55 × 28 px on a phone, under the 44 px touch-target rule in height. The start island fills about 70% of the width, so zooming in by default would clip its corners. | Open: consider a slightly closer default on phones once the start area grows. Pinch zoom works. |
+
+## Review 5, 16 December 2026 (late game)
+
+| Finding                                                                               | Status                                              |
+| ------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| After about 30 minutes everything is built and there is nothing left to learn.        | Done in M8: four more insights and three buildings. |
+| With full stores, finds could not be searched, so late in the game they were useless. | Done: finds fill the store past its cap.            |
+| Four-digit amounts ran together in the resource bar on a phone.                       | Done: 1.2k.                                         |

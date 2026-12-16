@@ -9,7 +9,8 @@ type Condition =
   | { standing: BuildingId; count: number }
   | { produced: Resource; total: number }
   | { nights: number }
-  | { explorations: number };
+  | { explorations: number }
+  | { finds: number };
 
 /** What an insight changes. Each kind is applied by a function below. */
 type Effect =
@@ -82,6 +83,38 @@ export const INSIGHTS: Insight[] = [
     toast: 'Your explorers started drawing maps.',
     hint: 'Someone is scratching lines in the sand.',
   },
+  {
+    id: 'preserving',
+    name: 'Preserving',
+    when: { nights: N.preserving.nights },
+    effect: { unlock: 'smokehouse' },
+    toast: 'Your people learned to smoke and dry food for the cold months.',
+    hint: 'Your people worry about the cold months.',
+  },
+  {
+    id: 'old-stories',
+    name: 'Old stories',
+    when: { finds: N.oldStories.finds },
+    effect: { exploreRadius: N.oldStories.radius },
+    toast: 'The old finds tell of lands farther out. Explorers now see more.',
+    hint: 'The old things your people found keep them talking at night.',
+  },
+  {
+    id: 'granaries',
+    name: 'Granaries',
+    when: { produced: 'food', total: N.granaries.food },
+    effect: { unlock: 'granary' },
+    toast: 'Your people learned to keep grain dry and safe.',
+    hint: 'There is more food than there are baskets.',
+  },
+  {
+    id: 'shipwrights',
+    name: 'Shipwrights',
+    when: { explorations: N.shipwrights.explorations },
+    effect: { unlock: 'harbour' },
+    toast: 'Your people learned to build boats that go farther out.',
+    hint: 'The explorers want to cross the water.',
+  },
 ];
 
 function met(state: State, when: Condition): boolean {
@@ -89,6 +122,7 @@ function met(state: State, when: Condition): boolean {
     return state.buildings.filter((b) => b.type === when.standing).length >= when.count;
   if ('produced' in when) return state.produced[when.produced] >= when.total;
   if ('nights' in when) return nights(state) >= when.nights;
+  if ('finds' in when) return state.found.length >= when.finds;
   return state.reveals.length - 1 >= when.explorations;
 }
 

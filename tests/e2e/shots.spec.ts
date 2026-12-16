@@ -3,7 +3,7 @@ import { DAY_SECONDS, START_HOUR } from '../../src/balance';
 import { toSave } from '../../src/save/format';
 import type { State } from '../../src/sim/state';
 import { findHere } from '../../src/sim/finds';
-import { disc } from '../../src/sim/world';
+import { disc, revealed } from '../../src/sim/world';
 import { play } from '../sim/bot';
 import { centre, open } from './helpers';
 
@@ -20,8 +20,8 @@ const sizes = {
 };
 const times = { midday: 12.5, night: 23 };
 
-/** Half an hour of the balance bot's play: every kind of building, explored land. */
-const grown = play(1, 30).state;
+/** Two hours of the balance bot's play: every kind of building, explored land. */
+const grown = play(1, 120).state;
 
 /** The same world at a given hour of its current day. */
 function at(state: State, hour: number): State {
@@ -96,18 +96,22 @@ test.describe('phone', () => {
   }
 
   test('find', async ({ page }) => {
-    const find = disc(0, 0, 14)
-      .filter(([x, y]) => findHere(grown, x, y))
-      .sort((a, b) => Math.hypot(...a) - Math.hypot(...b))[0];
-    await openSaved(page, at(grown, 12.5));
-    if (find) {
-      const p = await page.evaluate(
-        ([x, y]) =>
-          (
-            window as unknown as { screenOf: (x: number, y: number) => { x: number; y: number } }
-          ).screenOf(x!, y!),
-        find,
-      );
+    const land = revealed(grown);
+    const finds = disc(0, 0, 20).filter(
+      ([x, y]) => land.has(`${x},${y}`) && findHere({ ...grown, found: [] }, x, y),
+    );
+    // The bot searched the finds near home; unsearched, they show.
+    await openSaved(page, { ...at(grown, 12.5), found: [] });
+    // The first find that shows on screen, clear of the bars at the top.
+    const p = await page.evaluate((list) => {
+      const { screenOf } = window as unknown as {
+        screenOf: (x: number, y: number) => { x: number; y: number };
+      };
+      return list
+        .map(([x, y]) => screenOf(x!, y!))
+        .find((q) => q.x > 40 && q.x < innerWidth - 40 && q.y > 300 && q.y < innerHeight - 80);
+    }, finds);
+    if (p) {
       await page.touchscreen.tap(p.x, p.y);
       await page.waitForSelector('[data-tile]');
       await page.waitForTimeout(400);
