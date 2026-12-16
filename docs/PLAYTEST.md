@@ -61,7 +61,7 @@ Played a fresh world (seed 5) from the intro: tapped the start tile, gathered, b
 
 | Finding                                                    | Status                                                                                                  |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Tiles about 55 by 28 px on a 390 px phone are hard to tap. | Done: 71 by 36 px; see DECISIONS.                                                                       |
+| Tiles about 55 by 32 px on a 390 px phone are hard to tap. | Done: 78 by 45 px, meeting the 44 px rule; a test guards it.                                            |
 | Safari never tested.                                       | Done in WebKit: 15 of 16 browser tests pass; the pinch can't run there. Real iOS still open.            |
 | Frame rate never measured.                                 | Done on a laptop GPU at phone resolution: 60 fps, also with a 4 times slower CPU. Phone GPU still open. |
 
