@@ -129,3 +129,19 @@ A new agent with no earlier reviews played the bot's worlds at 30, 60 and 120 mi
 | The lighthouse is about the size of a hut.                                                | Done: a third wider and taller.                                                     |
 | Pops are hard to read on rock and at night.                                               | Done: readable for most of their life, then fade.                                   |
 | The stone tower card blamed wood when 700 stone can never fit.                            | Done: an unfittable cost is named first.                                            |
+
+## Review 11, 17 December 2026 (measured: the open balance questions)
+
+The test bot's worlds, sampled every 5 minutes for the first hour on 10 seeds.
+
+| Measure                              | Result                                                                                                                  |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Share of samples with the store full | wood 66%, food 73%, stone 28%, supplies 0%                                                                              |
+| Rates at 30 minutes (seeds 1 and 2)  | wood 77 to 86 a minute, stone 12 to 14, food 30 to 34, supplies 6 to 7                                                  |
+| Buildings from minute 20 to 60       | flat at 23 or 24: the bot builds strictly in list order and waits for the smokehouse, which comes with the first winter |
+
+Reading: stone is the slow resource and wood the plentiful one, as intended, but the bot
+never spends spare wood (a player would, on more buildings at rising prices) and stops
+exploring after 14 reveals (a player would spend supplies there). So the bot can't settle
+whether sawmills, the 3% per find or early supplies need tuning. Not changed; to be decided
+from real play.
