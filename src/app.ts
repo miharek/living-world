@@ -26,7 +26,7 @@ import { loadSettings, saveSettings } from './save/settings';
 import { exportText } from './save/transfer';
 import { Game } from './ui/Game';
 import type { Pop } from './ui/Pops';
-import { effectText, SEASON_NEWS } from './ui/text';
+import { ageText, effectText, SEASON_NEWS } from './ui/text';
 import './ui/style.css';
 
 const params = new URLSearchParams(location.search);
@@ -177,7 +177,10 @@ let lastAge = age.peek();
 effect(() => {
   const next = age.value;
   if (next !== lastAge && !report.peek())
-    toasts.value = [...toasts.peek(), `Your world has entered ${AGE_NAMES[next as Age]}.`];
+    toasts.value = [
+      ...toasts.peek(),
+      `Your world has entered ${AGE_NAMES[next as Age]}. ${ageText(state.peek())}`.trim(),
+    ];
   lastAge = next;
 });
 

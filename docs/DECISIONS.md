@@ -44,8 +44,11 @@ A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hou
     fell below two thirds; at 3 without a smokehouse one town ran out; at 3 with the
     smokehouse learned in autumn and built, every town came through with 20% to 60% left.
     Running out still only slows work, never below half.
-  - Not done yet: an effect for the age, building-beside-building boosts and far finds that
-    teach something, the review's other ideas.
+  - **The age gives its lean's buildings 20% more**, and a new lean must lead by 3, not 1,
+    to change it. The age was decoration: water led every run and changed nothing. Now
+    specialising pays and switching is a commitment. Landmarks count toward the lean but
+    are left out of the text, since there is only one of each.
+  - Not done yet: building-beside-building boosts and far finds that teach something.
 - **Buildings can rest.** Helpers went to buildings strictly in build order, so the only way
   to choose who works was to remove a building. Resting one frees its helpers for the next
   in line, and Back to work returns it to its place. A calm choice with no way to fail, for

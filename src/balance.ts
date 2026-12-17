@@ -99,9 +99,10 @@ export const INSIGHT_NUMBERS = {
 
 /**
  * When the age changes (SPEC section 16): a lean needs `start` to end the first days, and must
- * lead the current age's lean by `lead` to take its place.
+ * lead the current age's lean by `lead` to take its place. The buildings of the age's lean
+ * make `bonus` more.
  */
-export const AGE = { start: 3, lead: 1 };
+export const AGE = { start: 3, lead: 3, bonus: 0.2 };
 
 /**
  * A building that needs a terrain nearby works faster with more of it around (SPEC section

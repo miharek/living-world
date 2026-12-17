@@ -9,6 +9,7 @@ import {
   type BuildingId,
 } from '../../src/sim/buildings';
 import { caps, helpers, rates } from '../../src/sim/economy';
+import { ageBoost } from '../../src/sim/lean';
 import { newWorld, type Resource, type State } from '../../src/sim/state';
 import { hash2 } from '../../src/sim/hash';
 import { revealed, type Terrain } from '../../src/sim/world';
@@ -108,8 +109,10 @@ describe.each(Object.entries(SPEC))('%s', (id, row) => {
     expect(helpers(after).total - helpers(base).total).toBe(row.homes ?? 0);
     expect(caps(after) - caps(base)).toBe(row.storage ?? 0);
     const made = rates(after);
+    // A landmark can begin an age by itself, which adds its bonus; the table is before it.
+    const age = ageBoost(after, building);
     for (const res of ['wood', 'stone', 'food', 'supplies'] as Resource[]) {
-      expect(made[res] - rates(base)[res], res).toBe(row.makes?.[res] ?? 0);
+      expect((made[res] - rates(base)[res]) / age, res).toBeCloseTo(row.makes?.[res] ?? 0);
     }
   });
 });

@@ -91,7 +91,9 @@ describe('insights', () => {
       ),
     });
     expect(fired(s, 'irrigation')).toBe(1);
-    expect(rates(s).food).toBe(7.5 + 5 + 5);
+    // Three farms also begin the Age of Orchards, which gives farms 20% more.
+    expect(s.age).toBe('growth');
+    expect(rates(s).food).toBeCloseTo((7.5 + 5 + 5) * 1.2);
   });
 
   it('lanterns: fires once the first night has passed', () => {

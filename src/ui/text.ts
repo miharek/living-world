@@ -1,6 +1,9 @@
 import { BUILDINGS } from '../sim/buildings';
 import type { Effect } from '../sim/insights';
-import type { Resource } from '../sim/state';
+import { AGE } from '../balance';
+import { unlocked } from '../sim/insights';
+import { favoured, type Age } from '../sim/lean';
+import type { Resource, State } from '../sim/state';
 
 export const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 
@@ -59,4 +62,19 @@ export function effectText(effect: Effect): string {
   if ('boost' in effect)
     return `${BUILDINGS[effect.boost].name}s near ${effect.near} make ${num((effect.factor - 1) * 100)}% more.`;
   return `Exploring now shows land ${effect.exploreRadius} tiles around.`;
+}
+
+/** "quarries", "fishing docks" */
+export const plural = (name: string) => name.toLowerCase().replace(/([^aeiou])y$/, '$1ie') + 's';
+
+/** What the world's age gives, naming only buildings already discovered: "" in the first days. */
+export function ageText(state: State): string {
+  const names = favoured(state.age as Age)
+    // Landmarks too lean, but there is only one of each: the age is about the many.
+    .filter(
+      (id) =>
+        Object.keys(BUILDINGS[id].produces).length && !BUILDINGS[id].unique && unlocked(state, id),
+    )
+    .map((id) => plural(BUILDINGS[id].name));
+  return names.length ? `${capital(listOf(names))} make ${AGE.bonus * 100}% more.` : '';
 }

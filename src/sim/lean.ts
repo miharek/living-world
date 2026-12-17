@@ -1,4 +1,5 @@
 import { AGE, LEAN } from '../balance';
+import type { BuildingId } from './buildings';
 import type { State } from './state';
 
 export const AGE_NAMES = {
@@ -33,4 +34,15 @@ export function ageOf(state: State): Age {
   const leader = leaders[0]!;
   if (now === 'first') return top >= AGE.start ? leader : 'first';
   return top >= score[now as Lean] + AGE.lead ? leader : now;
+}
+
+/** What the age gives a building: more if it is one of the age's lean, else nothing. */
+export function ageBoost(state: State, type: BuildingId): number {
+  const age = state.age as Age;
+  return age !== 'first' && (LEAN[age] as Record<string, number>)[type] ? 1 + AGE.bonus : 1;
+}
+
+/** The buildings an age favours that make something, for saying what the age gives. */
+export function favoured(age: Age): BuildingId[] {
+  return age === 'first' ? [] : (Object.keys(LEAN[age]) as BuildingId[]);
 }

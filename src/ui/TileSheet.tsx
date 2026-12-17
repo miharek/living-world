@@ -12,6 +12,7 @@ import {
 } from '../sim/buildings';
 import { cannotExplore, exploreCost } from '../sim/explore';
 import { boost, unlocked } from '../sim/insights';
+import { AGE_NAMES, ageBoost, type Age } from '../sim/lean';
 import { caps, helpers, hunger, rates } from '../sim/economy';
 import { FIND_NAMES, findBonus, findGifts, findHere } from '../sim/finds';
 import { season, type Season } from '../sim/time';
@@ -75,6 +76,8 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
         work={hunger(s)}
         refund={costOf(s, type, s.buildings.filter((b) => b.type === type).length - 1)}
         lasting={findBonus(s)}
+        age={ageBoost(s, type)}
+        ageName={AGE_NAMES[s.age as Age]}
         tile={t}
         act={act}
       />
@@ -220,7 +223,10 @@ function what(id: BuildingId): string | null {
 
 /** What a building would make a minute on this tile, before season and hunger: "12 wood here". */
 function yieldHere(s: State, id: BuildingId, t: Tile, land: Set<string>): string {
-  const factor = boost(s, { type: id, ...t }, () => land) * surroundings(s, id, t.x, t.y, land);
+  const factor =
+    boost(s, { type: id, ...t }, () => land) *
+    surroundings(s, id, t.x, t.y, land) *
+    ageBoost(s, id);
   const lasting = findBonus(s);
   const made = Object.fromEntries(
     Object.entries(BUILDINGS[id].produces).map(([res, n]) => [
@@ -286,12 +292,14 @@ function BuildingInfo(props: {
   work: number;
   refund: Partial<Record<Resource, number>>;
   lasting: Partial<Record<Resource, number>>;
+  age: number;
+  ageName: string;
   tile: Tile;
   act: Props['act'];
 }) {
   const { type, working, tile, act, now, work } = props;
   const seasonal: number = (SEASON_FACTORS[now] as Partial<Record<BuildingId, number>>)[type] ?? 1;
-  const factor = props.factor * seasonal;
+  const factor = props.factor * seasonal * props.age;
   const def = BUILDINGS[type];
   const [sure, setSure] = useState(false);
   const refund = Object.fromEntries(
@@ -313,6 +321,8 @@ function BuildingInfo(props: {
     // The bonus from where it stands and the season are said apart, so neither hides the other.
     if (working && props.factor > 1)
       status += `, ${num((props.factor - 1) * 100)}% more for where it stands`;
+    if (working && props.age > 1)
+      status += `, ${num((props.age - 1) * 100)}% more in ${props.ageName}`;
     if (working && seasonal !== 1)
       status += `, ${num(Math.abs(seasonal - 1) * 100)}% ${seasonal > 1 ? 'more' : 'less'} in ${now}`;
     if (working && work < 1 && !def.produces.food) status += '. Slower while food is out';

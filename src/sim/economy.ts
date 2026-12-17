@@ -2,6 +2,7 @@ import { EAT_PER_MINUTE, HUNGER_FLOOR, SEASON_FACTORS, WINTER_EAT } from '../bal
 import { BUILDINGS, caps, staffed, surroundings, type BuildingId } from './buildings';
 import { findBonus } from './finds';
 import { boost } from './insights';
+import { ageBoost } from './lean';
 import { settle } from './progress';
 import { revealed } from './world';
 import { noResources, RESOURCES, type Resources, type State } from './state';
@@ -32,7 +33,10 @@ export function rates(state: State): Resources {
   state.buildings.forEach((b, i) => {
     if (!working[i]) return;
     const factor =
-      boost(state, b, land) * surroundings(state, b.type, b.x, b.y, land()) * (now[b.type] ?? 1);
+      boost(state, b, land) *
+      surroundings(state, b.type, b.x, b.y, land()) *
+      ageBoost(state, b.type) *
+      (now[b.type] ?? 1);
     for (const [res, n] of Object.entries(BUILDINGS[b.type].produces))
       rate[res as keyof Resources] += n * factor;
   });

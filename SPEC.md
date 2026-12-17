@@ -426,7 +426,7 @@ around."
 | Old stories | 3 finds searched | Exploring reveals radius 4 | The old finds tell of lands farther out. Explorers now see more. | The old things your people found keep them talking at night. |
 | Granaries | 1,500 food made in total | Granary | Your people learned to keep grain dry and safe. | There is more food than there are baskets. |
 | Shipwrights | 12 explorations | Harbour | Your people learned to build boats that go farther out. | The explorers want to cross the water. |
-| Great works | 25 buildings stand | Lighthouse, long hall, stone tower | Your people want to build something that will last: a lighthouse, a long hall and a stone tower. | Your people sketch tall shapes in the dirt. |
+| Great works | 25 buildings stand | Lighthouse, long hall, stone tower | Your people want to build something that will last. | Your people sketch tall shapes in the dirt. |
 
 Preserving, old stories, granaries and shipwrights came after 0.1, in M8;
 great works in M9.
@@ -450,13 +450,17 @@ Three scores describe what the player has built:
 The highest score names the age: "the Age of Reeds" for water, "the Age of
 Orchards" for growth, "the Age of Chisels" for stone. The first days last until
 one lean reaches 3; after that a lean must lead the current age's lean by at
-least 1 to take its place, so one building does not flip the age back and
-forth. Ties keep the previous age. With nothing that leans left, the age is
+least 3 to take its place, so changing the age is a commitment. Ties keep the previous age. With nothing that leans left, the age is
 "the First Days" again.
 
 The age appears in the title card. It is a description of what happened, never
-a gate. When it changes while playing, a toast says so: "Your world has
-entered the Age of Chisels."
+a gate, but it rewards leaning one way: the buildings of the age's lean make
+20% more (in the Age of Chisels, quarries and sawmills). Landmarks count toward
+the lean like any building. The world panel says what the age gives, naming
+only buildings already discovered and leaving out the one-of-a-kind landmarks,
+and so does the toast when it changes while playing: "Your world has entered
+the Age of Chisels. Quarries and sawmills make 20% more." A building's sheet
+names the bonus apart from its place and the season.
 
 ## 17. UI and controls
 

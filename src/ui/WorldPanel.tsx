@@ -10,7 +10,7 @@ import { RESOURCES, type State } from '../sim/state';
 import { clock } from '../sim/time';
 import { worldName } from '../sim/world';
 import { Modal } from './Modal';
-import { capital, effectText, listOf, num } from './text';
+import { ageText, capital, effectText, listOf, num } from './text';
 
 const LEANS = [
   ['water', 'Water'],
@@ -52,7 +52,7 @@ function Overview({ state: s }: Props) {
   return (
     <>
       <p>
-        Day {clock(s).day}, {AGE_NAMES[s.age as Age]}.
+        Day {clock(s).day}, {AGE_NAMES[s.age as Age]}. {ageText(s)}
       </p>
       <h3>What your world leans to</h3>
       <ul class="leans">
