@@ -1,5 +1,6 @@
 import { EXPLORE, INSIGHT_NUMBERS as N } from '../balance';
 import type { BuildingId } from './buildings';
+import { findAt, type FindId } from './finds';
 import type { Placed, Resource, State } from './state';
 import { nights } from './time';
 import { disc, key, revealed, terrain, type Terrain } from './world';
@@ -11,7 +12,8 @@ type Condition =
   | { nights: number }
   | { explorations: number }
   | { finds: number }
-  | { buildings: number };
+  | { buildings: number }
+  | { searched: FindId };
 
 /** What an insight changes. Each kind is applied by a function below. */
 export type Effect =
@@ -151,6 +153,14 @@ export const INSIGHTS: Insight[] = [
     toast: 'Logs now go straight from the axe to the saw.',
     hint: 'Logs pile up between the woodcutters and the sawmills.',
   },
+  {
+    id: 'star-paths',
+    name: 'Star paths',
+    when: { searched: 'stones' },
+    effect: { exploreRadius: N.starPaths.radius },
+    toast: 'The standing stones line up with the stars. Your explorers can find their way farther.',
+    hint: 'Travellers tell of rings of tall stones, far out past the edge of the map.',
+  },
 ];
 
 function met(state: State, when: Condition): boolean {
@@ -160,6 +170,11 @@ function met(state: State, when: Condition): boolean {
   if ('nights' in when) return nights(state) >= when.nights;
   if ('finds' in when) return state.found.length >= when.finds;
   if ('buildings' in when) return state.buildings.length >= when.buildings;
+  if ('searched' in when)
+    return state.found.some((t) => {
+      const [x, y] = t.split(',').map(Number) as [number, number];
+      return findAt(state, x, y) === when.searched;
+    });
   return state.reveals.length - 1 >= when.explorations;
 }
 

@@ -58,7 +58,12 @@ A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hou
     71; these come at about minute 93 and later, so placement keeps mattering. A boost can
     now name a building nearby as well as a terrain; any standing building counts, resting
     or not. New ids only, so saves are unchanged. Both fall within the bot's two hours.
-  - Not done yet: far finds that teach something.
+  - **A far find teaches something**: searching a ring of standing stones (only 15+ tiles
+    out; 3 to 19 within 25 tiles on 40 sampled worlds) teaches star paths, and exploring
+    then reveals radius 5. Its hint comes last, after the other late insights, and points
+    outward, so exploring has a destination. The balance bot's two-hour rule now leaves
+    out insights that wait on a far find; a test proves star paths fires. No new save
+    data: it follows from the searched tiles already saved.
 - **Buildings can rest.** Helpers went to buildings strictly in build order, so the only way
   to choose who works was to remove a building. Resting one frees its helpers for the next
   in line, and Back to work returns it to its place. A calm choice with no way to fail, for

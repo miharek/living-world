@@ -57,6 +57,8 @@ Milestones M0 to M9:
 - Two late lessons reward building side by side: after the first winter, smokehouses
   beside a fishing dock make 50% more; at 30 buildings, sawmills near a woodcutter make
   25% more.
+- Far out, past 15 tiles, lie rings of standing stones. Searching one teaches star paths:
+  exploring then shows land 5 tiles around.
 - Helpers stand at their workplaces by day and go home at dusk.
 - Clear forest or rock to grass to make room for a town. The sheet says first what the
   buildings beside it would lose.

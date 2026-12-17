@@ -429,11 +429,14 @@ around."
 | Great works | 25 buildings stand | Lighthouse, long hall, stone tower | Your people want to build something that will last. | Your people sketch tall shapes in the dirt. |
 | Fish racks | 12 nights have passed (after the first winter) | Smokehouses beside a fishing dock make 50% more | After a winter of smoked fish, your people dry the catch where it lands. | The smokehouse fires smell of the sea. |
 | Timber yards | 30 buildings stand | Sawmills within 2 tiles of a woodcutter make 25% more | Logs now go straight from the axe to the saw. | Logs pile up between the woodcutters and the sawmills. |
+| Star paths | A ring of standing stones searched | Exploring reveals radius 5 | The standing stones line up with the stars. Your explorers can find their way farther. | Travellers tell of rings of tall stones, far out past the edge of the map. |
 
 Preserving, old stories, granaries and shipwrights came after 0.1, in M8;
 great works in M9. Fish racks and timber yards came after the depth review
 (Review 13), so placement keeps mattering after the first hour: a boost can
-name a building nearby as well as a terrain.
+name a building nearby as well as a terrain. Star paths gives exploring a
+destination: standing stones lie only 15 or more tiles out, at least 3 within
+25 tiles on each of 40 sampled worlds.
 
 The world panel shows discovered insights and one hint for an undiscovered one.
 
@@ -618,8 +621,9 @@ Simulation tests with Vitest:
 
 A balance bot: a scripted player with a simple strategy plays headless. It must
 discover the first six insights within 60 simulated minutes of active play and
-all of them within 120, and it must never reach a state where no useful action
-is possible. This guards
+all of them within 120, except those that wait on a far find (star paths), which
+are destinations beyond that arc. It must never reach a state where no useful
+action is possible. This guards
 against soft locks when numbers change.
 
 End-to-end with Playwright:

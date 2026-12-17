@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { apply } from '../../src/sim/actions';
 import { canBuild } from '../../src/sim/buildings';
 import { advance, rates } from '../../src/sim/economy';
-import { findHere } from '../../src/sim/finds';
+import { findAt, findHere } from '../../src/sim/finds';
 import { boost, discover, exploreRadius, INSIGHTS, unlocked } from '../../src/sim/insights';
 import { newWorld, type State } from '../../src/sim/state';
 import { disc, terrain } from '../../src/sim/world';
@@ -16,7 +16,7 @@ const fired = (s: State, id: string) => s.insights.filter((i) => i === id).lengt
 const bare = (): State => ({ ...rich(), insights: [] });
 
 describe('insights', () => {
-  it('are the thirteen of SPEC section 15, each with a toast and a hint', () => {
+  it('are the fourteen of SPEC section 15, each with a toast and a hint', () => {
     expect(INSIGHTS.map((i) => i.id)).toEqual([
       'stilts',
       'saw-blades',
@@ -31,6 +31,7 @@ describe('insights', () => {
       'great-works',
       'fish-racks',
       'timber-yards',
+      'star-paths',
     ]);
     for (const i of INSIGHTS) {
       expect(i.toast, i.id).toMatch(/^[A-Z].*\.$/);
@@ -217,6 +218,20 @@ describe('insights', () => {
     expect(fired(after, 'timber-yards')).toBe(1);
     expect(boost(after, near)).toBe(1.25);
     expect(boost(after, far)).toBe(1);
+  });
+
+  it('star paths: searching far standing stones makes exploring reveal radius 5', () => {
+    const s = bare();
+    const at = (kind: string) => {
+      const t = spot(s, (x, y) => findAt(s, x, y) === kind);
+      return `${t.x},${t.y}`;
+    };
+    const stones = at('stones');
+    const other = at('ruins');
+    expect(exploreRadius(discover({ ...s, found: [other] }))).toBe(2);
+    const after = discover({ ...s, found: [other, stones] });
+    expect(fired(after, 'star-paths')).toBe(1);
+    expect(exploreRadius(after)).toBe(5);
   });
 
   it('say what the late boosts give, beside or near', () => {
