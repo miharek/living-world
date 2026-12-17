@@ -324,3 +324,4 @@ One line for each cycle, newest last:
 - [shipped] 2026-12-17 · Evolve · fire bricks in a kiln by the water and build brick houses; materials join the bar once known · 35fca15
 - [shipped] 2026-12-17 · Build · trade 20 of a full store for 10 of a short one at a market, more once upgraded · 7edcf52
 - [shipped] 2026-12-17 · Explore · follow trails from ruins, cairns and standing stones to a named sight, marked by an amber ring at the edge of the mist · 1728cf7
+- [shipped] 2026-12-17 · Build · plant trees on grass that grow into forest in a day, for a woodcutter to work · 1288264
