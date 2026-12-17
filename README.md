@@ -16,7 +16,12 @@ Milestones M0 to M9:
 - Tap a tile to open its sheet: gather from it, or build one of seven buildings (hut,
   woodcutter, quarry, fishing dock, farm, explorer camp, storehouse), and four more once
   discovered (stilt house, sawmill, stone house, lantern). A blocked building
-  says why. Tap a building to see what it does, or to remove it for half its cost back.
+  says why. Each card says what the building is for, and what it would make on that tile.
+  Tap a building to see what it does, or to remove it for half its price back.
+- Where you build matters: a building that needs forest, rock or water nearby makes up to
+  75% more with more of it around.
+- Each building of a kind costs 15% more than the one before, so there is always something
+  to save for and bigger stores matter.
 - Helpers live in huts and work in buildings in the order they were built. A building
   without one is idle.
 - The resource bar shows wood, stone, food and supplies with their caps and rates, and
@@ -35,18 +40,21 @@ Milestones M0 to M9:
 - The world panel also has settings (shadows, less motion) and lets you copy your save to
   another device, load one, or start a new world.
 - After one visit the game works offline, and it can be installed to the home screen.
-- Seasons turn every three game days. Everyone eats; winter slows farms and docks, so autumn
-  is for storing food. If it runs out, work slows down until there is food again, and
-  nothing is ever lost.
+- Seasons turn every three game days. Working helpers eat; in winter everyone eats from the
+  store, more than usual, while farms and docks make less, so autumn is for storing food. A
+  toast warns a few minutes before it runs out. If it does, work slows down until there is
+  food again, and nothing is ever lost.
 - Explored land holds finds, marked in gold: old ruins, berry thickets, driftwood and stone
-  cairns. Search each once; the farther out, the more it gives.
+  cairns, and far out a rare ring of standing stones. Search each once: the farther out, the
+  more it gives, and each find makes what it gives 3% faster for good.
 - Four more things to learn later on: preserving in the first winter (the smokehouse),
   old stories after three finds (explorers see farther), granaries once food piles up, and
   shipwrights after twelve explorations (the harbour).
 - Great works once 25 buildings stand: a lighthouse, a long hall and a stone tower, one of
-  each per world, for when the stores are full.
+  each per world, each told in a toast when it is built.
 - Helpers stand at their workplaces by day and go home at dusk.
-- Clear forest or rock to grass to make room for a town.
+- Clear forest or rock to grass to make room for a town. The sheet says first what the
+  buildings beside it would lose.
 - The world saves itself on this device every few seconds and when you leave. Time keeps
   passing while you are away, up to 8 hours, and a report says what was made.
 - The start area floats in a soft sky as a slab with a grass lip, soil and stone on its
