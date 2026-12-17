@@ -34,6 +34,8 @@ const RULES: Record<BuildingId, Rules> = {
   'stilt-house': { name: 'Stilt house', placedOn: ['water'], needsNearby: 'land' },
   sawmill: { name: 'Sawmill', placedOn: ['grass', 'sand'], needsNearby: 'forest' },
   'stone-house': { name: 'Stone house', placedOn: ['grass', 'sand'] },
+  mason: { name: "Mason's yard", placedOn: ['grass', 'sand'], needsNearby: 'rock' },
+  orchard: { name: 'Orchard', placedOn: ['grass'], needsNearby: 'forest' },
   lantern: { name: 'Lantern', placedOn: ['grass', 'sand'] },
   smokehouse: { name: 'Smokehouse', placedOn: ['grass', 'sand'], needsNearby: 'water' },
   granary: { name: 'Granary', placedOn: ['grass', 'sand'] },

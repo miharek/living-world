@@ -14,6 +14,8 @@ export const UNLOCKING = [
   'granaries',
   'shipwrights',
   'great-works',
+  'stonecutters',
+  'grafting',
 ];
 
 /**

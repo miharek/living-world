@@ -10,6 +10,8 @@ const FIRST = ['stilts', 'saw-blades', 'masonry', 'irrigation', 'lanterns', 'map
 // that wait on a far find are destinations beyond that arc; a test in insights.test.ts
 // proves each can fire.
 const FAR = INSIGHTS.filter((i) => 'searched' in i.when).map((i) => i.id);
+// Review 15: these are for the third hour, after the 120-minute arc (tested below).
+const LATE = ['stonecutters', 'grafting'];
 it.each([1, 2, 3, 4, 5, 6, 7, 8])(
   'the balance bot finds every insight in time and is never stuck, seed %i',
   (seed) => {
@@ -17,11 +19,11 @@ it.each([1, 2, 3, 4, 5, 6, 7, 8])(
     expect(stuckAt).toBeNull();
     expect(
       Object.keys(found)
-        .filter((id) => !FAR.includes(id))
+        .filter((id) => !FAR.includes(id) && !LATE.includes(id))
         .sort(),
     ).toEqual(
       INSIGHTS.map((i) => i.id)
-        .filter((id) => !FAR.includes(id))
+        .filter((id) => !FAR.includes(id) && !LATE.includes(id))
         .sort(),
     );
     for (const [id, seconds] of Object.entries(found))
@@ -35,4 +37,16 @@ it.each([1, 2, 3, 4, 5, 6, 7, 8])(
       ).toBe(true);
   },
   60_000,
+);
+
+it.each([1, 4, 8])(
+  'the third hour brings something new, seed %i',
+  (seed) => {
+    const { found } = play(seed, 240);
+    for (const id of LATE) {
+      expect(found[id], id).toBeGreaterThan(95 * 60);
+      expect(found[id], id).toBeLessThanOrEqual(240 * 60);
+    }
+  },
+  120_000,
 );

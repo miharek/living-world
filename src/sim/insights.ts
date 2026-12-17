@@ -161,6 +161,22 @@ export const INSIGHTS: Insight[] = [
     toast: 'The standing stones line up with the stars. Your explorers can find their way farther.',
     hint: 'Travellers tell of rings of tall stones, far out past the edge of the map.',
   },
+  {
+    id: 'stonecutters',
+    name: 'Stonecutters',
+    when: { produced: 'stone', total: N.stonecutters.stone },
+    effect: { unlock: 'mason' },
+    toast: 'Your quarry workers learned to cut stone in clean blocks.',
+    hint: 'So much stone has passed through your hands.',
+  },
+  {
+    id: 'grafting',
+    name: 'Grafting',
+    when: { produced: 'food', total: N.grafting.food },
+    effect: { unlock: 'orchard' },
+    toast: 'Your people learned to graft fruit trees at the forest edge.',
+    hint: 'The wild apples by the forest are small but sweet.',
+  },
 ];
 
 function met(state: State, when: Condition): boolean {

@@ -81,10 +81,10 @@ describe('lean and age (SPEC section 16)', () => {
       'Fishing docks, smokehouses and harbours make 30% more. In winter the catch does not slow.',
     );
     expect(ageText(world([], 'stone'))).toBe(
-      'Quarries and sawmills make 30% more. In winter people eat a third less.',
+      "Quarries, sawmills and mason's yards make 30% more. In winter people eat a third less.",
     );
     expect(ageText(world([], 'growth'))).toBe(
-      'Farms and woodcutters make 30% more. In winter farms make half, not a quarter.',
+      'Farms, woodcutters and orchards make 30% more. In winter farms make half, not a quarter.',
     );
   });
 

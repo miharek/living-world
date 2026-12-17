@@ -83,6 +83,8 @@ export const BUILDING_NUMBERS = {
   'stilt-house': { cost: { wood: 30 }, homes: 3 },
   sawmill: { cost: { wood: 40, stone: 30 }, workers: 1, produces: { wood: 20 } },
   'stone-house': { cost: { stone: 50, wood: 20 }, homes: 4 },
+  mason: { cost: { wood: 80, stone: 60 }, workers: 1, produces: { stone: 12 } },
+  orchard: { cost: { wood: 60, stone: 30 }, workers: 1, produces: { food: 6, wood: 3 } },
   lantern: { cost: { wood: 5, stone: 5 } },
   smokehouse: {
     cost: { wood: 30, stone: 15 },
@@ -127,6 +129,8 @@ export const INSIGHT_NUMBERS = {
   fishRacks: { nights: 12, radius: 1, factor: 1.5 },
   timberYards: { buildings: 28, radius: 2, factor: 1.25 },
   starPaths: { radius: 5 },
+  stonecutters: { stone: 5000 },
+  grafting: { food: 5500 },
 };
 
 /**
@@ -145,8 +149,8 @@ export const SURROUNDINGS = { step: 0.25, extra: 3 };
 /** What each building adds to the three leans that name the age (SPEC section 16). */
 export const LEAN = {
   water: { dock: 1, smokehouse: 1, harbour: 2, lighthouse: 3 },
-  growth: { farm: 1, woodcutter: 0.5, granary: 1, 'long-hall': 3 },
-  stone: { quarry: 1, sawmill: 2, tower: 3 },
+  growth: { farm: 1, woodcutter: 0.5, granary: 1, orchard: 2, 'long-hall': 3 },
+  stone: { quarry: 1, sawmill: 2, mason: 2, tower: 3 },
 };
 
 /** What one tap gathers on each terrain (SPEC section 13). */
@@ -174,8 +178,8 @@ export const DAYS_PER_SEASON = 3;
 export const SEASON_FACTORS = {
   spring: {},
   summer: { farm: 1.25 },
-  autumn: {},
-  winter: { farm: 0.25, dock: 0.5, harbour: 0.5 },
+  autumn: { orchard: 1.5 },
+  winter: { farm: 0.25, orchard: 0.25, dock: 0.5, harbour: 0.5 },
 } as const satisfies Record<string, Partial<Record<keyof typeof BUILDING_NUMBERS, number>>>;
 
 /** How much faster everyone works in a spring after a winter the food lasted through. */

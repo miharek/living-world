@@ -237,6 +237,8 @@ A building occupies one tile. "Nearby" means any of the 8 surrounding tiles.
 | Stilt house | 30 wood | water | revealed land | Home for 3 helpers | none |
 | Sawmill | 40 wood, 30 stone | grass, sand | forest | 20 wood a minute | 1 |
 | Stone house | 50 stone, 20 wood | grass, sand | none | Home for 4 helpers | none |
+| Mason's yard | 80 wood, 60 stone | grass, sand | rock | 12 stone a minute | 1 |
+| Orchard | 60 wood, 30 stone | grass | forest | 6 food and 3 wood a minute; 50% more in autumn, a quarter in winter | 1 |
 | Lantern | 5 wood, 5 stone | grass, sand | none | A light at night | none |
 | Smokehouse | 30 wood, 15 stone | grass, sand | water | 4 food a minute, the same in winter; holds 150 more food | 1 |
 | Granary | 60 wood, 40 stone | grass, sand | none | Holds 400 more food | none |
@@ -482,13 +484,20 @@ around."
 | Fish racks | 12 nights have passed (after the first winter) | Smokehouses beside a fishing dock make 50% more | After a winter of smoked fish, your people dry the catch where it lands. | The smokehouse fires smell of the sea. |
 | Timber yards | 28 buildings stand (lanterns do not count) | Sawmills within 2 tiles of a woodcutter make 25% more | Logs now go straight from the axe to the saw. | Logs pile up between the woodcutters and the sawmills. |
 | Star paths | A ring of standing stones searched | Exploring reveals radius 5 | The standing stones line up with the stars. Your explorers can find their way farther. | Travellers tell of rings of tall stones, far out past the edge of the map. |
+| Stonecutters | 5,000 stone made | Unlocks mason's yard | Your quarry workers learned to cut stone in clean blocks. | So much stone has passed through your hands. |
+| Grafting | 5,500 food made | Unlocks orchard | Your people learned to graft fruit trees at the forest edge. | The wild apples by the forest are small but sweet. |
 
 Preserving, old stories, granaries and shipwrights came after 0.1, in M8;
 great works in M9. Fish racks and timber yards came after the depth review
 (Review 13), so placement keeps mattering after the first hour: a boost can
 name a building nearby as well as a terrain. Star paths gives exploring a
 destination: standing stones lie only 15 or more tiles out, at least 3 within
-25 tiles on each of 40 sampled worlds.
+25 tiles on each of 40 sampled worlds. Stonecutters and grafting came after
+Review 15, which found nothing new after minute 95: they come in the third
+hour (the scripted player meets them between minutes 95 and 240). The mason's
+yard eases stone, the late bottleneck; the orchard's autumn harvest helps fill
+the store before winter. Both count toward the age (mason's yard 2 to stone,
+orchard 2 to growth).
 
 The world panel shows discovered insights and one hint for an undiscovered one.
 
@@ -684,7 +693,8 @@ Simulation tests with Vitest:
 A balance bot: a scripted player with a simple strategy plays headless. It must
 discover the first six insights within 60 simulated minutes of active play and
 all of them within 120, except those that wait on a far find (star paths), which
-are destinations beyond that arc. It must never reach a state where no useful
+are destinations beyond that arc, and stonecutters and grafting, which it must
+discover between minutes 95 and 240. It must never reach a state where no useful
 action is possible. This guards
 against soft locks when numbers change.
 

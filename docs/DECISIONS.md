@@ -113,6 +113,12 @@ A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hou
       the scripted player's wood, stone or supplies store is full 0 to 2% of the time
       after minute 120 (it was 6 to 51%); it reaches lighthouse 3 or 4, long hall 2 and
       tower 2 or 3 by minute 240.
+    - **Two third-hour buildings: the mason's yard and the orchard.** The last insight came
+      at minute 95 on every seed. Stonecutters (5,000 stone made) unlocks the mason's
+      yard, 12 stone a minute near rock; grafting (5,500 food made) unlocks the orchard,
+      6 food and 3 wood near forest, 50% more in autumn and a quarter in winter. Neither
+      goes on rock or forest itself: the map draws boulders and trees without knowing
+      about buildings. New ids `mason`, `orchard`, `stonecutters`, `grafting`.
     - **"Needs room for 1600 food" now says which buildings hold more**, naming only
       discovered ones. With food stored apart, a desktop check of a raised long hall
       showed the reason alone did not say where room comes from.

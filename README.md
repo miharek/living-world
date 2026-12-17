@@ -62,6 +62,7 @@ Milestones M0 to M9:
   winter stockpile is built on purpose. If the food lasts all winter, everyone works 25%
   faster the next spring. Every producer keeps 2 hours of its own output, and
   each storehouse adds 30 minutes more, so storage sets how long you can be away.
+- In the third hour, stonecutters and grafting unlock the mason's yard and the orchard.
 - Landmarks can be raised level by level, each costing twice the last and doing its work once
   more, so a big island's surplus has somewhere to go.
 - Farther out, past 25 tiles, clear springs lie on the grass: once searched, a farm on one

@@ -264,6 +264,31 @@ export const buildingModels = {
       log(-0.1, 0, 0.27),
       log(-0.1, 0.09, 0.27),
     ),
+  // Cut blocks stacked square beside a small shed: worked stone, not the rough quarry pile.
+  mason: () =>
+    merge(
+      ...house(0.3, 0.24, -0.18, -0.16, P.roofs[2]),
+      box(0.16, 0.1, 0.16, 0.16, 0, -0.08, P.rockShade, P.rock),
+      box(0.16, 0.1, 0.16, 0.16, 0.1, -0.08, P.rockShade, P.rock),
+      box(0.16, 0.1, 0.16, 0.16, 0, 0.12, P.rockShade, P.rock),
+      box(0.16, 0.1, 0.16, -0.06, 0, 0.2, P.rockShade, P.rock),
+      box(0.3, 0.02, 0.04, -0.1, 0, 0.36, P.plank),
+    ),
+  // Four small fruit trees in a square, with fruit.
+  orchard: () =>
+    merge(
+      ...[
+        [-0.2, -0.2],
+        [0.2, -0.2],
+        [-0.2, 0.2],
+        [0.2, 0.2],
+      ].flatMap(([x, z]) => [
+        box(0.04, 0.12, 0.04, x!, 0, z!, P.trunk),
+        paint(new SphereGeometry(0.12, 8, 6).translate(x!, 0.2, z!), P.treeHighlight, P.tree),
+        paint(new SphereGeometry(0.025, 6, 4).translate(x! + 0.08, 0.22, z! + 0.07), '#E8A23A'),
+        paint(new SphereGeometry(0.025, 6, 4).translate(x! - 0.06, 0.16, z! + 0.09), '#D8394B'),
+      ]),
+    ),
   'stone-house': () =>
     merge(
       box(0.46, 0.34, 0.46, 0, 0, 0, P.stone[0], P.stone[1]),

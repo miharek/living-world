@@ -46,6 +46,18 @@ const SPEC: Record<string, Row> = {
     makes: { wood: 20 },
   },
   'stone-house': { cost: { stone: 50, wood: 20 }, on: ['grass', 'sand'], homes: 4 },
+  mason: {
+    cost: { wood: 80, stone: 60 },
+    on: ['grass', 'sand'],
+    near: 'rock',
+    makes: { stone: 12 },
+  },
+  orchard: {
+    cost: { wood: 60, stone: 30 },
+    on: ['grass'],
+    near: 'forest',
+    makes: { food: 6, wood: 3 },
+  },
   lantern: { cost: { wood: 5, stone: 5 }, on: ['grass', 'sand'] },
   smokehouse: {
     cost: { wood: 30, stone: 15 },
@@ -77,7 +89,7 @@ const SPEC: Record<string, Row> = {
 const LANDMARKS: BuildingId[] = ['lighthouse', 'long-hall', 'tower'];
 const TERRAINS: Terrain[] = ['water', 'sand', 'grass', 'forest', 'rock'];
 
-it('has exactly the seventeen buildings of SPEC section 11, with stable ids', () => {
+it('has exactly the nineteen buildings of SPEC section 11, with stable ids', () => {
   expect(Object.keys(BUILDINGS).sort()).toEqual(Object.keys(SPEC).sort());
 });
 

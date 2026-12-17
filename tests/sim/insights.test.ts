@@ -17,7 +17,7 @@ const fired = (s: State, id: string) => s.insights.filter((i) => i === id).lengt
 const bare = (): State => ({ ...rich(), insights: [] });
 
 describe('insights', () => {
-  it('are the fourteen of SPEC section 15, each with a toast and a hint', () => {
+  it('are the sixteen of SPEC section 15, each with a toast and a hint', () => {
     expect(INSIGHTS.map((i) => i.id)).toEqual([
       'stilts',
       'saw-blades',
@@ -33,6 +33,8 @@ describe('insights', () => {
       'fish-racks',
       'timber-yards',
       'star-paths',
+      'stonecutters',
+      'grafting',
     ]);
     for (const i of INSIGHTS) {
       expect(i.toast, i.id).toMatch(/^[A-Z].*\.$/);
@@ -165,6 +167,23 @@ describe('insights', () => {
     const more = discover({ ...s, produced: { ...s.produced, food: 1500 } });
     expect(fired(more, 'granaries')).toBe(1);
     expect(unlocked(more, 'granary')).toBe(true);
+  });
+
+  // Review 15: nothing new came after minute 95. These two come in the third hour.
+  it("stonecutters: fires when 5,000 stone has been made, and unlocks the mason's yard", () => {
+    const s = { ...bare(), produced: { wood: 0, stone: 4999, food: 0, supplies: 0 } };
+    expect(fired(discover(s), 'stonecutters')).toBe(0);
+    const more = discover({ ...s, produced: { ...s.produced, stone: 5000 } });
+    expect(fired(more, 'stonecutters')).toBe(1);
+    expect(unlocked(more, 'mason')).toBe(true);
+  });
+
+  it('grafting: fires when 5,500 food has been made, and unlocks the orchard', () => {
+    const s = { ...bare(), produced: { wood: 0, stone: 0, food: 5499, supplies: 0 } };
+    expect(fired(discover(s), 'grafting')).toBe(0);
+    const more = discover({ ...s, produced: { ...s.produced, food: 5500 } });
+    expect(fired(more, 'grafting')).toBe(1);
+    expect(unlocked(more, 'orchard')).toBe(true);
   });
 
   it('shipwrights: fires after 12 explorations, and unlocks the harbour', () => {
