@@ -281,6 +281,20 @@ test.describe('on a phone', () => {
     );
   });
 
+  test('a tile sheet fits on the screen, with its close button in reach', async ({ page }) => {
+    await open(page);
+    const c = centre(page);
+    await page.touchscreen.tap(c.x, c.y);
+    // Grass at the start: every building still to learn is listed, a long list.
+    await expect(sheet(page).locator('.later')).toBeVisible();
+    const box = (await sheet(page).boundingBox())!;
+    const close = (await sheet(page).getByRole('button', { name: 'Close' }).boundingBox())!;
+    expect(close.y).toBeGreaterThan(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(844);
+    // Room is left above it to see the tile that was tapped.
+    expect(box.height).toBeLessThanOrEqual(844 * 0.62);
+  });
+
   test('a pinch zooms and does not select', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'two-finger touches are sent through Chrome only');
     await open(page);

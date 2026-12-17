@@ -234,6 +234,15 @@ body {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  /* A long card scrolls inside, so its close button stays on screen and the tile in view. */
+  max-height: 60vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Parts keep their height; the card scrolls instead of squashing the build row. */
+.tile-sheet > * {
+  flex-shrink: 0;
 }
 
 .tile-sheet header {
