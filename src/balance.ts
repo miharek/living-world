@@ -189,6 +189,7 @@ export const FINDS = {
     on: ['grass', 'sand', 'forest', 'rock'],
     gives: { wood: 60, stone: 60, food: 60, supplies: 20 },
   },
+  spring: { on: ['grass'], gives: { food: 60 } },
 } as const;
 
 /**
@@ -196,6 +197,18 @@ export const FINDS = {
  * find. Never in place of another find, so no searched find changes kind.
  */
 export const RARE_FIND = { kind: 'stones', distance: 15, chance: 0.008 } as const;
+
+/**
+ * A far site (Review 14): a clear spring on grass, 25 or more tiles out, on 0.6% of the tiles
+ * left after common finds and standing stones. Once searched, a farm on it makes twice as much.
+ */
+export const SITE_FIND = {
+  kind: 'spring',
+  distance: 25,
+  chance: 0.006,
+  building: 'farm',
+  factor: 2,
+} as const;
 
 /**
  * The first find searched makes each resource it gives this much faster to make, for good.

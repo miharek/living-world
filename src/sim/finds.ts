@@ -6,9 +6,10 @@ import {
   FIND_MIN_DISTANCE,
   FINDS,
   RARE_FIND,
+  SITE_FIND,
 } from '../balance';
 import { hash2 } from './hash';
-import type { Resource, Resources } from './state';
+import type { Placed, Resource, Resources } from './state';
 import { key, natural, type Land, type Terrain } from './world';
 
 export type FindId = keyof typeof FINDS;
@@ -20,12 +21,16 @@ export const FIND_NAMES: Record<FindId, string> = {
   driftwood: 'Driftwood',
   cairn: 'A stone cairn',
   stones: 'A ring of standing stones',
+  spring: 'A clear spring',
 };
 
 const FIND_SALT = 0x2c1b3c6d;
 const KIND_SALT = 0x7f4a7c15;
 const RARE_SALT = 0x5bd1e995;
-const KINDS = (Object.keys(FINDS) as FindId[]).filter((k) => k !== RARE_FIND.kind);
+const SITE_SALT = 0x1b873593;
+const KINDS = (Object.keys(FINDS) as FindId[]).filter(
+  (k) => k !== RARE_FIND.kind && k !== SITE_FIND.kind,
+);
 
 /** The find on a tile, from the seed alone, or null. Searched finds still count here. */
 export function findAt(land: Land, x: number, y: number): FindId | null {
@@ -35,7 +40,10 @@ export function findAt(land: Land, x: number, y: number): FindId | null {
   const here = natural(land, x, y);
   if (hash2(land.seed ^ FIND_SALT, x, y) >= FIND_CHANCE) {
     const rare = far >= RARE_FIND.distance && here !== 'water';
-    return rare && hash2(land.seed ^ RARE_SALT, x, y) < RARE_FIND.chance ? RARE_FIND.kind : null;
+    if (rare && hash2(land.seed ^ RARE_SALT, x, y) < RARE_FIND.chance) return RARE_FIND.kind;
+    // Checked after the stones, so every find that was already there stays as it was.
+    const site = far >= SITE_FIND.distance && here === 'grass';
+    return site && hash2(land.seed ^ SITE_SALT, x, y) < SITE_FIND.chance ? SITE_FIND.kind : null;
   }
   const fits = KINDS.filter((k) => (FINDS[k].on as readonly Terrain[]).includes(here));
   if (!fits.length) return null;
@@ -76,4 +84,13 @@ export function findGifts(find: FindId, x: number, y: number): Partial<Resources
   return Object.fromEntries(
     Object.entries(FINDS[find].gives).map(([res, n]) => [res, Math.round(n * bonus)]),
   );
+}
+
+/** A searched far site lets its building make more on that very tile: a farm on a spring. */
+export function siteBoost(state: Land & { found: string[] }, b: Placed): number {
+  return b.type === SITE_FIND.building &&
+    state.found.includes(key(b.x, b.y)) &&
+    findAt(state, b.x, b.y) === SITE_FIND.kind
+    ? SITE_FIND.factor
+    : 1;
 }

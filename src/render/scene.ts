@@ -107,7 +107,9 @@ export interface WorldView {
   setBuildings(buildings: Placed[], idle: boolean[]): void;
   setShadows(on: boolean): void;
   /** Draws the finds not yet searched on explored land. */
-  setFinds(finds: { x: number; y: number; kind: keyof typeof models.findModels }[]): void;
+  setFinds(
+    finds: { x: number; y: number; kind: keyof typeof models.findModels; searched?: boolean }[],
+  ): void;
   /** Highlights a tile, or nothing. */
   select(tile: { x: number; y: number } | null): void;
   /** Where a tile shows on the canvas, in CSS pixels. */
@@ -442,7 +444,8 @@ export function createScene(
         const mesh = new InstancedMesh(geometry, buildingMaterial, list.length);
         // Trees and peaks fill a tile's middle, so a find there sits at the front corner.
         const aside = type === 'berries' || type === 'cairn' ? 0.26 : 0;
-        list.forEach((f) => spots.push([f.x + aside, f.y + aside]));
+        // A searched site stays drawn, without the marker that asks to be searched.
+        list.forEach((f) => f.searched || spots.push([f.x + aside, f.y + aside]));
         list.forEach((f, i) => {
           dummy.position.set(f.x + aside, 0, f.y + aside);
           dummy.rotation.set(0, 0, 0);

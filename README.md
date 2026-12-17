@@ -63,6 +63,8 @@ Milestones M0 to M9:
   time away pays for longer as the island grows.
 - Landmarks can be raised level by level, each costing twice the last and doing its work once
   more, so a big island's surplus has somewhere to go.
+- Farther out, past 25 tiles, clear springs lie on the grass: once searched, a farm on one
+  makes twice as much, a reason to build an outpost far from home.
 - Far out, past 15 tiles, lie rings of standing stones. Searching one teaches star paths:
   exploring then shows land 5 tiles around.
 - Helpers stand at their workplaces by day and go home at dusk.

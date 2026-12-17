@@ -7,6 +7,7 @@ import {
   DAY_SECONDS,
   START_HOUR,
   LOW_FOOD_MINUTES,
+  SITE_FIND,
 } from './balance';
 import { createScene } from './render/scene';
 import { fromSave, toSave } from './save/format';
@@ -16,9 +17,9 @@ import { advance, effectiveRates } from './sim/economy';
 import { awayReport, type AwayReport } from './sim/explore';
 import { newWorld, type State } from './sim/state';
 import { clock, season } from './sim/time';
-import { frontier, revealed, revealedTiles, worldName } from './sim/world';
+import { frontier, key, revealed, revealedTiles, worldName } from './sim/world';
 import { BUILDINGS, idle } from './sim/buildings';
-import { findHere } from './sim/finds';
+import { findAt, findHere } from './sim/finds';
 import { INSIGHTS, unlocked } from './sim/insights';
 import { AGE_NAMES, type Age } from './sim/lean';
 import { RESOURCES } from './sim/state';
@@ -229,14 +230,20 @@ effect(() => {
   view.setLand(revealedTiles(land, tiles), frontier(land, tiles), now.value);
 });
 effect(() => view.setHour(clock(state.value).hour));
-// Finds still to search on explored land; changes only when land is explored or a find searched.
+// Finds still to search on explored land, and searched springs not yet built on; changes only
+// when land is explored, a find searched or something built.
 const found = computed(() => state.value.found);
 effect(() => {
   const { seed, origin } = state.peek();
   const land = { seed, origin, reveals: reveals.value, found: found.value };
+  // An older save may hold a building where a spring now lies: the building wins.
+  const taken = new Set(buildings.value.map((b) => key(b.x, b.y)));
   const list = revealedTiles(land).flatMap((t) => {
+    if (taken.has(key(t.x, t.y))) return [];
     const kind = findHere(land, t.x, t.y);
-    return kind ? [{ x: t.x, y: t.y, kind }] : [];
+    if (kind) return [{ x: t.x, y: t.y, kind }];
+    const site = findAt(land, t.x, t.y) === SITE_FIND.kind;
+    return site ? [{ x: t.x, y: t.y, kind: SITE_FIND.kind, searched: true }] : [];
   });
   view.setFinds(list);
 });

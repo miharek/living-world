@@ -1,6 +1,6 @@
 import type { Signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
-import { CLEAR, FINDS, GATHER, SEASON_FACTORS } from '../balance';
+import { CLEAR, FINDS, GATHER, SEASON_FACTORS, SITE_FIND } from '../balance';
 import {
   cannotClear,
   cannotGather,
@@ -23,7 +23,7 @@ import { cannotExplore, exploreCost } from '../sim/explore';
 import { boost, unlocked } from '../sim/insights';
 import { AGE_NAMES, ageBoost, type Age } from '../sim/lean';
 import { caps, helpers, hunger, rates } from '../sim/economy';
-import { FIND_NAMES, findBonus, findGifts, findHere } from '../sim/finds';
+import { FIND_NAMES, findAt, findBonus, findGifts, findHere, siteBoost } from '../sim/finds';
 import { season, type Season } from '../sim/time';
 import { RESOURCES, type Resource, type State } from '../sim/state';
 import { key, revealed, terrain } from '../sim/world';
@@ -80,7 +80,11 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
         others={staffed(s).some(
           (on, i) => on && i !== index && BUILDINGS[s.buildings[i]!.type].workers > 0,
         )}
-        factor={boost(s, s.buildings[index]!) * surroundings(s, type, t.x, t.y, land)}
+        factor={
+          boost(s, s.buildings[index]!) *
+          surroundings(s, type, t.x, t.y, land) *
+          siteBoost(s, s.buildings[index]!)
+        }
         place={placeReasons(s, s.buildings[index]!, land)}
         now={season(s)}
         work={hunger(s)}
@@ -114,6 +118,7 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
       <>
         <p class="status">
           Something lies here on the {terrain(s, t.x, t.y)}. Search it before you build.
+          {find === SITE_FIND.kind && ` ${siteText}`}
         </p>
         <button
           class="primary"
@@ -157,8 +162,10 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
         unlocked(s, id) &&
         !(BUILDINGS[id].unique && s.buildings.some((b) => b.type === id)),
     );
+    const spring = s.found.includes(key(t.x, t.y)) && findAt(s, t.x, t.y) === SITE_FIND.kind;
     body = (
       <>
+        {spring && <p class="note">{`${FIND_NAMES[SITE_FIND.kind]}. ${siteText}`}</p>}
         {gives && (
           <>
             {/* A small, steady extra, not the main thing to do: buildings are. */}
@@ -247,6 +254,7 @@ function yieldHere(s: State, id: BuildingId, t: Tile, land: Set<string>): string
   const factor =
     boost(s, { type: id, ...t }, () => land) *
     surroundings(s, id, t.x, t.y, land) *
+    siteBoost(s, { type: id, ...t }) *
     ageBoost(s, id);
   const lasting = findBonus(s);
   const made = Object.fromEntries(
@@ -405,3 +413,8 @@ function holds(storage: Partial<Record<Resource, number>>, times = 1, more = '')
     ? `${list[0]![1]}${more} ${listOf(list.map(([res]) => res))}`
     : listOf(list.map(([res, n]) => `${n}${more} ${res}`));
 }
+
+/** What a far site is for, said on its tile: "A farm here makes twice as much." */
+const siteText = `A ${BUILDINGS[SITE_FIND.building].name.toLowerCase()} here makes ${
+  SITE_FIND.factor === 2 ? 'twice' : `${SITE_FIND.factor} times`
+} as much.`;

@@ -411,6 +411,16 @@ A gentle survival layer. Hard rule 4 still holds: nothing is ever lost.
   stone and food and 20 supplies before the distance bonus, so it makes every
   resource faster. It never takes another find's place, so no searched find
   changes kind in an old save.
+- A far site: a clear spring lies on about 0.6% of the grass tiles at least 25
+  from the start that hold no other find or stones (checked after them, so no
+  find already there changes kind). It gives 60 food before the distance bonus.
+  Once searched, a farm built on that very tile makes twice as much, which gives
+  a reason to build an outpost far from home. Its sheet says so before and
+  after it is searched ("A farm here makes twice as much."), a searched spring
+  stays drawn as a small pool until something is built on it, and the farm's
+  sheet names the reason ("100% more on a clear spring"). An older save may
+  hold a building where a spring now lies; the building wins and no spring
+  shows.
 - A find blocks building on its tile until it is searched.
 - Each find searched also makes each resource it gives faster to make, for
   good. The first adds 3%, and each later one a little less, so the total for a

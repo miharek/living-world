@@ -1,6 +1,6 @@
 import { EAT_PER_MINUTE, HUNGER_FLOOR, SEASON_FACTORS, WINTER_EAT } from '../balance';
 import { BUILDINGS, caps, level, staffed, surroundings, type BuildingId } from './buildings';
-import { findBonus } from './finds';
+import { findBonus, siteBoost } from './finds';
 import { boost } from './insights';
 import { ageBoost } from './lean';
 import { settle } from './progress';
@@ -37,6 +37,7 @@ export function rates(state: State): Resources {
       boost(state, b, land) *
       surroundings(state, b.type, b.x, b.y, land()) *
       ageBoost(state, b.type) *
+      siteBoost(state, b) *
       level(b) *
       (now[b.type] ?? 1);
     for (const [res, n] of Object.entries(BUILDINGS[b.type].produces))

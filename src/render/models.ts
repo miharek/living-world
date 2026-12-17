@@ -431,4 +431,20 @@ export const findModels = {
       }),
       box(0.2, 0.04, 0.14, 0, 0, 0, P.stone[1], P.tree),
     ),
+  // A small round pool, bright, with a few stones at its rim: it stays once searched.
+  spring: () =>
+    merge(
+      paint(
+        new CylinderGeometry(0.2, 0.22, 0.03, 12).translate(0.05, 0.015, 0.05),
+        P.water,
+        P.stone[1],
+      ),
+      paint(
+        new CylinderGeometry(0.08, 0.08, 0.032, 10).translate(0.0, 0.017, 0.0),
+        P.waterHighlight,
+      ),
+      pebble(0.06, -0.16, 0, -0.1, P.stone[0]),
+      pebble(0.05, 0.22, 0, -0.08, P.rock),
+      pebble(0.045, -0.12, 0, 0.2, P.stone[0]),
+    ),
 } as const;

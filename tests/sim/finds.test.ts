@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { FIND_CHANCE, FIND_MIN_DISTANCE, FINDS, RARE_FIND } from '../../src/balance';
+import { FIND_CHANCE, FIND_MIN_DISTANCE, FINDS, RARE_FIND, SITE_FIND } from '../../src/balance';
 import { apply, cannotSearch, leftBehind } from '../../src/sim/actions';
 import { canBuild } from '../../src/sim/buildings';
-import { findAt, findBonus, findGifts, lastingBonus } from '../../src/sim/finds';
+import { findAt, findBonus, findGifts, lastingBonus, siteBoost } from '../../src/sim/finds';
 import { rates } from '../../src/sim/economy';
 import { fromSave, toSave } from '../../src/save/format';
 import { newWorld, type State } from '../../src/sim/state';
-import { disc, terrain } from '../../src/sim/world';
+import { disc, revealed, terrain } from '../../src/sim/world';
+import { placeReasons } from '../../src/ui/text';
 import { must, place, rich } from './helpers';
 
 /** The world with everything within `radius` of the start explored. */
@@ -187,5 +188,51 @@ describe('standing stones, the rare far find (SPEC section 14a)', () => {
     };
     const searched = must(s, { type: 'search', x: stones!.x, y: stones!.y });
     expect(findBonus(searched)).toEqual({ wood: 0.03, stone: 0.03, food: 0.03, supplies: 0.03 });
+  });
+});
+
+// Review 14: nothing far out was worth building on. A clear spring is a far site: once it is
+// searched, a farm built on that very tile makes twice as much.
+describe('clear springs, the far site (SPEC section 14a)', () => {
+  const springs = (seed: number) =>
+    findsNear(newWorld(seed), 45).filter((f) => f.find === SITE_FIND.kind);
+
+  it('lie only on grass, far out, where no other find would be', () => {
+    let total = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const s = newWorld(seed);
+      for (const { x, y } of springs(seed)) {
+        expect(Math.hypot(x, y)).toBeGreaterThanOrEqual(SITE_FIND.distance);
+        expect(terrain(s, x, y)).toBe('grass');
+      }
+      total += springs(seed).length;
+    }
+    // A few in reach of every world, on average.
+    expect(total / 6).toBeGreaterThan(2);
+  });
+
+  it('let a farm on the searched tile make twice as much, and say why', () => {
+    const [spring] = springs(1);
+    const s = {
+      ...place(rich(1, 500), 'hut'),
+      reveals: [
+        [0, 0, 25],
+        [spring!.x, spring!.y, 1],
+      ] as [number, number, number][],
+    };
+    const farm = { type: 'build' as const, building: 'farm' as const, ...spring! };
+    expect(apply(s, farm)).toEqual({ ok: false, reason: 'Search here first' });
+    const searched = must(s, { type: 'search', x: spring!.x, y: spring!.y });
+    const built = must(searched, farm);
+    const b = built.buildings.at(-1)!;
+    expect(siteBoost(built, b)).toBe(2);
+    expect(siteBoost(built, { ...b, type: 'hut' })).toBe(1);
+    expect(placeReasons(built, b, revealed(built))).toContain('100% more on a clear spring');
+    // Elsewhere, the same farm makes half as much.
+    const plain = {
+      ...built,
+      buildings: built.buildings.map((p) => (p === b ? { ...p, x: 0, y: 0 } : p)),
+    };
+    expect(siteBoost(plain, plain.buildings.at(-1)!)).toBe(1);
   });
 });
