@@ -5,8 +5,11 @@ export function Intro({ name, close }: { name: string; close: () => void }) {
   return (
     <Modal title={`Welcome to ${name}`} action="Begin" close={close}>
       <p>A small island floats in the sky, and it is yours.</p>
-      <p>Tap the land to gather and to build. Your helpers keep working while you are away.</p>
-      <p>Explore the faint tiles at the edge, and see what your people learn.</p>
+      <p>
+        Tap the land to build. Drag to look around, and{' '}
+        {matchMedia('(pointer: coarse)').matches ? 'pinch' : 'use the mouse wheel'} to zoom.
+      </p>
+      <p>Explore the faint tiles at the edge. Your helpers keep working while you are away.</p>
     </Modal>
   );
 }

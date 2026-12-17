@@ -24,7 +24,11 @@ A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hou
   said "Not enough wood" when 700 stone could never fit in a store of 350.
 - **Not changed:** sawmill output against woodcutters, the 3% find bonus and the flat
   explore cost near the start. They are balance calls to make after more play, not
-  from one seed. The lighthouse's size too.
+  from one seed.
+- **The intro says how to look around:** "Drag to look around, and pinch to zoom" (on a
+  computer, the mouse wheel). The playtest found nothing hinted at it.
+- **The lighthouse is bigger:** a third wider and taller, so it stands above the houses
+  as a landmark should. Its lamp's night light moved up with it.
 
 ## The late game, 17 December 2026
 

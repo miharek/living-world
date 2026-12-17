@@ -312,21 +312,21 @@ export const buildingModels = {
   // Landmarks: one of each per world, and taller than anything else.
   lighthouse: () =>
     merge(
-      box(0.5, 0.06, 0.5, 0, 0, 0, P.stone[0], P.stone[1]),
+      box(0.62, 0.06, 0.62, 0, 0, 0, P.stone[0], P.stone[1]),
       ...[0, 1, 2, 3].map((i) =>
         paint(
-          new CylinderGeometry(0.15 - i * 0.012, 0.16 - i * 0.012, 0.22, 10).translate(
+          new CylinderGeometry(0.19 - i * 0.015, 0.2 - i * 0.015, 0.28, 12).translate(
             0,
-            0.17 + i * 0.22,
+            0.2 + i * 0.28,
             0,
           ),
           i % 2 ? P.roofs[0] : P.walls,
           i % 2 ? P.roofs[0] : P.wallShade,
         ),
       ),
-      box(0.26, 0.03, 0.26, 0, 0.94, 0, P.trunk),
-      paint(new CylinderGeometry(0.09, 0.09, 0.12, 8).translate(0, 1.03, 0), P.light),
-      paint(new ConeGeometry(0.13, 0.14, 8).translate(0, 1.16, 0), P.roofs[0]),
+      box(0.34, 0.03, 0.34, 0, 1.18, 0, P.trunk),
+      paint(new CylinderGeometry(0.11, 0.11, 0.15, 8).translate(0, 1.285, 0), P.light),
+      paint(new ConeGeometry(0.16, 0.18, 8).translate(0, 1.45, 0), P.roofs[0]),
     ),
   // A timber hall on a stone base, with a tall roof, horns at both ends and a banner.
   'long-hall': () =>

@@ -126,6 +126,6 @@ A new agent with no earlier reviews played the bot's worlds at 30, 60 and 120 mi
 | The away report headlines food made, then says nearly all was eaten; winters unmentioned. | Done: food after eating, and how many winters came.                                 |
 | After a reload the town is half off screen.                                               | Done: a world with buildings opens on them.                                         |
 | The age changes without a word.                                                           | Done: a toast.                                                                      |
-| The lighthouse is about the size of a hut.                                                | Open.                                                                               |
+| The lighthouse is about the size of a hut.                                                | Done: a third wider and taller.                                                     |
 | Pops are hard to read on rock and at night.                                               | Done: readable for most of their life, then fade.                                   |
 | The stone tower card blamed wood when 700 stone can never fit.                            | Done: an unfittable cost is named first.                                            |
