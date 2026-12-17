@@ -33,7 +33,9 @@ A short log of decisions made while building. Newest milestone first.
 - **Refusals are in the normal text colour.** The amber stays for a store falling in the
   away report and for "Out of food" on the title card: those are news, not costs.
 - **The ledger is a tab of the world panel**, with helpers and the plans in line. A storage
-  building's sheet opens it.
+  building's sheet opens it, and so does a Stores button beside the title card: four icons
+  and a word, no numbers. The owner could not find their stock after the update with only
+  the title card's tab and the storehouse's sheet leading there.
 - **Piles show each resource's share of its cap, in five sizes** (none, then 1, 3, 5 and 6
   pieces), at every store and producer of that resource; all piles of a resource are the
   same size. Buildings on the water keep none.

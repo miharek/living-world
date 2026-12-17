@@ -654,8 +654,10 @@ Components:
 - **Title card**, top left: world name, day, season, phase and age. Tapping it
   opens the world panel. When food or firewood has run out it says "Out of
   food: work is slower". With nothing selected, the day is the only number on
-  the main screen (REWORK R2): there is no resource bar, and toasts carry no
+  main screen (REWORK R2): there is no resource bar, and toasts carry no
   numbers.
+- **Stores**, beside the title card: the four resource icons and the word
+  Stores, no numbers. Tapping it opens the ledger.
 - **Tile sheet**, a bottom sheet that appears on selection. From 1024 px wide it
   is a panel at the bottom right instead, with the buildings in two columns so
   every card shows at once:
