@@ -492,7 +492,8 @@ With a mouse, the tile under the pointer shows a faint frame and a pointer
 cursor, buttons show a hover state, and only the main button selects. The
 second click of a double click never confirms a removal. With a keyboard, the
 arrow keys or WASD look around, + and - zoom, Enter and Escape close dialogs,
-and Escape closes the tile sheet.
+and Escape closes the tile sheet. Tab gives the map focus; then the arrows move
+a frame from tile to tile and Enter opens the framed tile.
 
 ## 18. Art direction
 
