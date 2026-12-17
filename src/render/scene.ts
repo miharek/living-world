@@ -109,11 +109,11 @@ export interface WorldView {
   select(tile: { x: number; y: number } | null): void;
   /** Where a tile shows on the canvas, in CSS pixels. */
   screenOf(x: number, y: number): { x: number; y: number };
-  /**
-   * Pans, gently and only as far as needed, so a tile shows between two heights of the
-   * screen and at least `side` pixels in from either edge.
-   */
-  keepInView(tile: { x: number; y: number }, top: number, bottom: number, side?: number): void;
+  /** Pans, gently and only as far as needed, so a tile shows inside a box of the screen. */
+  keepInView(
+    tile: { x: number; y: number },
+    box: { top: number; bottom: number; left: number; right: number },
+  ): void;
   /** Glides the view to put `tile` in the middle, or jumps there when `instant`. */
   centerOn(tile: { x: number; y: number }, instant?: boolean): void;
 }
@@ -155,6 +155,23 @@ export function createScene(
   const highlight = new Mesh(models.frame(0.08), new MeshBasicMaterial({ color: 0xffffff }));
   highlight.visible = false;
   scene.add(highlight);
+  // A fainter frame under the mouse, so a click's tile is known before it is made.
+  const hovered = new Mesh(
+    highlight.geometry,
+    new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45 }),
+  );
+  hovered.visible = false;
+  scene.add(hovered);
+  let hoverKey = '';
+  const hoverAt = (tile: { x: number; y: number } | null) => {
+    const k = tile ? key(tile.x, tile.y) : '';
+    renderer.domElement.style.cursor = tile ? 'pointer' : '';
+    if (k === hoverKey) return;
+    hoverKey = k;
+    hovered.visible = tile !== null;
+    if (tile) hovered.position.set(tile.x, (height.get(k) ?? 0) + 0.01, tile.y);
+    requestRender();
+  };
 
   /** Pans the view by (across, shift) pixels, over a few frames unless motion is reduced. */
   function glide(across: number, shift: number, instant = false) {
@@ -213,6 +230,36 @@ export function createScene(
       const tile = view.tileAt(px, py);
       onTap(height.has(key(tile.x, tile.y)) ? tile : null);
     },
+    hover(px, py) {
+      const tile = view.tileAt(px, py);
+      hoverAt(height.has(key(tile.x, tile.y)) ? tile : null);
+    },
+    leave: () => hoverAt(null),
+  });
+  // Arrow keys or WASD look around and + or - zoom, while nothing else has the focus.
+  const KEY_PAN: Record<string, [number, number]> = {
+    ArrowLeft: [-1, 0],
+    a: [-1, 0],
+    ArrowRight: [1, 0],
+    d: [1, 0],
+    ArrowUp: [0, -1],
+    w: [0, -1],
+    ArrowDown: [0, 1],
+    s: [0, 1],
+  };
+  addEventListener('keydown', (e) => {
+    if (e.target !== document.body || e.metaKey || e.ctrlKey || e.altKey) return;
+    const way = KEY_PAN[e.key];
+    if (way) glide(way[0] * 120, way[1] * 120);
+    else if (e.key === '+' || e.key === '=' || e.key === '-') {
+      view.zoomAt(
+        e.key === '-' ? 0.8 : 1.25,
+        container.clientWidth / 2,
+        container.clientHeight / 2,
+      );
+      requestRender();
+    } else return;
+    e.preventDefault();
   });
 
   /** The turn that points a +z-facing model at a neighbouring water tile, sides first. */
@@ -246,7 +293,7 @@ export function createScene(
   // Find markers glow a little, so they still show at night.
   let marks = empty(
     models.findMarker(),
-    new MeshLambertMaterial({ vertexColors: true, emissive: P.light, emissiveIntensity: 0.45 }),
+    new MeshLambertMaterial({ vertexColors: true, emissive: P.light, emissiveIntensity: 0.7 }),
   );
   let markers = empty(
     new OctahedronGeometry(0.07),
@@ -277,12 +324,10 @@ export function createScene(
 
   return {
     screenOf: (x, y) => view.screenOf(x, y),
-    keepInView(tile, top, bottom, side = Math.min(80, container.clientWidth / 4)) {
+    keepInView(tile, { top, bottom, left, right }) {
       const { x, y } = view.screenOf(tile.x, tile.y);
       const shift = y > bottom ? y - bottom : y < top ? y - top : 0;
-      // Sideways too; the default margin is wide enough to show the whole tile.
-      const right = container.clientWidth - side;
-      const across = x > right ? x - right : x < side ? x - side : 0;
+      const across = x > right ? x - right : x < left ? x - left : 0;
       glide(across, shift);
     },
     centerOn(tile, instant) {

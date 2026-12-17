@@ -17,7 +17,10 @@ export function Modal({ title, action, close, children }: Props) {
   return (
     <div
       class="backdrop"
-      onKeyDown={(e) => e.key === 'Escape' && close()}
+      // Escape closes it, and so does Enter while the card itself, not a control, has focus.
+      onKeyDown={(e) =>
+        (e.key === 'Escape' || (e.key === 'Enter' && e.target === dialog.current)) && close()
+      }
       // A tap on the dimmed space around the card closes it, as the button does.
       onClick={(e) => e.target === e.currentTarget && close()}
     >

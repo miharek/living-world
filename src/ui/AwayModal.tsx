@@ -39,8 +39,8 @@ export function AwayModal({ report, close }: { report: AwayReport; close: () => 
       )}
       {report.full.length > 0 && (
         <p>
-          The {listOf(report.full)} {report.full.length > 1 ? 'stores are' : 'store is'} full, so
-          what was made past that was lost. A storehouse holds more.
+          The {listOf(report.full)} {report.full.length > 1 ? 'stores' : 'store'} filled up while
+          you were away. A storehouse makes room for more.
         </p>
       )}
       {report.idle.length > 0 && (

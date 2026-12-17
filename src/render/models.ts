@@ -368,7 +368,7 @@ export const helper = () =>
 
 /** The gold marker over a find; drawn on its own so it can glow at night. */
 export const findMarker = () =>
-  paint(new OctahedronGeometry(0.09).rotateY(Math.PI / 4).translate(0, 0.78, 0), P.light);
+  paint(new OctahedronGeometry(0.13).rotateY(Math.PI / 4).translate(0, 0.86, 0), P.light);
 
 const pebble = (r: number, x: number, y: number, z: number, color: string) =>
   paint(new DodecahedronGeometry(r).translate(x, y + r * 0.8, z), color);

@@ -29,6 +29,22 @@ A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hou
   computer, the mouse wheel). The playtest found nothing hinted at it.
 - **The lighthouse is bigger:** a third wider and taller, so it stands above the houses
   as a landmark should. Its lamp's night light moved up with it.
+- **Desktop playtest fixes** (Review 12):
+  - The tile sheet is a side panel from 1024 px, with cards in two columns. Stretched to
+    the screen's width it covered a quarter of the screen, and a grown world's last cards
+    could not be reached with a mouse.
+  - The resource bar is centred on the screen, not in the space beside the title card.
+  - A faint frame and a pointer cursor show the tile under the mouse; buttons have hover
+    states; a disabled outline button is faded.
+  - Only the main mouse button selects a tile.
+  - The second click of a double click does not confirm a removal. Double-clicking a
+    build card used to build it and then arm Remove, which had moved under the pointer.
+  - Arrow keys or WASD look around and + or - zoom; Enter closes the intro and the away
+    report. Choosing a tile by keyboard is not built: it needs a tile cursor.
+  - Find markers are larger and glow more. They do not bob: the scene draws on demand,
+    and bobbing would mean drawing every frame.
+  - The away report says a store "filled up", not that what was made "was lost", and the
+    intro says "click" with a mouse.
 - **Phone guards in CSS:** no pull-to-refresh while dragging, no double-tap page zoom on
   buttons (pinch still zooms the map), and no selection loupe or callout on a long press of
   the map on iOS. Found by audit, not on a device.

@@ -5,6 +5,9 @@ export interface InputHandlers {
   pan(dx: number, dy: number): void;
   zoomAt(factor: number, px: number, py: number): void;
   tap(px: number, py: number): void;
+  /** A mouse moving with no button down, or leaving (null): for a hover highlight. */
+  hover(px: number, py: number): void;
+  leave(): void;
 }
 
 /** Drag to pan, pinch or wheel to zoom, tap to select. Positions are relative to `el`. */
@@ -19,6 +22,8 @@ export function attachInput(el: HTMLElement, on: InputHandlers): void {
   };
 
   el.addEventListener('pointerdown', (e) => {
+    // Only the main button: a right click opens the browser's menu, not a tile.
+    if (e.button !== 0) return;
     el.setPointerCapture(e.pointerId);
     const p = local(e);
     pointers.set(e.pointerId, p);
@@ -31,11 +36,15 @@ export function attachInput(el: HTMLElement, on: InputHandlers): void {
 
   el.addEventListener('pointermove', (e) => {
     const p = pointers.get(e.pointerId);
-    if (!p) return;
+    if (!p) {
+      if (!pointers.size && e.pointerType === 'mouse') on.hover(local(e).x, local(e).y);
+      return;
+    }
     const next = local(e);
     if (pointers.size === 1) {
       on.pan(next.x - p.x, next.y - p.y);
       travel = Math.max(travel, Math.hypot(next.x - start.x, next.y - start.y));
+      if (travel > TAP_SLOP) el.style.cursor = 'grabbing';
     } else if (pointers.size === 2) {
       const other = [...pointers.values()].find((q) => q !== p)!;
       const before = Math.hypot(p.x - other.x, p.y - other.y);
@@ -49,11 +58,13 @@ export function attachInput(el: HTMLElement, on: InputHandlers): void {
 
   const end = (e: PointerEvent) => {
     if (!pointers.delete(e.pointerId)) return;
+    el.style.cursor = '';
     if (e.type === 'pointerup' && pointers.size === 0 && !pinched && travel <= TAP_SLOP) {
       const p = local(e);
       on.tap(p.x, p.y);
     }
   };
+  el.addEventListener('pointerleave', on.leave);
   el.addEventListener('pointerup', end);
   el.addEventListener('pointercancel', end);
 

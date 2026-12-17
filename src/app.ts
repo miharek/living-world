@@ -103,7 +103,8 @@ function act(action: Action) {
   if (result.ok && action.type === 'explore') {
     selected.value = null;
     const { innerWidth: w, innerHeight: h } = window;
-    view.keepInView(action, h * 0.25, h * 0.7, Math.min(w * 0.3, 220));
+    const side = Math.min(w * 0.3, 220);
+    view.keepInView(action, { top: h * 0.25, bottom: h * 0.7, left: side, right: w - side });
   }
   if (
     result.ok &&
@@ -254,9 +255,20 @@ effect(() => {
   // Keep the tapped tile in sight above the sheet that opens for it.
   if (tile)
     requestAnimationFrame(() => {
-      const sheet = document.querySelector('.tile-sheet')?.getBoundingClientRect().top;
+      const sheet = document.querySelector('.tile-sheet')?.getBoundingClientRect();
       const bar = document.querySelector('.top')?.getBoundingClientRect().bottom ?? 0;
-      if (sheet) view.keepInView(tile, bar + 24, sheet - 48);
+      if (!sheet) return;
+      // A margin wide enough to show the whole tile. On a wide screen the sheet is a panel
+      // at the side, so the tile stays left of it; otherwise above it.
+      const { innerWidth: w, innerHeight: h } = window;
+      const side = Math.min(80, w / 4);
+      const beside = sheet.left > w / 2;
+      view.keepInView(tile, {
+        top: bar + 24,
+        bottom: beside ? h - 48 : sheet.top - 48,
+        left: side,
+        right: beside ? sheet.left - side : w - side,
+      });
     });
 });
 

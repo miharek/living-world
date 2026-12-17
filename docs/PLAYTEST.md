@@ -145,3 +145,22 @@ never spends spare wood (a player would, on more buildings at rising prices) and
 exploring after 14 reveals (a player would spend supplies there). So the bot can't settle
 whether sawmills, the 3% per find or early supplies need tuning. Not changed; to be decided
 from real play.
+
+## Review 12, 17 December 2026 (fresh desktop playtest, 1280 to 1920 px)
+
+| Finding                                                                     | Status                                                                                                |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Double-clicking a build card built it, then armed Remove under the pointer. | Fixed: the second click of a double click never confirms a removal. Tested.                           |
+| Nothing reacts to hover: no tile frame, no cursor, no button states.        | Fixed: faint frame and pointer cursor over land, grabbing while dragging, hover styles.               |
+| Disabled outline buttons look enabled.                                      | Fixed: faded.                                                                                         |
+| The tile sheet is a stretched phone sheet, up to 1424 px wide.              | Fixed: a 380 px side panel from 1024 px.                                                              |
+| A grown world's last build cards can't be reached with a mouse.             | Fixed: two columns, all showing. Tested.                                                              |
+| The resource bar is off-centre and shifts with the title card.              | Fixed: centred on the screen from 1024 px.                                                            |
+| No keyboard play.                                                           | Partly: arrows or WASD pan, + and - zoom. Picking a tile by keyboard is not built.                    |
+| Enter does not close the intro or the away report.                          | Fixed. Tested.                                                                                        |
+| Focus falls to the page after building with the keyboard.                   | Open: small, and moving focus would stop the arrow keys from panning.                                 |
+| Find markers are easy to miss.                                              | Fixed: larger and brighter. No bobbing, which would mean drawing every frame.                         |
+| Eight hours away gives what 20 minutes would; "lost" is not calm.           | Wording fixed ("filled up"). The cap itself is the reason to come back or build storage, so it stays. |
+| The intro says "Tap" on desktop.                                            | Fixed.                                                                                                |
+| A right click selects a tile.                                               | Fixed. Tested.                                                                                        |
+| The top bar's text is small on big screens.                                 | Fixed: larger from 1280 px.                                                                           |

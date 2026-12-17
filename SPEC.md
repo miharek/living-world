@@ -467,8 +467,11 @@ Components:
 - **Title card**, top left: world name, day, phase and age. Tapping it opens the
   world panel.
 - **Resource bar**, top: the four resources with amount and cap, the rate per
-  minute in small text, and helpers used out of total.
-- **Tile sheet**, a bottom sheet that appears on selection:
+  minute in small text, and helpers used out of total. On a wide screen it
+  sits in the middle of the screen, in larger text from 1280 px.
+- **Tile sheet**, a bottom sheet that appears on selection. From 1024 px wide it
+  is a panel at the bottom right instead, with the buildings in two columns so
+  every card shows at once:
   - Unknown land: explore button with cost.
   - Empty tile: terrain name, a gather button styled as secondary (gathering
     is a small extra; buildings are the game), and a horizontal row of
@@ -484,6 +487,12 @@ Components:
 
 Text is sentence case, plain and short. The browser's alert, confirm and prompt
 are never used. Respect the reduced-motion setting.
+
+With a mouse, the tile under the pointer shows a faint frame and a pointer
+cursor, buttons show a hover state, and only the main button selects. The
+second click of a double click never confirms a removal. With a keyboard, the
+arrow keys or WASD look around, + and - zoom, Enter and Escape close dialogs,
+and Escape closes the tile sheet.
 
 ## 18. Art direction
 

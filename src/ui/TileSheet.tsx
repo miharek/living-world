@@ -296,11 +296,12 @@ function BuildingInfo(props: {
     <>
       <p class="status">{status}</p>
       {sure ? (
-        <button class="secondary" onClick={() => act({ type: 'remove', ...tile })}>
+        // The second click of a double click is not a choice: the button just moved under it.
+        <button class="secondary" onClick={(e) => e.detail < 2 && act({ type: 'remove', ...tile })}>
           Remove and get back {amounts(refund)}
         </button>
       ) : (
-        <button class="secondary" onClick={() => setSure(true)}>
+        <button class="secondary" onClick={(e) => e.detail < 2 && setSure(true)}>
           Remove
         </button>
       )}

@@ -98,6 +98,67 @@ test('Escape closes the tile sheet', async ({ page }) => {
   await expect(sheet(page)).toHaveCount(0);
 });
 
+test('a double click on Remove does not remove the building', async ({ page }) => {
+  await open(page);
+  const c = centre(page);
+  await page.mouse.click(c.x, c.y);
+  await sheet(page).getByRole('button', { name: /^Hut/ }).click();
+  const helpers = page.getByTestId('helpers');
+  await expect(helpers).toHaveText('0/2');
+  // The first click asks to be sure; the second lands on the question and is not an answer.
+  await sheet(page).getByRole('button', { name: 'Remove' }).dblclick();
+  await expect(sheet(page).getByRole('button', { name: /^Remove and get back/ })).toBeVisible();
+  await page.waitForTimeout(200);
+  await expect(helpers).toHaveText('0/2');
+});
+
+test('with a mouse: a right click selects nothing, and land shows a pointer', async ({ page }) => {
+  await open(page);
+  const c = centre(page);
+  const canvas = page.locator('#scene canvas');
+  await page.mouse.move(c.x, c.y);
+  await expect(canvas).toHaveCSS('cursor', 'pointer');
+  await page.mouse.move(4, page.viewportSize()!.height - 4);
+  await expect(canvas).not.toHaveCSS('cursor', 'pointer');
+  await page.mouse.click(c.x, c.y, { button: 'right' });
+  await page.waitForTimeout(200);
+  await expect(sheet(page)).toHaveCount(0);
+});
+
+test('with a keyboard: Enter closes the intro, arrows look around', async ({ page }) => {
+  await page.goto('/?seed=1&hour=12');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const at = () => page.evaluate(() => (window as unknown as Hooks).screenOf(1, 0));
+  // Zoomed in first: the small start island leaves little room to pan.
+  const far = await at();
+  await page.keyboard.press('+');
+  await page.keyboard.press('+');
+  const before = await at();
+  expect(before.x - 640).toBeGreaterThan((far.x - 640) * 1.4);
+  await page.keyboard.press('ArrowRight');
+  // The view glides over a dozen frames, which software drawing in tests makes slow.
+  await expect.poll(async () => (await at()).x, { timeout: 10_000 }).toBeLessThan(before.x - 50);
+});
+
+test('on a wide screen the sheet is a panel at the side showing every building', async ({
+  page,
+}) => {
+  await open(page);
+  const c = centre(page);
+  await page.mouse.click(c.x, c.y);
+  const { width, height } = page.viewportSize()!;
+  expect((await sheet(page).boundingBox())!.x).toBeGreaterThan(width / 2);
+  const cards = await sheet(page).locator('.build').all();
+  expect(cards.length).toBeGreaterThan(5);
+  for (const card of cards) {
+    const b = (await card.boundingBox())!;
+    expect(b.x + b.width).toBeLessThanOrEqual(width);
+    expect(b.y + b.height).toBeLessThanOrEqual(height);
+  }
+});
+
 test('the clock runs', async ({ page }) => {
   // Three real seconds before midday, so the intro is dismissed while it is still morning.
   await open(page, 10.85, false);

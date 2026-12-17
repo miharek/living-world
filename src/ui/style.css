@@ -539,3 +539,76 @@ button {
 .resource-bar .rate.is-falling {
   color: #b5482f;
 }
+
+/* Pointer feedback, only where there is a mouse to hover with. */
+@media (hover: hover) {
+  .build:not(:disabled):hover {
+    border-color: var(--ink);
+  }
+
+  .primary:not(:disabled):hover {
+    background: #2b3e4a;
+  }
+
+  .secondary:not(:disabled):hover {
+    background: rgb(20 34 43 / 0.07);
+  }
+
+  .close:hover {
+    color: var(--ink);
+  }
+}
+
+.secondary:disabled {
+  opacity: 0.4;
+}
+
+/*
+ * A wide screen: the resource bar sits in the middle of the screen, and the tile sheet is a
+ * panel at the right with the buildings in two columns, so every card shows at once.
+ */
+@media (min-width: 1024px) {
+  .resource-bar {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .tile-sheet {
+    left: auto;
+    right: 16px;
+    bottom: 16px;
+    width: 380px;
+    min-width: 0;
+    max-height: calc(100vh - 112px);
+    overflow-y: auto;
+  }
+
+  .build-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .build {
+    width: 100%;
+  }
+}
+
+@media (min-width: 1280px) {
+  .resource-bar {
+    grid-template-columns: repeat(5, 112px);
+  }
+
+  .resource-bar .label,
+  .resource-bar .rate,
+  .resource-bar small {
+    font-size: 13px;
+  }
+
+  .resource-bar .amount {
+    font-size: 20px;
+  }
+}
