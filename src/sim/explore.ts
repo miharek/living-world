@@ -1,4 +1,4 @@
-import { BUILDINGS, caps, staffed, type BuildingId } from './buildings';
+import { caps, idle, type BuildingId } from './buildings';
 import { hunger, rates } from './economy';
 import { EXPLORE } from '../balance';
 import { noResources, RESOURCES, type Resource, type Resources, type State } from './state';
@@ -63,7 +63,7 @@ function wintersBetween(from: number, to: number): number {
 /** What happened between two states of the same world (SPEC section 13). */
 export function awayReport(before: State, after: State): AwayReport {
   const gained = noResources();
-  const working = staffed(after);
+  const standing = idle(after);
   for (const res of RESOURCES) gained[res] = after.produced[res] - before.produced[res];
   return {
     seconds: after.time - before.time,
@@ -76,12 +76,6 @@ export function awayReport(before: State, after: State): AwayReport {
     winters: wintersBetween(before.time, after.time),
     // Every store at its cap that something is made for, full before leaving or not.
     full: RESOURCES.filter((res) => rates(after)[res] > 0 && after.resources[res] >= caps(after)),
-    idle: [
-      ...new Set(
-        after.buildings
-          .filter((b, i) => BUILDINGS[b.type].workers > 0 && !working[i])
-          .map((b) => b.type),
-      ),
-    ],
+    idle: [...new Set(after.buildings.filter((_, i) => standing[i]).map((b) => b.type))],
   };
 }

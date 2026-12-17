@@ -15,7 +15,8 @@ export type Action =
   | { type: 'gather'; x: number; y: number }
   | { type: 'explore'; x: number; y: number }
   | { type: 'search'; x: number; y: number }
-  | { type: 'clear'; x: number; y: number };
+  | { type: 'clear'; x: number; y: number }
+  | { type: 'rest'; x: number; y: number };
 
 export type Result = { ok: true; state: State } | { ok: false; reason: string };
 
@@ -40,6 +41,8 @@ function move(state: State, action: Action): Result {
       return search(state, action.x, action.y);
     case 'clear':
       return clear(state, action.x, action.y);
+    case 'rest':
+      return rest(state, action.x, action.y);
     case 'explore': {
       const reason = cannotExplore(state, action.x, action.y);
       return reason ? fail(reason) : { ok: true, state: explore(state, action.x, action.y) };
@@ -73,7 +76,18 @@ function remove(state: State, x: number, y: number): Result {
   return { ok: true, state: { ...state, resources, buildings } };
 }
 
-/** One tap of gathering on a tile (SPEC section 13). */
+/** Rests a building, freeing its helpers, or sends it back to work (SPEC section 12). */
+function rest(state: State, x: number, y: number): Result {
+  const index = state.buildings.findIndex((b) => b.x === x && b.y === y);
+  if (index < 0) return fail('Nothing is built here');
+  const { resting, ...b } = state.buildings[index]!;
+  if (!BUILDINGS[b.type].workers) return fail('Nobody works here');
+  const buildings = state.buildings.map((old, i) =>
+    i === index ? (resting ? b : { ...b, resting: true as const }) : old,
+  );
+  return { ok: true, state: { ...state, buildings } };
+}
+
 /** Searches a find once, for what it holds (SPEC section 14a). */
 function search(state: State, x: number, y: number): Result {
   if (!revealed(state).has(key(x, y))) return fail('Explore this land first');

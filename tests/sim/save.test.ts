@@ -50,6 +50,16 @@ describe('save', () => {
     save.buildings[0].type = 'castle';
     expect(() => fromSave(save)).toThrow('This save could not be read');
   });
+
+  it('keeps a resting building, and refuses a resting mark that is not true', () => {
+    // Older saves have no resting mark at all, which means working: no migration is needed.
+    expect(fromSave(sample(SAVE_VERSION)).state.buildings.some((b) => 'resting' in b)).toBe(false);
+    const save = sample(SAVE_VERSION);
+    save.buildings[0].resting = true;
+    expect(fromSave(save).state.buildings[0]!.resting).toBe(true);
+    save.buildings[0].resting = 'yes';
+    expect(() => fromSave(save)).toThrow('This save could not be read');
+  });
 });
 
 describe('export and import', () => {

@@ -11,6 +11,8 @@ export interface Placed {
   type: BuildingId;
   x: number;
   y: number;
+  /** Set by the player: it takes no helpers and makes nothing. Absent means working. */
+  resting?: true;
 }
 
 /** The whole game state: one plain, serializable object. */

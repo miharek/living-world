@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { apply } from '../../src/sim/actions';
-import { BUILDINGS, canBuild, costOf, staffed, type BuildingId } from '../../src/sim/buildings';
+import {
+  BUILDINGS,
+  canBuild,
+  costOf,
+  idle,
+  staffed,
+  type BuildingId,
+} from '../../src/sim/buildings';
 import { caps, helpers, rates } from '../../src/sim/economy';
 import { newWorld, type Resource, type State } from '../../src/sim/state';
 import { hash2 } from '../../src/sim/hash';
@@ -196,6 +203,44 @@ describe('helpers and jobs', () => {
     expect(staffed(state)).toEqual([false]);
     expect(helpers(state)).toEqual({ total: 0, used: 0 });
     expect(rates(state).wood).toBe(0);
+    expect(idle(state)).toEqual([true]);
+  });
+
+  it('lets a building rest, so its helpers go to the next in line', () => {
+    let state = place(rich(), 'hut');
+    state = place(state, 'woodcutter');
+    state = place(state, 'woodcutter');
+    state = place(state, 'quarry');
+    expect(staffed(state)).toEqual([true, true, true, false]);
+    expect(idle(state)).toEqual([false, false, false, true]);
+
+    const first = state.buildings[1]!;
+    state = must(state, { type: 'rest', x: first.x, y: first.y });
+    expect(state.buildings[1]!.resting).toBe(true);
+    // Resting is chosen, so it is not idle; its helper now works the quarry.
+    expect(staffed(state)).toEqual([true, false, true, true]);
+    expect(idle(state)).toEqual([false, false, false, false]);
+    expect(helpers(state)).toEqual({ total: 2, used: 2 });
+    expect(rates(state).wood).toBe(8);
+    expect(rates(state).stone).toBeGreaterThan(0);
+
+    // Back to work: it takes its place in the build order again.
+    state = must(state, { type: 'rest', x: first.x, y: first.y });
+    expect(state.buildings[1]!.resting).toBeUndefined();
+    expect(staffed(state)).toEqual([true, true, true, false]);
+  });
+
+  it('rests only buildings that have helpers to free', () => {
+    const state = place(rich(), 'hut');
+    const hut = state.buildings[0]!;
+    expect(apply(state, { type: 'rest', x: hut.x, y: hut.y })).toEqual({
+      ok: false,
+      reason: 'Nobody works here',
+    });
+    expect(apply(rich(), { type: 'rest', x: 0, y: 0 })).toEqual({
+      ok: false,
+      reason: 'Nothing is built here',
+    });
   });
 });
 

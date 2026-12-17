@@ -65,6 +65,11 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
         key={key(t.x, t.y)}
         type={type}
         working={staffed(s)[index]!}
+        resting={s.buildings[index]!.resting === true}
+        // Resting another only helps if another has a helper to free.
+        others={staffed(s).some(
+          (on, i) => on && i !== index && BUILDINGS[s.buildings[i]!.type].workers > 0,
+        )}
         factor={boost(s, s.buildings[index]!) * surroundings(s, type, t.x, t.y, land)}
         now={season(s)}
         work={hunger(s)}
@@ -258,6 +263,8 @@ function clearingNote(s: State, kind: 'forest' | 'rock', t: Tile): string {
 function BuildingInfo(props: {
   type: BuildingId;
   working: boolean;
+  resting: boolean;
+  others: boolean;
   factor: number;
   now: Season;
   work: number;
@@ -281,8 +288,12 @@ function BuildingInfo(props: {
       num(n * factor * (1 + (props.lasting[res as Resource] ?? 0)) * (res === 'food' ? 1 : work)),
     ]),
   );
-  if (def.workers) {
-    status = working ? `Working · ${amounts(made)} a minute` : 'Needs a helper';
+  if (def.workers && props.resting)
+    status = `Resting · its ${def.workers > 1 ? 'helpers are' : 'helper is'} free for other work`;
+  else if (def.workers) {
+    status = working
+      ? `Working · ${amounts(made)} a minute`
+      : `Needs a helper: build a home${props.others ? ', or rest another building' : ''}`;
     // The bonus from where it stands and the season are said apart, so neither hides the other.
     if (working && props.factor > 1)
       status += `, ${num((props.factor - 1) * 100)}% more for where it stands`;
@@ -295,16 +306,26 @@ function BuildingInfo(props: {
   return (
     <>
       <p class="status">{status}</p>
-      {sure ? (
-        // The second click of a double click is not a choice: the button just moved under it.
-        <button class="secondary" onClick={(e) => e.detail < 2 && act({ type: 'remove', ...tile })}>
-          Remove and get back {amounts(refund)}
-        </button>
-      ) : (
-        <button class="secondary" onClick={(e) => e.detail < 2 && setSure(true)}>
-          Remove
-        </button>
-      )}
+      <div class="menu">
+        {def.workers > 0 && (
+          <button class="secondary" onClick={(e) => e.detail < 2 && act({ type: 'rest', ...tile })}>
+            {props.resting ? 'Back to work' : 'Rest'}
+          </button>
+        )}
+        {sure ? (
+          // The second click of a double click is not a choice: the button just moved under it.
+          <button
+            class="secondary"
+            onClick={(e) => e.detail < 2 && act({ type: 'remove', ...tile })}
+          >
+            Remove and get back {amounts(refund)}
+          </button>
+        ) : (
+          <button class="secondary" onClick={(e) => e.detail < 2 && setSure(true)}>
+            Remove
+          </button>
+        )}
+      </div>
     </>
   );
 }

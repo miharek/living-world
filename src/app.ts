@@ -17,7 +17,7 @@ import { awayReport, type AwayReport } from './sim/explore';
 import { newWorld, type State } from './sim/state';
 import { clock, season } from './sim/time';
 import { frontier, revealed, revealedTiles, worldName } from './sim/world';
-import { BUILDINGS, staffed } from './sim/buildings';
+import { BUILDINGS, idle } from './sim/buildings';
 import { findHere } from './sim/finds';
 import { INSIGHTS, unlocked } from './sim/insights';
 import { AGE_NAMES, type Age } from './sim/lean';
@@ -239,12 +239,7 @@ effect(() => {
 });
 // Idle depends only on the buildings, so this runs when they change, not on every tick.
 effect(() => {
-  const list = buildings.value;
-  const working = staffed(state.peek());
-  view.setBuildings(
-    list,
-    list.map((b, i) => BUILDINGS[b.type].workers > 0 && !working[i]),
-  );
+  view.setBuildings(buildings.value, idle(state.peek()));
 });
 // A returning player sees their town, not the empty start tile. After the land is drawn,
 // which places the camera.

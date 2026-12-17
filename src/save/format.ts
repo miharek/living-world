@@ -46,7 +46,13 @@ export function fromSave(raw: unknown): { state: State; savedAt: number } {
     resources(s.resources) &&
     resources(s.produced) &&
     Array.isArray(s.buildings) &&
-    s.buildings.every((b) => point(b) && isObj(b) && Object.hasOwn(BUILDINGS, b.type as string)) &&
+    s.buildings.every(
+      (b) =>
+        point(b) &&
+        isObj(b) &&
+        Object.hasOwn(BUILDINGS, b.type as string) &&
+        (b.resting === undefined || b.resting === true),
+    ) &&
     Array.isArray(s.insights) &&
     s.insights.every((i) => typeof i === 'string') &&
     typeof s.age === 'string' &&

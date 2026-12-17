@@ -287,7 +287,13 @@ for example to grow a town into the woods or level a rock outcrop.
 - Each building that needs a worker takes one helper, in the order the
   buildings were built.
 - A building without a helper is idle. It produces nothing and is marked idle in
-  the scene and in its sheet with the text "Needs a helper".
+  the scene and in its sheet with the text "Needs a helper". The sheet adds "or
+  rest another building" when another building has a helper to free.
+- The player can rest any building that needs workers, and send it back to work.
+  A resting building takes no helpers and makes nothing, so its helpers go to
+  the next building in line; outside winter they eat nothing. Resting is chosen,
+  so it is not idle: no marker, not counted as idle in the top bar or the away
+  report. It keeps its place in the build order when it goes back to work.
 - Helpers have no names or needs in 0.1.
 - A building that needs a terrain nearby works faster with more of it around:
   25% more for each explored tile of it beyond the first, at most 75% (four
@@ -478,7 +484,8 @@ Components:
     buildings that fit this terrain, each with cost and, if blocked, the reason.
   - A find: its name and a search button that says what it gives as gains,
     "Search · +30 stone, +8 supplies", so it does not read like a price.
-  - Building: name, status, rate, and a remove button.
+  - Building: name, status, rate, a rest or back-to-work button for buildings
+    with workers, and a remove button.
 - **Toasts** for insights.
 - **Away report**, a modal on return.
 - **Intro**, a modal on first run, three short lines.

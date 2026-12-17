@@ -149,13 +149,22 @@ export function caps(state: State): number {
   return state.buildings.reduce((cap, b) => cap + BUILDINGS[b.type].storage, BASE_CAP);
 }
 
-/** For each building in build order, whether it has the helpers it needs (SPEC section 12). */
+/**
+ * For each building in build order, whether it has the helpers it needs (SPEC section 12).
+ * A resting building takes none, so they go to the next in line.
+ */
 export function staffed(state: State): boolean[] {
   let free = state.buildings.reduce((n, b) => n + BUILDINGS[b.type].homes, 0);
   return state.buildings.map((b) => {
     const need = BUILDINGS[b.type].workers;
-    if (need > free) return false;
+    if (b.resting || need > free) return false;
     free -= need;
     return true;
   });
+}
+
+/** For each building, whether it needs a helper and has none. Resting is chosen, not idle. */
+export function idle(state: State): boolean[] {
+  const working = staffed(state);
+  return state.buildings.map((b, i) => BUILDINGS[b.type].workers > 0 && !b.resting && !working[i]);
 }

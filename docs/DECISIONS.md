@@ -29,6 +29,12 @@ A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hou
   computer, the mouse wheel). The playtest found nothing hinted at it.
 - **The lighthouse is bigger:** a third wider and taller, so it stands above the houses
   as a landmark should. Its lamp's night light moved up with it.
+- **Buildings can rest.** Helpers went to buildings strictly in build order, so the only way
+  to choose who works was to remove a building. Resting one frees its helpers for the next
+  in line, and Back to work returns it to its place. A calm choice with no way to fail, for
+  example resting a woodcutter whose store is full so a new quarry gets its helper. Saved as
+  an optional `resting: true` on the building: absent means working, so older saves load
+  unchanged and no migration is needed. A save with any other value is refused.
 - **Desktop playtest fixes** (Review 12):
   - The tile sheet is a side panel from 1024 px, with cards in two columns. Stretched to
     the screen's width it covered a quarter of the screen, and a grown world's last cards

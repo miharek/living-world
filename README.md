@@ -23,7 +23,8 @@ Milestones M0 to M9:
 - Each building of a kind costs 15% more than the one before, so there is always something
   to save for and bigger stores matter.
 - Helpers live in huts and work in buildings in the order they were built. A building
-  without one is idle.
+  without one is idle. Rest a building to free its helpers for the next in line, and send
+  it back to work when you want it again.
 - The resource bar shows wood, stone, food and supplies with their caps and rates, and
   helpers in use. Production runs on a real clock: one day lasts 8 minutes.
 - Tap the faint tiles at the edge to explore with supplies: the land grows, and exploring

@@ -3,11 +3,20 @@ import type { Action } from '../../src/sim/actions';
 import { findHere } from '../../src/sim/finds';
 import { INSIGHTS } from '../../src/sim/insights';
 import { AROUND, disc, revealed, terrain } from '../../src/sim/world';
+import { apply } from '../../src/sim/actions';
+import { canBuild } from '../../src/sim/buildings';
+import { newWorld, type State } from '../../src/sim/state';
 import { START_RESOURCES } from '../../src/balance';
 import { toSave } from '../../src/save/format';
 import { bigWorld } from '../sim/big';
 import { grow } from '../sim/player';
 import { centre, open, sheet } from './helpers';
+
+function must(state: State, action: Action): State {
+  const result = apply(state, action);
+  if (!result.ok) throw new Error(result.reason);
+  return result.state;
+}
 
 function watchErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -354,6 +363,49 @@ test('a reload keeps the world, and a later return reports the time away', async
   await report.getByRole('button', { name: 'Carry on' }).click();
   await expect(report).toHaveCount(0);
   await expect(page.locator('.resource-bar .amount').first()).toHaveText('150/150');
+});
+
+test('resting a building frees its helper for one that stands idle', async ({ page }) => {
+  await open(page);
+  const c = centre(page);
+  await page.mouse.click(c.x, c.y);
+  await sheet(page)
+    .getByRole('button', { name: /^Explorer camp/ })
+    .click();
+  // A hut and two woodcutters: two helpers for three jobs, so the last woodcutter waits.
+  let world = must(newWorld(1), { type: 'build', building: 'camp', x: 0, y: 0 });
+  const moves: Action[] = [];
+  for (const building of ['hut', 'woodcutter', 'woodcutter'] as const) {
+    const at = [...revealed(world)]
+      .map((k) => k.split(',').map(Number) as [number, number])
+      .find(([x, y]) => canBuild(world, building, x, y) === null)!;
+    const move: Action = { type: 'build', building, x: at[0], y: at[1] };
+    world = must(world, move);
+    moves.push(move);
+  }
+  await page.evaluate((list) => list.forEach((m) => (window as unknown as Hooks).act(m)), moves);
+  await expect(page.getByTestId('helpers')).toHaveText('2/2');
+  await expect(page.getByTestId('idle')).toHaveText('1 idle');
+
+  const last = moves[2]!;
+  const at = await page.evaluate(
+    ([x, y]) => (window as unknown as Hooks).screenOf(x!, y!),
+    [last.x, last.y],
+  );
+  await page.keyboard.press('Escape');
+  await page.mouse.click(at.x, at.y);
+  await expect(sheet(page)).toContainText('Needs a helper: build a home, or rest another building');
+
+  await page.keyboard.press('Escape');
+  await page.mouse.click(c.x, c.y);
+  await sheet(page).getByRole('button', { name: 'Rest' }).click();
+  await expect(sheet(page)).toContainText('Resting · its helper is free for other work');
+  // The slot stays, blank, so the bar does not jump.
+  await expect(page.getByTestId('idle')).not.toContainText('idle');
+  await expect(page.getByTestId('helpers')).toHaveText('2/2');
+
+  await sheet(page).getByRole('button', { name: 'Back to work' }).click();
+  await expect(page.getByTestId('idle')).toHaveText('1 idle');
 });
 
 test('the world panel shows the leans, what was learned and a hint', async ({ page }) => {
