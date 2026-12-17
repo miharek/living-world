@@ -3,6 +3,21 @@
 Reviews of the game as a player sees it, every half hour while work goes on. Each review
 plays the build at phone size, lists what got in the way, and tracks what was done.
 
+## Questions every review answers first
+
+Since the direction change of 17 December 2026 (`docs/REWORK.md` section 9), each review
+answers these five questions first, with a screenshot or a number for each:
+
+1. In ten minutes of play, how much of the time was the player looking at numbers or
+   cards, and how much at the world?
+2. Did the game refuse anything or show a cost as a problem?
+3. What did the player discover that was a place or a story, not an amount?
+4. What moved on screen without input?
+5. What did the player make that looks different from what another player would make?
+
+Balance findings come after these, and do not lead to new numeric rules while the freeze
+in `docs/REWORK.md` section 2 holds.
+
 ## Review 1, 16 December 2026, 22:00 (local build, M4 in progress)
 
 Played the opening on a 390 px phone: gathered wood, built a hut and a woodcutter, waited,

@@ -2,6 +2,26 @@
 
 A short log of decisions made while building. Newest milestone first.
 
+## Direction change, 17 December 2026
+
+The owner looked at the game after M9 and said it is not the game he had in mind: it is a
+numbers game, the land is square tiles, there is nothing to discover, and building is
+picking from a menu. `docs/REWORK.md` sets the new direction.
+
+- **Play is, in order:** wandering and discovering, building freely, watching it live,
+  growing an economy. The economy stays, in fourth place on the screen.
+- **Five screen rules** are now in CLAUDE.md, each in force from the step that brings it.
+- **Freeze:** no new numeric rules, resources, caps or bonuses until R1 to R4 are done.
+  The balance work of Reviews 15 and 16 stops here; its open items stay in the playtest
+  log as notes, not tasks.
+- **Pace:** R1 to R4 in order, each deployed, with a stop after each for the owner to try
+  it on a phone. No unattended feature work past the current step. R5 waits for a
+  go-ahead.
+- **Reviews** answer the five questions of `docs/REWORK.md` section 9 first.
+- **What stays:** the seed, the terrain rules and every saved world, the cell grid inside
+  the rules, and every hard rule. `docs/REWORK.md` is kept as the owner wrote it, so it is
+  left out of Prettier like SPEC.md and CLAUDE.md.
+
 ## Fresh new-player playtest fixes, 17 December 2026
 
 A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hours away.

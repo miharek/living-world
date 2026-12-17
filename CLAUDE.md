@@ -9,6 +9,42 @@ A calm, endless builder in a miniature world, running in the browser on desktop
 and phone. TypeScript, Vite, Three.js, Preact, Vitest, Playwright. No server and
 no AI in version 0.1.
 
+## Direction
+
+The game changed direction on 17 December 2026. `docs/REWORK.md` says how.
+Where it and `SPEC.md` disagree, `docs/REWORK.md` wins until `SPEC.md` is
+updated to match.
+
+What play should be, in this order:
+
+1. Wandering and discovering.
+2. Building freely.
+3. Watching it live.
+4. Growing an economy.
+
+Screen rules. Each applies from the step that introduces it, and to everything
+after:
+
+1. No straight tile edges on land, coast or frontier at any zoom.
+2. No numbers on the main screen while nothing is selected, except the day in
+   the title card.
+3. No message that says the player cannot afford something. No red text for
+   costs.
+4. Every find has a name and a sentence before it has a number.
+5. Something moves on screen without input within any five seconds of daytime.
+
+Freeze, until steps R1 to R4 are done, unless the owner asks:
+
+- No new resources, caps, percentage bonuses, multipliers or balance rules.
+- No new buildings or insights whose only effect is a number.
+
+Pace:
+
+- Build R1, R2, R3 and R4 in that order. Each ends deployed.
+- Stop after each step and wait for the owner to try it on a phone.
+- Do not run unattended feature work past the current step.
+- Do not start R5 without the owner's go-ahead.
+
 ## Commands
 
 | Command | Does |
@@ -38,8 +74,8 @@ Create these scripts in milestone M0 and keep them working.
 
 ## How to work
 
-- Work one milestone at a time, in the order in `SPEC.md` section 22. Do not
-  start features from section 23.
+- Work one milestone or step at a time, in the order in `SPEC.md` section 22.
+  Do not start features from section 23.
 - Before writing code for a milestone, write a short plan and list the tests
   that will prove it done.
 - Write simulation tests first, then the code.

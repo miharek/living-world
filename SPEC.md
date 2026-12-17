@@ -2,6 +2,10 @@
 
 Working title. Version 0.1 of the spec, 16 December 2026.
 
+> **Direction change, 17 December 2026.** `docs/REWORK.md` overrides this spec
+> where the two disagree. Each section here is updated to match as the step
+> that changes it lands. Sections 3 and 22 already are.
+
 ## 1. Summary
 
 Living World is a calm, endless builder set in a miniature world that the player
@@ -28,22 +32,36 @@ These apply to every version.
 
 ## 3. Goals and non-goals for 0.1
 
-Goals:
+Goals, in order of what the player should see and do most (`docs/REWORK.md`
+section 1):
 
-- Playable on a phone within the first milestone or two, at a public URL.
-- A satisfying loop: explore, gather, build, leave, return to progress.
+1. Wandering and discovering: scouts walk into the mist and come back with
+   named places and stories.
+2. Building freely: placing plans that complete as materials arrive, never
+   refused for cost.
+3. Watching it live: helpers walk and carry, animals wander, the land and
+   weather move with the day and season.
+4. Growing an economy: it stays, but in fourth place on the screen, with stock
+   shown in the world and the numbers in a ledger.
+
+Also:
+
+- Playable on a phone, at a public URL.
 - Endless exploration from a seeded world.
-- A world that visibly behaves like a real one: day, night, lit windows.
-- A look that holds up: a floating slab of land, soft lighting, clean modern UI.
+- A look that holds up: a floating island of smooth land, not a board of
+  tiles, with soft lighting and a clean modern UI.
 
 Non-goals for 0.1:
 
 - No server, accounts, multiplayer or cloud saves.
 - No AI calls of any kind.
-- No piece-by-piece construction. 0.1 places whole buildings. Pieces and
-  blueprints come later (section 23).
+- No piece-by-piece construction until step R5, which needs the owner's
+  go-ahead.
 - No character to walk around with, no tool hotbar, no combat.
 - No downloaded art packs. All models are built in code.
+- Until steps R1 to R4 are done: no new resources, caps, percentage bonuses,
+  multipliers or balance rules, and no new building or insight whose only
+  effect is a number.
 
 ## 4. Player experience
 
@@ -814,6 +832,54 @@ Build in this order. Each milestone ends deployed and playable.
   describe, so the stores have a use once everything else is built.
 - Done when: the balance bot builds all three landmarks within 120 minutes on
   8 worlds.
+
+**The direction change** (`docs/REWORK.md`)
+
+Built in this order after M9. Each step ends deployed, and work stops after
+each one until the owner has tried it on a phone.
+
+**R1. The land**
+
+- The same worlds drawn as smooth land: rolling ground, curved coasts, one
+  water surface, scattered trees, rock rising into the terrain, a mist bank
+  for the frontier, buildings on pads, a soft selection ring, and camera
+  rotation.
+- Done when: the same seed and save show the same layout as before; phone and
+  desktop screenshots show no straight tile edge on land, coast or frontier;
+  the section 20 bars hold at 2,000 revealed cells; and a test shows picking
+  selects the right cell on sloped ground.
+
+**R2. Numbers into the world**
+
+- Stock drawn at stores, a ledger tab instead of the resource bar, plans that
+  complete as materials arrive instead of refusals, and sheets that lead with a
+  sentence.
+- Done when: with nothing selected the only number on screen is the day; no
+  string says "not enough" or shows a cost in red; and a plan placed short of
+  stock completes on its own, in play and while away, in order.
+
+**R3. Scouts and finds**
+
+- Scouts who walk out and reveal land along their path, helper names, finds as
+  named places with a sentence, eight sights that give no resources, and a
+  journal.
+- Done when: a new player can send a scout within five minutes and watch the
+  mist roll back; at least one in three finds is a sight; and trips, queues and
+  reveals are tested, including time away.
+
+**R4. A living world**
+
+- Drawing only: helpers walking and carrying, worn paths, animals, sway, smoke,
+  cloud shadows, crops and weather, at most 150 moving things.
+- Done when: a minute of video of an untouched town shows people walking,
+  carrying and going home at dusk, and the frame rate holds on the reference
+  phone.
+
+**R5. Building with pieces** (only with the owner's go-ahead)
+
+- R5a free pieces: paths, fences, bridges, piers and more, placed as plans.
+- R5b the player's own buildings from floors, walls and roofs, with
+  blueprints. A design note is agreed first.
 
 ## 23. Later phases, not part of 0.1
 
