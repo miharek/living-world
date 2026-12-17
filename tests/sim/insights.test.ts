@@ -4,7 +4,14 @@ import { apply } from '../../src/sim/actions';
 import { canBuild, surroundings } from '../../src/sim/buildings';
 import { advance, rates } from '../../src/sim/economy';
 import { findAt, findHere } from '../../src/sim/finds';
-import { boost, discover, exploreRadius, INSIGHTS, unlocked } from '../../src/sim/insights';
+import {
+  boost,
+  discover,
+  exploreRadius,
+  INSIGHTS,
+  unlocked,
+  learnedWhen,
+} from '../../src/sim/insights';
 import { newWorld, type State } from '../../src/sim/state';
 import { disc, revealed, terrain } from '../../src/sim/world';
 import { effectText, num, placeReasons } from '../../src/ui/text';
@@ -293,5 +300,19 @@ describe('insights', () => {
     expect(apply(s, { type: 'remove', x: 999, y: 999 }).ok).toBe(false);
     s = advance(s, DAY);
     expect(s.insights).toEqual(['stilts', 'lanterns']);
+  });
+});
+
+// The owner, 17 December 2026: "I have 8 buildings". Locked buildings show how they are learned.
+describe('how a building is learned', () => {
+  it('says the condition and how far along it is, and nothing once known', () => {
+    const s = newWorld(1);
+    expect(learnedWhen(s, 'sawmill')).toMatch(/^Learned after \d+ wood made\. 0 so far\.$/);
+    expect(learnedWhen(s, 'stilt-house')).toMatch(
+      /^Learned when \d+ fishing docks stand\. 0 so far\.$/,
+    );
+    expect(learnedWhen(s, 'hut')).toBeNull();
+    const known = { ...s, insights: INSIGHTS.map((i) => i.id) };
+    expect(learnedWhen(known, 'sawmill')).toBeNull();
   });
 });

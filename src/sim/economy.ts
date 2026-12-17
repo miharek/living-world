@@ -8,7 +8,15 @@ import {
   WELL_FED,
   WINTER_EAT,
 } from '../balance';
-import { BUILDINGS, caps, level, staffed, surroundings, type BuildingId } from './buildings';
+import {
+  BUILDINGS,
+  caps,
+  level,
+  staffed,
+  surroundings,
+  workersOf,
+  type BuildingId,
+} from './buildings';
 import { findBonus, siteBoost } from './finds';
 import { boost } from './insights';
 import { ageBoost, type Age } from './lean';
@@ -29,7 +37,7 @@ export function helpers(state: State): { total: number; used: number } {
     (h, b, i) => {
       const def = BUILDINGS[b.type];
       const homes = def.homes * level(b);
-      return { total: h.total + homes, used: h.used + (working[i] ? def.workers : 0) };
+      return { total: h.total + homes, used: h.used + (working[i] ? workersOf(b) : 0) };
     },
     { total: 0, used: 0 },
   );

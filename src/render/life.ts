@@ -2,7 +2,7 @@ import { DAY_SECONDS, DAYS_PER_SEASON, START_HOUR } from '../balance';
 import { hash2 } from '../sim/hash';
 import { clock, season, untilNextSeason } from '../sim/time';
 import type { Tile } from '../sim/world';
-import { BUILDINGS, level, staffed, type BuildingId } from '../sim/buildings';
+import { BUILDINGS, level, staffed, workersOf, type BuildingId } from '../sim/buildings';
 import { personAt } from '../sim/names';
 import { route } from '../sim/scouts';
 import type { Resource, State } from '../sim/state';
@@ -72,7 +72,7 @@ function way(state: State, a: Cell, b: Cell): Cell[] {
 export function people(state: State): Person[] {
   const working = staffed(state);
   const jobs = state.buildings.flatMap((b, i) =>
-    working[i] ? Array.from({ length: BUILDINGS[b.type].workers }, (_, slot) => ({ i, slot })) : [],
+    working[i] ? Array.from({ length: workersOf(b) }, (_, slot) => ({ i, slot })) : [],
   );
   const homes = state.buildings.flatMap((b) =>
     Array.from({ length: BUILDINGS[b.type].homes * level(b) }, (_, k) => ({ b, k })),

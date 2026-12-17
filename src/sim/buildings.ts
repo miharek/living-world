@@ -258,6 +258,41 @@ function usersOf(buildings: readonly Placed[]): Map<string, Terrain | 'land' | u
 /** A landmark raised to level n does its table effect n times (homes, output, storage). */
 export const level = (b: Placed) => b.level ?? 1;
 
+/**
+ * What a building grows into at levels 2 and 3 when upgraded. Each level does the table effect
+ * once more and needs its helpers once more. A building not named here, a lantern, stays as it
+ * is; a landmark is raised instead, its helpers the same at every level.
+ */
+export const GROWN: Partial<Record<BuildingId, [string, string]>> = {
+  hut: ['Cottage', 'House'],
+  woodcutter: ['Logging camp', 'Lumber yard'],
+  quarry: ['Stone pit', 'Deep quarry'],
+  dock: ['Jetty', 'Fishing pier'],
+  farm: ['Homestead', 'Manor farm'],
+  camp: ['Outfitters', 'Expedition lodge'],
+  storehouse: ['Warehouse', 'Depot'],
+  'stilt-house': ['Stilt cottage', 'Stilt hall'],
+  sawmill: ['Water mill', 'Timber works'],
+  'stone-house': ['Stone cottage', 'Manor house'],
+  mason: ['Stoneworks', "Masons' guild"],
+  orchard: ['Grove', 'Old orchard'],
+  smokehouse: ['Curing house', 'Larder'],
+  granary: ['Barn', 'Great barn'],
+  harbour: ['Port', 'Great port'],
+};
+
+/** A building's name as it stands: "Cottage" for a hut upgraded once. */
+export const nameOf = (b: Placed) =>
+  (!BUILDINGS[b.type].unique && GROWN[b.type]?.[level(b) - 2]) || BUILDINGS[b.type].name;
+
+/** "A house", "An old orchard": a name in a sentence. */
+export const article = (name: string) =>
+  `${/^[AEIOU]/.test(name) ? 'An' : 'A'} ${name.toLowerCase()}`;
+
+/** Helpers a building needs: its table's, once more for each upgrade; a landmark's never grow. */
+export const workersOf = (b: Placed) =>
+  BUILDINGS[b.type].workers * (BUILDINGS[b.type].unique ? 1 : level(b));
+
 /** The most of each resource the stores hold: the base cap plus every building's storage. */
 export function caps(state: State): Record<Resource, number> {
   const cap = { wood: BASE_CAP, stone: BASE_CAP, food: BASE_CAP, supplies: BASE_CAP };
@@ -282,7 +317,7 @@ export function caps(state: State): Record<Resource, number> {
 export function staffed(state: State): boolean[] {
   let free = state.buildings.reduce((n, b) => n + BUILDINGS[b.type].homes * level(b), 0);
   return state.buildings.map((b) => {
-    const need = BUILDINGS[b.type].workers;
+    const need = workersOf(b);
     if (b.resting || need > free) return false;
     free -= need;
     return true;
@@ -292,5 +327,5 @@ export function staffed(state: State): boolean[] {
 /** For each building, whether it needs a helper and has none. Resting is chosen, not idle. */
 export function idle(state: State): boolean[] {
   const working = staffed(state);
-  return state.buildings.map((b, i) => BUILDINGS[b.type].workers > 0 && !b.resting && !working[i]);
+  return state.buildings.map((b, i) => workersOf(b) > 0 && !b.resting && !working[i]);
 }

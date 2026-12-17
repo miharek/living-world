@@ -28,7 +28,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SCOUT, SIGHTS } from '../balance';
-import { BUILDINGS } from '../sim/buildings';
+import { BUILDINGS, workersOf } from '../sim/buildings';
 import { hash2 } from '../sim/hash';
 import { RESOURCES, type Placed, type Resource } from '../sim/state';
 import type { Season } from '../sim/time';
@@ -54,7 +54,10 @@ import { pick } from './pick';
 import { buildTerrain, type TerrainCache } from './terrain';
 
 /** A raised landmark stands this much taller per level, up to five levels' worth. */
-const tall = (b: Placed) => 1 + 0.12 * Math.min((b.level ?? 1) - 1, 5);
+/** A raised landmark grows a little taller each level; an upgraded building grows more. */
+const tall = (b: Placed) =>
+  1 + (BUILDINGS[b.type].unique ? 0.12 : 0.3) * Math.min((b.level ?? 1) - 1, 5);
+const wide = (b: Placed) => (BUILDINGS[b.type].unique ? 1 : 1 + 0.08 * ((b.level ?? 1) - 1));
 
 /** Where a building's light sits at night, from its centre: x, height, z. */
 const LIGHTS: Partial<Record<Placed['type'], [number, number, number]>> = {
@@ -1090,11 +1093,18 @@ export function createScene(
     // Where each worker stands at the building they staff, on the ground there.
     workSpots = new Map(
       placed.flatMap((b, i) => {
-        const need = BUILDINGS[b.type].workers;
+        const need = workersOf(b);
         if (!need || idleNow[i]) return [];
         const t = turnOf(b);
         const water = terrainOf.get(key(b.x, b.y)) === 'water';
-        return (WORK_SPOTS[b.type] ?? [WORK_SPOT]).slice(0, need).map((spot, slot) => {
+        const spots = WORK_SPOTS[b.type] ?? [WORK_SPOT];
+        return Array.from({ length: need }, (_, slot) => {
+          // An upgraded building's extra helpers stand round the corner from the first.
+          const [sx, sh, sz] = spots[slot] ?? spots[0]!;
+          const a = (slot - spots.length + 1) * (Math.PI / 2);
+          const spot: [number, number, number] = spots[slot]
+            ? [sx, sh, sz]
+            : [sx * Math.cos(a) - sz * Math.sin(a), sh, sx * Math.sin(a) + sz * Math.cos(a)];
           const p = around(b, spot, t);
           return [`${i},${slot}`, { ...p, y: p.y + (water ? 0 : groundAt(p.x, p.z)) }] as const;
         });
@@ -1137,7 +1147,7 @@ export function createScene(
       list.forEach((b, i) => {
         dummy.position.set(b.x, baseOf(b), b.y);
         dummy.rotation.set(0, turnOf(b), 0);
-        dummy.scale.set(1, tall(b), 1);
+        dummy.scale.set(wide(b), tall(b), wide(b));
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
       });

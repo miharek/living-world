@@ -42,6 +42,10 @@ Milestones M0 to M9, and steps R1 to R4 of the direction change (`docs/REWORK.md
   standing stones, and places that are only worth seeing: great trees, waterfalls, deer
   meadows, herons, old bridges, lookouts, hot springs and caves. The journal in the world
   panel lists them all, with who found each and a way there.
+- Every building but a lantern can be upgraded twice in place: a hut grows into a cottage and
+  then a house, a woodcutter into a logging camp and a lumber yard. Each level does its work
+  once more and needs a helper more. Under the build row, "Still to learn" lists the
+  buildings your people don't know yet and how they learn them.
 - The world lives on its own. Helpers walk to work at dawn, carry what they make to the
   stores and walk home at dusk, wearing paths into the ground; tap one to see who they are.
   Deer graze, birds circle, fish jump, a fox comes out at dusk, trees sway, chimneys smoke,

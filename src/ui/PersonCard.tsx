@@ -1,6 +1,6 @@
 import type { Signal } from '@preact/signals';
 import { people, pose } from '../render/life';
-import { BUILDINGS } from '../sim/buildings';
+import { BUILDINGS, nameOf } from '../sim/buildings';
 import type { State } from '../sim/state';
 
 /** A person tapped on the map: who they are, where they live and work, and what they're doing. */
@@ -11,7 +11,8 @@ export function PersonCard({ state, who }: { state: Signal<State>; who: Signal<n
   if (!p) return null;
   const q = pose(p, s.time);
   const name = (type: keyof typeof BUILDINGS) => BUILDINGS[type].name.toLowerCase();
-  const job = p.job === undefined ? null : name(s.buildings[p.job]!.type);
+  const job = p.job === undefined ? null : nameOf(s.buildings[p.job]!).toLowerCase();
+  const home = s.buildings.find((b) => b.x === p.home[0] && b.y === p.home[1]);
   const store = p.store ? name(p.store) : null;
   const doing = {
     asleep: 'Asleep at home.',
@@ -33,7 +34,8 @@ export function PersonCard({ state, who }: { state: Signal<State>; who: Signal<n
       </header>
       <p class="status">{doing}</p>
       <p class="why">
-        Lives in the {name(p.homeType)}. {job ? `Works at the ${job}.` : 'Has no work yet.'}
+        Lives in the {home ? nameOf(home).toLowerCase() : name(p.homeType)}.{' '}
+        {job ? `Works at the ${job}.` : 'Has no work yet.'}
       </p>
     </section>
   );

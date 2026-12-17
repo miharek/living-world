@@ -885,6 +885,28 @@ test('people walk to work at dawn, and a tap on one says who they are', async ({
   await expect(card).toHaveCount(0);
 });
 
+test('a hut is upgraded to a cottage, and the build row says what is still to learn', async ({
+  page,
+}) => {
+  await open(page);
+  const c = centre(page);
+  await page.mouse.click(c.x, c.y);
+  // Nothing learned yet: the sawmill and the rest are listed with how they are learned.
+  await sheet(page).getByText('Still to learn').click();
+  await expect(sheet(page).locator('.later')).toContainText(/Learned (after|when) /);
+  await sheet(page).getByRole('button', { name: /^Hut/ }).click();
+  await page.mouse.click(c.x, c.y);
+  await expect(sheet(page).getByRole('heading')).toHaveText('Hut');
+  const upgrade = sheet(page).getByRole('button', { name: /^Upgrade to cottage/ });
+  await expect(upgrade).toBeVisible();
+  // 45 wood: the start has 60, less the 15 the hut took.
+  await expect(upgrade).toBeEnabled();
+  await upgrade.click();
+  await expect(sheet(page).getByRole('heading')).toHaveText('Cottage');
+  expect(helpers(await current(page)).total).toBe(4);
+  await expect(sheet(page).getByRole('button', { name: /^Upgrade to house/ })).toBeVisible();
+});
+
 test('a store that plans are taking from says so in the bar', async ({ page }) => {
   // A woodcutter at work, no wood in store, and a hut planned that takes all it cuts.
   const { state } = grow(1, ['hut', 'woodcutter']);

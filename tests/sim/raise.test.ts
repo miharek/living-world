@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { apply, cannotRaise, raiseCost } from '../../src/sim/actions';
-import { BUILDINGS } from '../../src/sim/buildings';
+import { BUILDINGS, nameOf, staffed, workersOf } from '../../src/sim/buildings';
 import { caps, helpers, raisedBonus, rates } from '../../src/sim/economy';
 import { discover } from '../../src/sim/insights';
 import { ageBoost } from '../../src/sim/lean';
@@ -67,10 +67,11 @@ describe('raising a landmark', () => {
     expect(raisedBonus(raise(light.s, light.at)).supplies).toBeCloseTo(0.1);
   });
 
-  it('is only for landmarks, and says what is short', () => {
-    const s = place(rich(), 'hut');
-    const hut = s.buildings[0]!;
-    expect(cannotRaise(s, hut.x, hut.y)).toBe('Only a landmark can be raised');
+  it('says what is short', () => {
+    const s = place(rich(), 'lantern');
+    const lantern = s.buildings[0]!;
+    // A lantern has no upgrade; other buildings do (see below).
+    expect(cannotRaise(s, lantern.x, lantern.y)).toBe('A lantern stays as it is');
     expect(cannotRaise(s, 40, 40)).toBe('Nothing is built here');
     const { s: poor, at } = landmark('tower');
     // This world's stores hold 650 stone, short of the 1,400 a raise costs: room comes first.
@@ -101,5 +102,46 @@ describe('room hints', () => {
     expect(roomHint({ ...s, insights: [] }, 'Needs room for 1600 food')).toBeNull();
     expect(roomHint(s, 'Waiting for stone')).toBeNull();
     expect(roomHint(s, null)).toBeNull();
+  });
+});
+
+// The owner, 17 December 2026: "no upgrading nothing". Every building but a lantern and the
+// landmarks can be upgraded twice in place: a new name, its effect once more, a helper more.
+describe('upgrading a building', () => {
+  const up = (s: State, b: { x: number; y: number }) =>
+    must(plenty(s), { type: 'raise', x: b.x, y: b.y });
+
+  it('turns a hut into a cottage and a house, each home to two more', () => {
+    const s = place(rich(), 'hut');
+    const hut = s.buildings[0]!;
+    expect(raiseCost(hut)).toEqual({ wood: 45 });
+    const cottage = up(s, hut);
+    expect(nameOf(cottage.buildings[0]!)).toBe('Cottage');
+    expect(helpers(cottage).total).toBe(4);
+    expect(raiseCost(cottage.buildings[0]!)).toEqual({ wood: 135 });
+    const house = up(cottage, hut);
+    expect(nameOf(house.buildings[0]!)).toBe('House');
+    expect(helpers(house).total).toBe(6);
+    expect(cannotRaise(plenty(house), hut.x, hut.y)).toBe('A house is as grown as it gets');
+  });
+
+  it('doubles what a workplace makes, and it needs a helper more', () => {
+    const s = place(place(place(rich(), 'hut'), 'hut'), 'woodcutter');
+    const cutter = s.buildings.at(-1)!;
+    const grown = up(s, cutter);
+    expect(nameOf(grown.buildings.at(-1)!)).toBe('Logging camp');
+    expect(workersOf(grown.buildings.at(-1)!)).toBe(2);
+    expect(rates(grown).wood).toBeCloseTo(2 * rates(s).wood);
+    // One hut houses two: a lumber yard, needing three, waits for its third helper.
+    const lone = place(place(rich(), 'hut'), 'woodcutter');
+    const at = lone.buildings.at(-1)!;
+    const yard = up(up(lone, at), at);
+    expect(nameOf(yard.buildings.at(-1)!)).toBe('Lumber yard');
+    expect(staffed(yard).at(-1)).toBe(false);
+  });
+
+  it('leaves landmarks as they were: twice the price a level, the same helpers', () => {
+    const { s, at } = landmark('lighthouse');
+    expect(workersOf(raise(s, at).buildings.at(-1)!)).toBe(BUILDINGS.lighthouse.workers);
   });
 });

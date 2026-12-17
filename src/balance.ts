@@ -59,6 +59,12 @@ export const START_RESOURCES = { wood: 60, stone: 10, food: 30, supplies: 12 };
 /** Each raise of a landmark costs this many times the one before, from its building cost. */
 export const RAISE_GROWTH = 2;
 
+/**
+ * Upgrading any other building in place (the owner, 17 December 2026): each level costs this
+ * many times the last, starting from the building's price, up to `most` levels.
+ */
+export const UPGRADE = { growth: 3, most: 3 };
+
 /** Storage cap of each resource before any storage is built (SPEC section 10). */
 export const BASE_CAP = 150;
 

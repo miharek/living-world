@@ -763,3 +763,18 @@ button {
     width: 100%;
   }
 }
+
+/* Buildings not yet learned, under the build row (the owner, 17 December 2026). */
+.later ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.later strong {
+  color: var(--ink);
+}

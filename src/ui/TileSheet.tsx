@@ -14,7 +14,9 @@ import {
   BUILDINGS,
   canBuild,
   costOf,
+  GROWN,
   level,
+  nameOf,
   staffed,
   surroundings,
   type BuildingId,
@@ -24,7 +26,7 @@ import { Cost } from './Cost';
 import { exploreCost } from '../sim/explore';
 import { cannotSend, scoutFor, tripTo } from '../sim/scouts';
 import { personAt, placeLine, placeName } from '../sim/names';
-import { boost, unlocked } from '../sim/insights';
+import { boost, learnedWhen, unlocked } from '../sim/insights';
 import { AGE_NAMES, ageBoost, type Age } from '../sim/lean';
 import { caps, helpers, hunger, rates, seasonFactor, warmth, wellFed } from '../sim/economy';
 import {
@@ -169,7 +171,7 @@ export function TileSheet({ state, tile, notice, act, close, ledger }: Props) {
     );
   } else if (index >= 0) {
     const type = s.buildings[index]!.type;
-    title = BUILDINGS[type].name;
+    title = nameOf(s.buildings[index]!);
     body = (
       <BuildingInfo
         key={key(t.x, t.y)}
@@ -197,7 +199,7 @@ export function TileSheet({ state, tile, notice, act, close, ledger }: Props) {
         ageName={AGE_NAMES[s.age as Age]}
         level={level(s.buildings[index]!)}
         raise={
-          BUILDINGS[type].unique
+          BUILDINGS[type].unique || GROWN[type]
             ? {
                 cost: raiseCost(s.buildings[index]!),
                 why: cannotRaise(s, t.x, t.y),
@@ -267,13 +269,16 @@ export function TileSheet({ state, tile, notice, act, close, ledger }: Props) {
         : gatherWhy?.endsWith('storage is full')
           ? gatherWhy
           : null;
-    // Only what has been discovered, and no landmark that already stands: the player never
-    // sees a list of what exists.
+    // What has been discovered, and no landmark that already stands.
     const fits = (Object.keys(BUILDINGS) as BuildingId[]).filter(
       (id) =>
         BUILDINGS[id].placedOn.includes(kind) &&
         unlocked(s, id) &&
         !(BUILDINGS[id].unique && s.buildings.some((b) => b.type === id)),
+    );
+    // What could stand here later, and how it is learned (the owner, 17 December 2026).
+    const later = (Object.keys(BUILDINGS) as BuildingId[]).filter(
+      (id) => BUILDINGS[id].placedOn.includes(kind) && !unlocked(s, id),
     );
     const site = s.found.includes(key(t.x, t.y)) ? siteOf(findAt(s, t.x, t.y)) : undefined;
     body = (
@@ -342,6 +347,18 @@ export function TileSheet({ state, tile, notice, act, close, ledger }: Props) {
               },
             )}
           </ul>
+        )}
+        {later.length > 0 && (
+          <details class="details later">
+            <summary>Still to learn</summary>
+            <ul>
+              {later.map((id) => (
+                <li key={id}>
+                  <strong>{BUILDINGS[id].name}</strong> {BUILDINGS[id].does} {learnedWhen(s, id)}
+                </li>
+              ))}
+            </ul>
+          </details>
         )}
       </>
     );
@@ -473,6 +490,10 @@ function BuildingInfo(props: {
   const seasonal = props.seasonal;
   const factor = props.factor * seasonal * props.age * props.level * props.fed;
   const def = BUILDINGS[type];
+  // Helpers grow with each upgrade; a landmark's stay the same (SPEC section 11).
+  const crew = def.workers * (def.unique ? 1 : props.level);
+  /** What an upgrade would make of it: "Cottage"; null if it can grow no further. */
+  const grownTo = def.unique ? null : (GROWN[type]?.[props.level - 1] ?? null);
   const [sure, setSure] = useState(false);
   const refund = Object.fromEntries(
     Object.entries(props.refund).map(([res, n]) => [res, Math.floor(n / 2)]),
@@ -484,9 +505,9 @@ function BuildingInfo(props: {
       num(n * factor * (1 + (props.lasting[res as Resource] ?? 0)) * pace(res as Resource)),
     ]),
   );
-  if (def.workers && props.resting)
-    status = `Resting · its ${def.workers > 1 ? 'helpers are' : 'helper is'} free for other work`;
-  else if (def.workers) {
+  if (crew && props.resting)
+    status = `Resting · its ${crew > 1 ? 'helpers are' : 'helper is'} free for other work`;
+  else if (crew) {
     status = working
       ? `Working · ${amounts(made)} a minute`
       : `Needs a helper: build a home${props.others ? ', or rest another building' : ''}`;
@@ -509,17 +530,17 @@ function BuildingInfo(props: {
   else if (Object.keys(def.storage).length)
     status = `Holds ${holds(def.storage, props.level, ' more')}${keeps(def.keeps * props.level, ' more')}`;
   else status = 'A light at night';
-  if (props.raise) status = `Level ${props.level} · ${status}`;
-  if (props.level > 1) status += `, and ${island(def.raised, props.level - 1)}`;
+  if (props.raise && def.unique) status = `Level ${props.level} · ${status}`;
+  if (props.level > 1 && def.unique) status += `, and ${island(def.raised, props.level - 1)}`;
   // The sheet leads with what the building does and who works there; numbers wait under
   // Details (REWORK R2).
-  const helper = def.workers > 1 ? `${def.workers} helpers` : 'a helper';
-  const who = !def.workers
+  const helper = crew > 1 ? `${crew} helpers` : 'a helper';
+  const who = !crew
     ? ''
     : props.resting
       ? ` Resting: ${helper === 'a helper' ? 'its helper is' : 'its helpers are'} free for other work.`
       : working
-        ? ` ${capital(helper)} ${def.workers > 1 ? 'work' : 'works'} here.`
+        ? ` ${capital(helper)} ${crew > 1 ? 'work' : 'works'} here.`
         : ` It waits for ${helper}: build a home${props.others ? ', or rest another building' : ''}.`;
   const raiseWhy = props.raise?.why?.startsWith('Waiting for')
     ? props.wait(props.raise.cost)
@@ -533,18 +554,26 @@ function BuildingInfo(props: {
       <details class="details">
         <summary>Details</summary>
         <p class="note">{status}</p>
-        {props.raise && (
+        {props.raise && def.unique && (
           <p class="note">Each level adds what the first one does, and {island(def.raised, 1)}.</p>
         )}
+        {props.raise && !def.unique && grownTo && (
+          <p class="note">
+            {grownTo} does what it does now once more{def.workers ? ', with a helper more' : ''}.
+          </p>
+        )}
       </details>
-      {props.raise && (
+      {props.raise && (def.unique || grownTo) && (
         <>
           <button
             class="primary"
             disabled={props.raise.why !== null}
             onClick={(e) => e.detail < 2 && act({ type: 'raise', ...tile })}
           >
-            Raise to level {props.level + 1} <Cost cost={props.raise.cost} />
+            {def.unique
+              ? `Raise to level ${props.level + 1}`
+              : `Upgrade to ${grownTo!.toLowerCase()}`}{' '}
+            <Cost cost={props.raise.cost} />
           </button>
           {raiseWhy && <p class="why">{[raiseWhy, props.raise.hint].filter(Boolean).join('. ')}</p>}
         </>

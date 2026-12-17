@@ -1,6 +1,6 @@
 import { EXPLORE, INSIGHT_NUMBERS as N } from '../balance';
 import { BUILDINGS, type BuildingId } from './buildings';
-import { findAt, type FindId } from './finds';
+import { findAt, FIND_NAMES, type FindId } from './finds';
 import type { Placed, Resource, State } from './state';
 import { nights } from './time';
 import { disc, key, revealed, terrain, type Terrain } from './world';
@@ -261,3 +261,29 @@ export function placeBoosts(state: State, building: Placed, land = () => reveale
 
 /** The first insight not yet found, for the world panel's hint. */
 export const nextHint = (state: State) => INSIGHTS.find((i) => !state.insights.includes(i.id));
+
+/** How a locked building is learned, and how far along that is; null once it can be built. */
+export function learnedWhen(state: State, building: BuildingId): string | null {
+  const insight = INSIGHTS.find(
+    (i) =>
+      'unlock' in i.effect &&
+      [i.effect.unlock].flat().includes(building) &&
+      !state.insights.includes(i.id),
+  );
+  if (!insight) return null;
+  const w = insight.when;
+  const far = (n: number) => ` ${Math.floor(n)} so far.`;
+  if ('standing' in w)
+    return (
+      `Learned when ${w.count} ${BUILDINGS[w.standing].name.toLowerCase()}s stand.` +
+      far(state.buildings.filter((b) => b.type === w.standing).length)
+    );
+  if ('produced' in w)
+    return `Learned after ${w.total} ${w.produced} made.` + far(state.produced[w.produced]);
+  if ('nights' in w) return `Learned after ${w.nights} nights.` + far(nights(state));
+  if ('finds' in w) return `Learned after ${w.finds} finds searched.` + far(state.found.length);
+  if ('buildings' in w) return `Learned when ${w.buildings} buildings stand.`;
+  if ('searched' in w)
+    return `Learned by looking closer at ${FIND_NAMES[w.searched].toLowerCase()}.`;
+  return `Learned after ${w.explorations} trips by scouts.` + far(state.explored);
+}

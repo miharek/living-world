@@ -2,6 +2,26 @@
 
 A short log of decisions made while building. Newest milestone first.
 
+## Upgrades and what is still to learn, 17 December 2026
+
+The owner, after R4: "i have 8 building.. like no upgrading nothing i want stuff so i build
+explore, evovle". New rules were frozen until R4 was done; it is.
+
+- **Upgrades reuse the landmark raise**: one action, one level field, already saved. Any
+  building but a lantern and the landmarks grows twice, with a name for each level.
+- **An upgrade needs its helpers once more**, so it is not free output: it saves land and
+  asks for homes, which huts give by upgrading too. A landmark's helpers stay the same, so no
+  raised landmark in a saved world goes idle.
+- **An upgrade costs 3 and then 9 times the building's price**, steeper than a landmark's
+  doubling, because it adds the whole effect again and building another of a kind costs only
+  15% more.
+- **Locked buildings are shown, under "Still to learn" in the build row**, with what they do,
+  how they are learned and how far along that is ("Learned after 2000 wood made. 1240 so
+  far."). This reverses the earlier rule that the player never sees a list of what exists:
+  the owner could not tell there was more to build.
+- **One test changed meaning**: "is only for landmarks" now checks that a lantern stays as
+  it is, because only landmarks could be raised before.
+
 ## R4, a living world, 17 December 2026
 
 - **Drawing numbers for R4 live in `src/render/life.ts`, not `balance.ts`**, as colours and

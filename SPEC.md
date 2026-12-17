@@ -328,6 +328,18 @@ Rules:
   insights, and removing a raised landmark refunds half its building cost only.
   The sheet shows "Level 2 · ...", a "Raise to level 3 · 2800 stone, 1200 wood"
   button, and the reason when it cannot be done.
+- Upgrades (the owner, 17 December 2026: "no upgrading nothing"). The same
+  `raise` action upgrades any other building in place, twice, except a lantern
+  ("A lantern stays as it is"). Each level has its own name (hut, cottage,
+  house; woodcutter, logging camp, lumber yard; the table `GROWN` in
+  `sim/buildings.ts`), does the table effect once more (homes, output,
+  storage) and needs its helpers once more. A landmark's helpers never grow.
+  An upgrade costs the building's price times 3 for level 2 and times 9 for
+  level 3 (`UPGRADE` in `balance.ts`). Like a raise, it waits for the whole
+  price, and the sheet says calmly when it will be there. An upgraded building
+  stands 30% taller and 8% wider each level. At level 3 the button is gone and
+  "A house is as grown as it gets". Removing one refunds half its building
+  cost only. Saves already keep `level`, so nothing changes in the format.
 - Costs rise: each building of a kind already standing makes the next one of
   that kind cost 15% more, rounded. The table gives the first one's cost. The
   tenth woodcutter costs 35 wood. This keeps something worth saving for at any

@@ -1,5 +1,14 @@
-import { CLEAR, GATHER, RAISE_GROWTH } from '../balance';
-import { BUILDINGS, canBuild, costOf, level, type BuildingId } from './buildings';
+import { CLEAR, GATHER, RAISE_GROWTH, UPGRADE } from '../balance';
+import {
+  article,
+  BUILDINGS,
+  canBuild,
+  costOf,
+  GROWN,
+  level,
+  nameOf,
+  type BuildingId,
+} from './buildings';
 import { deliver, planAt } from './plans';
 import { addCapped, caps } from './economy';
 import { callOff, cannotSend, scout, send, tripTo } from './scouts';
@@ -121,10 +130,14 @@ function rest(state: State, x: number, y: number): Result {
   return { ok: true, state: { ...state, buildings } };
 }
 
-/** What raising a landmark one level costs: its building cost, doubled for each level. */
+/**
+ * What raising a building one level costs: its price, doubled for each level of a landmark,
+ * three times over for each upgrade of anything else.
+ */
 export function raiseCost(b: Placed): Partial<Record<Resource, number>> {
+  const growth = BUILDINGS[b.type].unique ? RAISE_GROWTH : UPGRADE.growth;
   return Object.fromEntries(
-    Object.entries(BUILDINGS[b.type].cost).map(([res, n]) => [res, n * RAISE_GROWTH ** level(b)]),
+    Object.entries(BUILDINGS[b.type].cost).map(([res, n]) => [res, n * growth ** level(b)]),
   );
 }
 
@@ -132,7 +145,10 @@ export function raiseCost(b: Placed): Partial<Record<Resource, number>> {
 export function cannotRaise(state: State, x: number, y: number): string | null {
   const b = state.buildings.find((p) => p.x === x && p.y === y);
   if (!b) return 'Nothing is built here';
-  if (!BUILDINGS[b.type].unique) return 'Only a landmark can be raised';
+  if (!BUILDINGS[b.type].unique) {
+    if (!GROWN[b.type]) return `${article(nameOf(b))} stays as it is`;
+    if (level(b) >= UPGRADE.most) return `${article(nameOf(b))} is as grown as it gets`;
+  }
   const price = raiseCost(b);
   const cap = caps(state);
   const short = RESOURCES.filter((res) => state.resources[res] < (price[res] ?? 0));
