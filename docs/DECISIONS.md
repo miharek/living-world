@@ -58,6 +58,13 @@ A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hou
     71; these come at about minute 93 and later, so placement keeps mattering. A boost can
     now name a building nearby as well as a terrain; any standing building counts, resting
     or not. New ids only, so saves are unchanged. Both fall within the bot's two hours.
+  - **Review 14 (a second depth review):**
+    - **A find can always be searched**; a full store leaves its part behind, and the
+      sheet says so first. Waiting kept a player who explores without spending at home
+      from ever searching standing stones (all four stores must have room), so star paths
+      never fired in that play style on 6 seeds.
+    - **Lanterns no longer count toward great works and timber yards.** They house, work
+      and store nothing, and 15 of them were the cheapest way to 25 buildings.
   - **A building's sheet names each reason it makes more**, not one lumped "162.5% more for
     where it stands". Found in a phone playtest of a late world: with side-by-side boosts
     the player could not tell which neighbour earned what.

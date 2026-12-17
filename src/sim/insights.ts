@@ -1,5 +1,5 @@
 import { EXPLORE, INSIGHT_NUMBERS as N } from '../balance';
-import type { BuildingId } from './buildings';
+import { BUILDINGS, type BuildingId } from './buildings';
 import { findAt, type FindId } from './finds';
 import type { Placed, Resource, State } from './state';
 import { nights } from './time';
@@ -169,7 +169,14 @@ function met(state: State, when: Condition): boolean {
   if ('produced' in when) return state.produced[when.produced] >= when.total;
   if ('nights' in when) return nights(state) >= when.nights;
   if ('finds' in when) return state.found.length >= when.finds;
-  if ('buildings' in when) return state.buildings.length >= when.buildings;
+  // Only buildings that house, work or store count, so cheap lanterns are no shortcut.
+  if ('buildings' in when)
+    return (
+      state.buildings.filter((b) => {
+        const def = BUILDINGS[b.type];
+        return def.homes || def.workers || def.storage;
+      }).length >= when.buildings
+    );
   if ('searched' in when)
     return state.found.some((t) => {
       const [x, y] = t.split(',').map(Number) as [number, number];

@@ -385,10 +385,10 @@ A gentle survival layer. Hard rule 4 still holds: nothing is ever lost.
   sand, a stone cairn on rock. A gold marker floats above each.
 - `{ type: 'search', x, y }` searches a find once, on explored land. It gives
   its resources, plus 10% for each tile of distance beyond the first 5, up to
-  the cap. While a store it fills is full, the find waits: the search button
-  is off and says "Stone storage is full. The find waits until there is
-  room.", as gathering does. A store already above its cap from an older save
-  keeps what it has.
+  the cap. A full store never blocks a search: what does not fit is left
+  behind, and the sheet says so first ("The stone store is full, so that part
+  would be left behind."). The lasting bonus counts either way. A store already
+  above its cap from an older save keeps what it has.
 - Rare and far out: a ring of standing stones lies on about 0.8% of the land
   tiles at least 15 from the start that hold no other find. It gives 60 wood,
   stone and food and 20 supplies before the distance bonus, so it makes every
@@ -426,9 +426,9 @@ around."
 | Old stories | 3 finds searched | Exploring reveals radius 4 | The old finds tell of lands farther out. Explorers now see more. | The old things your people found keep them talking at night. |
 | Granaries | 1,500 food made in total | Granary | Your people learned to keep grain dry and safe. | There is more food than there are baskets. |
 | Shipwrights | 12 explorations | Harbour | Your people learned to build boats that go farther out. | The explorers want to cross the water. |
-| Great works | 25 buildings stand | Lighthouse, long hall, stone tower | Your people want to build something that will last. | Your people sketch tall shapes in the dirt. |
+| Great works | 25 buildings stand (lanterns do not count) | Lighthouse, long hall, stone tower | Your people want to build something that will last. | Your people sketch tall shapes in the dirt. |
 | Fish racks | 12 nights have passed (after the first winter) | Smokehouses beside a fishing dock make 50% more | After a winter of smoked fish, your people dry the catch where it lands. | The smokehouse fires smell of the sea. |
-| Timber yards | 30 buildings stand | Sawmills within 2 tiles of a woodcutter make 25% more | Logs now go straight from the axe to the saw. | Logs pile up between the woodcutters and the sawmills. |
+| Timber yards | 30 buildings stand (lanterns do not count) | Sawmills within 2 tiles of a woodcutter make 25% more | Logs now go straight from the axe to the saw. | Logs pile up between the woodcutters and the sawmills. |
 | Star paths | A ring of standing stones searched | Exploring reveals radius 5 | The standing stones line up with the stars. Your explorers can find their way farther. | Travellers tell of rings of tall stones, far out past the edge of the map. |
 
 Preserving, old stories, granaries and shipwrights came after 0.1, in M8;

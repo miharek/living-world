@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FIND_CHANCE, FIND_MIN_DISTANCE, FINDS, RARE_FIND } from '../../src/balance';
-import { apply } from '../../src/sim/actions';
+import { apply, cannotSearch, leftBehind } from '../../src/sim/actions';
 import { canBuild } from '../../src/sim/buildings';
 import { findAt, findBonus, findGifts, lastingBonus } from '../../src/sim/finds';
 import { rates } from '../../src/sim/economy';
@@ -90,15 +90,19 @@ describe('searching', () => {
   });
 
   // Finds once filled stores past their cap, which made storage, time away and winter
-  // meaningless (Review 13). Now a find waits while a store it fills is full, as gathering does.
-  it('waits while a store it fills is full, and gives up to the cap', () => {
+  // meaningless (Review 13). A find then waited while any store it filled was full, which
+  // kept explorers from ever searching standing stones (Review 14). Now it gives what fits.
+  it('can always be searched, and gives what fits up to the cap', () => {
     const gifts = findGifts(first.find!, first.x, first.y);
     const res = Object.keys(gifts)[0] as keyof typeof gifts;
     const full = { ...world, resources: { ...world.resources, [res]: 150 } };
-    expect(apply(full, { type: 'search', x: first.x, y: first.y })).toEqual({
-      ok: false,
-      reason: `${res[0]!.toUpperCase()}${res.slice(1)} storage is full`,
-    });
+    expect(cannotSearch(full, first.x, first.y)).toBeNull();
+    const kept = apply(full, { type: 'search', x: first.x, y: first.y });
+    if (!kept.ok) throw new Error(kept.reason);
+    expect(kept.state.resources[res]).toBe(150);
+    expect(kept.state.found).toContain(`${first.x},${first.y}`);
+    expect(leftBehind(full, first.x, first.y)).toEqual([res]);
+    expect(leftBehind(world, first.x, first.y)).toEqual([]);
     const nearly = { ...world, resources: { ...world.resources, [res]: 149 } };
     const result = apply(nearly, { type: 'search', x: first.x, y: first.y });
     if (!result.ok) throw new Error(result.reason);

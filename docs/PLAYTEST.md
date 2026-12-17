@@ -174,3 +174,13 @@ from real play.
 | Idle      | 2/5   | Stores fill in 0 to 24 minutes; 1 hour away gives the same as 8.          | Partly: finds no longer overflow, and the away report says when the stores filled, so storage before leaving is a visible choice.             |
 | Strategy  | 2/5   | Producers pay for themselves in under 2 minutes; the age has no effect.   | Partly: the find bonus levels off; the age gives its lean's buildings 20% more and takes a lead of 3 to change.                               |
 | Survival  | 1/5   | Nobody was ever hungry in 7 runs.                                         | Fixed: winter eats three times as much and the smokehouse comes in autumn; an unprepared idle town now runs short.                            |
+
+## Review 14, 17 December 2026 (fresh depth review, unanchored, 4-hour simulated games)
+
+| Pillar    | Score | Finding                                                                                                          | Status                                                                                              |
+| --------- | ----- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Exploring | 2/5   | A straight-out explorer passed 17 to 26 rings of standing stones and searched none: finds waited on full stores. | Fixed: a find can always be searched, giving what fits. Next: new kinds of find at 30 and 60 tiles. |
+| Building  | 3/5   | The last insight comes at minute 95; 15 lanterns were the cheapest way to 25 buildings.                          | Partly: lanterns no longer count. Next: content after hour 2.                                       |
+| Idle      | 2/5   | Emptied at minute 120, wood refilled in 14 to 19 minutes; 2, 4 and 8 hours away gave the same.                   | Open: storage per resource, and producers bringing their own storage.                               |
+| Strategy  | 2/5   | Three different plans made within 4% of each other by minute 120; a store was full in every late sample.         | Open: sinks for the surplus, such as raising landmarks.                                             |
+| Survival  | 1/5   | One shared cap holds 1,650 food; a planned town was never hungry.                                                | Open: food storage of its own, from granaries and smokehouses.                                      |

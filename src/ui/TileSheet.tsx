@@ -1,7 +1,7 @@
 import type { Signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
 import { CLEAR, FINDS, GATHER, SEASON_FACTORS } from '../balance';
-import { cannotClear, cannotGather, cannotSearch, type Action } from '../sim/actions';
+import { cannotClear, cannotGather, cannotSearch, leftBehind, type Action } from '../sim/actions';
 import {
   BUILDINGS,
   canBuild,
@@ -86,8 +86,8 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
   } else if (findHere(s, t.x, t.y)) {
     const find = findHere(s, t.x, t.y)!;
     title = FIND_NAMES[find];
-    // A full store it fills disables the button, with the reason under it; the find waits.
-    const full = cannotSearch(s, t.x, t.y);
+    // A full store does not block searching; the sheet says first what it would leave behind.
+    const full = leftBehind(s, t.x, t.y);
     // Each find adds a little less than the last, so say what this one would add.
     const now = findBonus(s);
     const next = findBonus({ ...s, found: [...s.found, key(t.x, t.y)] });
@@ -102,12 +102,17 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
         </p>
         <button
           class="primary"
-          disabled={full !== null}
+          disabled={cannotSearch(s, t.x, t.y) !== null}
           onClick={() => act({ type: 'search', ...t })}
         >
           Search · {gains(findGifts(find, t.x, t.y))}
         </button>
-        {full && <p class="why">{full}. The find waits until there is room.</p>}
+        {full.length > 0 && (
+          <p class="why">
+            The {listOf(full)} {full.length > 1 ? 'stores are' : 'store is'} full, so that part
+            would be left behind.
+          </p>
+        )}
         <p class="note">
           And for good:{' '}
           {new Set(more.map((m) => m.pct)).size === 1

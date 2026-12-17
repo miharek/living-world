@@ -184,6 +184,9 @@ describe('insights', () => {
     for (let i = 0; i < 24; i++) s = place(s, 'hut');
     expect(fired(s, 'great-works')).toBe(0);
     expect(unlocked(s, 'lighthouse')).toBe(false);
+    // Lanterns light the way but house, work and store nothing, so they do not count.
+    const lit = discover({ ...s, buildings: [...s.buildings, { type: 'lantern', x: 30, y: 30 }] });
+    expect(fired(lit, 'great-works')).toBe(0);
     s = place(s, 'hut');
     expect(fired(s, 'great-works')).toBe(1);
     for (const id of ['lighthouse', 'long-hall', 'tower'] as const)

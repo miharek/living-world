@@ -102,11 +102,17 @@ export function cannotSearch(state: State, x: number, y: number): string | null 
   const find = findAt(state, x, y);
   if (!find) return 'Nothing to find here';
   if (state.found.includes(key(x, y))) return 'Already searched';
-  // The find waits while a store it fills is full, as gathering does, so nothing is wasted.
-  const full = (Object.keys(findGifts(find, x, y)) as Resource[]).find(
+  // Never blocked by a full store: what does not fit is left behind, and the sheet says so first.
+  return null;
+}
+
+/** What a find on (x, y) gives that a full store would leave behind, so the sheet can warn. */
+export function leftBehind(state: State, x: number, y: number): Resource[] {
+  const find = findAt(state, x, y);
+  if (!find) return [];
+  return (Object.keys(findGifts(find, x, y)) as Resource[]).filter(
     (res) => state.resources[res] >= caps(state),
   );
-  return full ? `${capital(full)} storage is full` : null;
 }
 
 /** Turns a forest or rock tile into grass, for its cost, giving what it held (SPEC 11a). */
