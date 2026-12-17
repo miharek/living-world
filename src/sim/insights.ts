@@ -212,7 +212,14 @@ export function exploreRadius(state: State): number {
  * for only when a boost applies, since rebuilding the explored set is not free.
  */
 export function boost(state: State, building: Placed, land = () => revealed(state)): number {
-  let factor = 1;
+  return placeBoosts(state, building, land).reduce((f, e) => f * e.factor, 1);
+}
+
+type Boost = Extract<Effect, { boost: BuildingId }>;
+
+/** The discovered boosts that apply to a building where it stands, so the sheet can name them. */
+export function placeBoosts(state: State, building: Placed, land = () => revealed(state)): Boost[] {
+  const out: Boost[] = [];
   for (const e of effects(state)) {
     if (!('boost' in e) || e.boost !== building.type) continue;
     const around = disc(building.x, building.y, e.radius);
@@ -224,9 +231,9 @@ export function boost(state: State, building: Placed, land = () => revealed(stat
       const known = land();
       near = around.some(([x, y]) => known.has(key(x, y)) && terrain(state, x, y) === e.near);
     }
-    if (near) factor *= e.factor;
+    if (near) out.push(e);
   }
-  return factor;
+  return out;
 }
 
 /** The first insight not yet found, for the world panel's hint. */

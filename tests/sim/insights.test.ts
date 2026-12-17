@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { apply } from '../../src/sim/actions';
-import { canBuild } from '../../src/sim/buildings';
+import { canBuild, surroundings } from '../../src/sim/buildings';
 import { advance, rates } from '../../src/sim/economy';
 import { findAt, findHere } from '../../src/sim/finds';
 import { boost, discover, exploreRadius, INSIGHTS, unlocked } from '../../src/sim/insights';
 import { newWorld, type State } from '../../src/sim/state';
-import { disc, terrain } from '../../src/sim/world';
-import { effectText } from '../../src/ui/text';
+import { disc, revealed, terrain } from '../../src/sim/world';
+import { effectText, placeReasons } from '../../src/ui/text';
 import { must, near, place, rich, spot } from './helpers';
 
 const DAY = 480;
@@ -232,6 +232,24 @@ describe('insights', () => {
     const after = discover({ ...s, found: [other, stones] });
     expect(fired(after, 'star-paths')).toBe(1);
     expect(exploreRadius(after)).toBe(5);
+  });
+
+  it('a building sheet names each reason it makes more where it stands', () => {
+    const s = place(place({ ...bare(), insights: ['fish-racks'] }, 'hut'), 'dock');
+    const dock = s.buildings[1]!;
+    const land = revealed(s);
+    const beside = { type: 'smokehouse' as const, x: dock.x + 1, y: dock.y };
+    const reasons = placeReasons(s, beside, land);
+    expect(reasons).toContain('50% more beside a fishing dock');
+    expect(placeReasons(s, { ...beside, x: dock.x + 6 }, land)).not.toContain(
+      '50% more beside a fishing dock',
+    );
+    // The water around it is named first, when there is more than one tile of it.
+    const around = surroundings(s, 'smokehouse', beside.x, beside.y, land);
+    expect(reasons).toEqual([
+      ...(around > 1 ? [`${(around - 1) * 100}% more for the water around it`] : []),
+      '50% more beside a fishing dock',
+    ]);
   });
 
   it('say what the late boosts give, beside or near', () => {

@@ -1,9 +1,8 @@
-import { BUILDINGS } from '../sim/buildings';
-import type { Effect } from '../sim/insights';
 import { AGE } from '../balance';
-import { unlocked } from '../sim/insights';
+import { BUILDINGS, surroundings, type BuildingId } from '../sim/buildings';
+import { placeBoosts, unlocked, type Effect } from '../sim/insights';
 import { favoured, type Age } from '../sim/lean';
-import type { Resource, State } from '../sim/state';
+import type { Placed, Resource, State } from '../sim/state';
 
 export const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 
@@ -59,10 +58,8 @@ export const gains = (list: Partial<Record<Resource, number>>) =>
 export function effectText(effect: Effect): string {
   if ('unlock' in effect)
     return `New to build: ${listOf([effect.unlock].flat().map((id) => BUILDINGS[id].name.toLowerCase()))}.`;
-  if ('beside' in effect) {
-    const where = effect.radius > 1 ? 'near' : 'beside';
-    return `${capital(plural(BUILDINGS[effect.boost].name))} ${where} a ${BUILDINGS[effect.beside].name.toLowerCase()} make ${num((effect.factor - 1) * 100)}% more.`;
-  }
+  if ('beside' in effect)
+    return `${capital(plural(BUILDINGS[effect.boost].name))} ${besideText(effect)} make ${num((effect.factor - 1) * 100)}% more.`;
   if ('boost' in effect)
     return `${BUILDINGS[effect.boost].name}s near ${effect.near} make ${num((effect.factor - 1) * 100)}% more.`;
   return `Exploring now shows land ${effect.exploreRadius} tiles around.`;
@@ -81,4 +78,22 @@ export function ageText(state: State): string {
     )
     .map((id) => plural(BUILDINGS[id].name));
   return names.length ? `${capital(listOf(names))} make ${AGE.bonus * 100}% more.` : '';
+}
+
+/** "beside a fishing dock", "near a woodcutter" */
+const besideText = (e: { beside: BuildingId; radius: number }) =>
+  `${e.radius > 1 ? 'near' : 'beside'} a ${BUILDINGS[e.beside].name.toLowerCase()}`;
+
+/**
+ * Why a building makes more where it stands, one reason each, so the player sees what moving
+ * it would cost: "75% more for the water around it", "50% more beside a fishing dock".
+ */
+export function placeReasons(state: State, b: Placed, land: Set<string>): string[] {
+  const pct = (f: number) => `${num((f - 1) * 100)}% more`;
+  const around = surroundings(state, b.type, b.x, b.y, land);
+  const out =
+    around > 1 ? [`${pct(around)} for the ${BUILDINGS[b.type].needsNearby} around it`] : [];
+  for (const e of placeBoosts(state, b, () => land))
+    out.push(`${pct(e.factor)} ${'beside' in e ? besideText(e) : `near ${e.near}`}`);
+  return out;
 }

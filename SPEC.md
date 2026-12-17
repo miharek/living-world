@@ -467,7 +467,9 @@ the lean like any building. The world panel says what the age gives, naming
 only buildings already discovered and leaving out the one-of-a-kind landmarks,
 and so does the toast when it changes while playing: "Your world has entered
 the Age of Chisels. Quarries and sawmills make 20% more." A building's sheet
-names the bonus apart from its place and the season.
+names the bonus apart from its place and the season. The place bonus is named
+reason by reason ("75% more for the water around it, 50% more beside a fishing
+dock"), so the player sees what moving or removing a neighbour would cost.
 
 ## 17. UI and controls
 

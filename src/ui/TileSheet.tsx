@@ -18,7 +18,7 @@ import { FIND_NAMES, findBonus, findGifts, findHere } from '../sim/finds';
 import { season, type Season } from '../sim/time';
 import { RESOURCES, type Resource, type State } from '../sim/state';
 import { key, revealed, terrain } from '../sim/world';
-import { amounts, capital, gains, listOf, num } from './text';
+import { amounts, capital, gains, listOf, num, placeReasons } from './text';
 
 type Tile = { x: number; y: number };
 
@@ -72,6 +72,7 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
           (on, i) => on && i !== index && BUILDINGS[s.buildings[i]!.type].workers > 0,
         )}
         factor={boost(s, s.buildings[index]!) * surroundings(s, type, t.x, t.y, land)}
+        place={placeReasons(s, s.buildings[index]!, land)}
         now={season(s)}
         work={hunger(s)}
         refund={costOf(s, type, s.buildings.filter((b) => b.type === type).length - 1)}
@@ -288,6 +289,7 @@ function BuildingInfo(props: {
   resting: boolean;
   others: boolean;
   factor: number;
+  place: string[];
   now: Season;
   work: number;
   refund: Partial<Record<Resource, number>>;
@@ -318,9 +320,8 @@ function BuildingInfo(props: {
     status = working
       ? `Working · ${amounts(made)} a minute`
       : `Needs a helper: build a home${props.others ? ', or rest another building' : ''}`;
-    // The bonus from where it stands and the season are said apart, so neither hides the other.
-    if (working && props.factor > 1)
-      status += `, ${num((props.factor - 1) * 100)}% more for where it stands`;
+    // Each bonus is said apart, so none hides another and the player sees what moving costs.
+    if (working) for (const why of props.place) status += `, ${why}`;
     if (working && props.age > 1)
       status += `, ${num((props.age - 1) * 100)}% more in ${props.ageName}`;
     if (working && seasonal !== 1)

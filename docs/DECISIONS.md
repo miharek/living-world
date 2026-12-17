@@ -58,6 +58,9 @@ A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hou
     71; these come at about minute 93 and later, so placement keeps mattering. A boost can
     now name a building nearby as well as a terrain; any standing building counts, resting
     or not. New ids only, so saves are unchanged. Both fall within the bot's two hours.
+  - **A building's sheet names each reason it makes more**, not one lumped "162.5% more for
+    where it stands". Found in a phone playtest of a late world: with side-by-side boosts
+    the player could not tell which neighbour earned what.
   - **A far find teaches something**: searching a ring of standing stones (only 15+ tiles
     out; 3 to 19 within 25 tiles on 40 sampled worlds) teaches star paths, and exploring
     then reveals radius 5. Its hint comes last, after the other late insights, and points
