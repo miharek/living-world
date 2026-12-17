@@ -10,6 +10,8 @@ import { helpers } from '../../src/sim/economy';
 import { newWorld, type State } from '../../src/sim/state';
 import { START_RESOURCES } from '../../src/balance';
 import { toSave } from '../../src/save/format';
+import { LIFE, people, pose } from '../../src/render/life';
+import { DAY_SECONDS, START_HOUR } from '../../src/balance';
 import { bigWorld } from '../sim/big';
 import { grow } from '../sim/player';
 import { centre, open, sheet } from './helpers';
@@ -853,6 +855,34 @@ test('a building short of stock is planned, waits in its scaffold, and can be ca
   await sheet(page).getByRole('button', { name: 'Cancel and get back 30 wood, 10 stone' }).click();
   await expect(sheet(page).getByRole('heading')).toHaveText('Grass');
   expect((await current(page)).resources).toMatchObject({ wood: 60, stone: 10 });
+});
+
+test('people walk to work at dawn, and a tap on one says who they are', async ({ page }) => {
+  // A small town on day 2, stopped while a woodcutter walks from home to work.
+  const { state } = grow(1, ['hut', 'woodcutter', 'storehouse']);
+  const p = people(state).find((q) => q.job !== undefined && q.toWork.length > 2)!;
+  const H = DAY_SECONDS / 24;
+  const leave = (24 + LIFE.leave + LIFE.spread * p.rest - START_HOUR) * H;
+  const time = leave + (p.toWork.length - 1) / 2 / LIFE.speed;
+  expect(pose(p, time).doing).toBe('to work');
+  await page.addInitScript(
+    (save) => localStorage.setItem('living-world.save', JSON.stringify(save)),
+    toSave({ ...state, time }, Date.now()),
+  );
+  await page.goto('/?still');
+  await page.waitForSelector('#scene canvas[data-frames]');
+  const { x, z } = pose(p, time);
+  const at = await page.evaluate(
+    ([px, pz]) => (window as unknown as Hooks).screenOf(px!, pz!),
+    [x, z],
+  );
+  await page.mouse.click(at.x, at.y - 6);
+  const card = page.locator('[data-person]');
+  await expect(card.getByRole('heading')).toHaveText(p.name);
+  await expect(card).toContainText('Walking to the woodcutter.');
+  await expect(card).toContainText('Lives in the hut. Works at the woodcutter.');
+  await card.getByRole('button', { name: 'Close' }).click();
+  await expect(card).toHaveCount(0);
 });
 
 test('a store that plans are taking from says so in the bar', async ({ page }) => {

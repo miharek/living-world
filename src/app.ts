@@ -1,3 +1,4 @@
+import { people } from './render/life';
 import { computed, effect, signal } from '@preact/signals';
 import { h, render } from 'preact';
 import {
@@ -69,6 +70,8 @@ async function load(): Promise<{ world: State; report: AwayReport | null; notice
 const loaded = await load();
 const state = signal(loaded.world);
 const selected = signal<{ x: number; y: number } | null>(null);
+/** A person tapped on the map, by their place in the list of people. */
+const who = signal<number | null>(null);
 const notice = signal<string | null>(null);
 const report = signal(loaded.report);
 const toasts = signal<string[]>(loaded.notice ? [loaded.notice] : []);
@@ -155,10 +158,15 @@ const view = createScene(
   state.value.origin,
   (tile) => {
     selected.value = tile;
+    who.value = null;
     notice.value = null;
   },
   // Stopped time in tests stops the water too, so frames come only when something changes.
   !still,
+  (i) => {
+    who.value = i;
+    selected.value = null;
+  },
 );
 // Escape closes the tile sheet; an open dialog handles its own Escape.
 addEventListener('keydown', (e) => {
@@ -313,7 +321,10 @@ effect(() => {
       return { type: type as Placed['type'], x: +x!, y: +y!, progress: +progress! };
     });
   view.setBuildings(buildings.value, idle(state.peek()), list);
+  view.setPeople(people(state.peek()));
 });
+// People walk by the game clock (REWORK R4).
+effect(() => view.setTime(state.value.time));
 // Stock is drawn where it is kept, in five sizes from empty to full (REWORK R2).
 const stock = computed(() => {
   const s = state.value;
@@ -425,6 +436,7 @@ render(
     name: worldName(state.value.seed),
     state,
     selected,
+    who,
     notice,
     report,
     toasts,

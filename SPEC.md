@@ -395,9 +395,7 @@ for example to grow a town into the woods or level a rock outcrop.
 - Each build card says what the building would make a minute on that tile,
   before season and hunger: "12 wood a minute here". A building's sheet says
   its bonus apart from the season's.
-- By day each working helper stands as a small figure at the building they
-  staff. When the lights come on at dusk they go home, so the workplaces are
-  empty at night.
+- Helpers go about their day (REWORK R4, drawing only; section 18a).
 
 ## 13. Gathering, production and time away
 
@@ -811,11 +809,44 @@ Palette:
 UI style: light glass cards over the scene, dark primary buttons with white
 text, outlined secondary buttons.
 
+### 18a. A living world (REWORK R4)
+
+All of this is drawing only. It follows from the state and the clock, is never
+saved, and changes nothing the rules compute (`src/render/life.ts`).
+
+- Each helper lives in a home: huts first, in the order built. Their name comes
+  from their home and place in it. Those with a job walk there over land at
+  dawn (setting out between 6:00 and 7:30), work by day at the building's
+  spot, and walk home from 18:00 to 19:30. At night they are indoors. A helper
+  without work sits by their door by day.
+- A worker carries what they make to the nearest building that stores it, then
+  walks back: one load of 4 every 40 to 120 seconds, faster for a busier
+  building. A crate shows over their head.
+- Paths wear into the ground along every way people walk: a sandy line, part of
+  the land's colour.
+- Tapping a person, when the tap is nearer them than the middle of the tile
+  under it, opens their card: name, what they are doing ("Carrying wood to the
+  storehouse."), where they live and work.
+- Deer graze in deer meadows and on grass by the forest by day (up to 6). Six
+  birds circle over the island by day, except in winter. Three fish jump from
+  the water now and then. A fox trots along the forest's edge from 18:00 to
+  21:00.
+- Trees sway, smoke rises from up to 10 homes, cloud shadows drift over the
+  ground by day, and crops grow through spring, stand in summer, turn gold in
+  autumn and are gone in winter.
+- Rain falls by day on half the days of spring and snow on most days of winter;
+  never in summer or autumn.
+- Reduced motion stops the water, the sway, the smoke, the weather and the
+  cloud shadows. People, scouts and animals still walk.
+- At most 150 moving things: 100 people, 20 animals and 30 puffs of smoke.
+
 Performance of the scene:
 
 - Instanced meshes, one per prop type. The ground, the island's sides and the
   water are one mesh each, built in chunks of 8 by 8 cells; a change rebuilds
   only the chunks whose cells changed.
+- People, their loads, animals and crops are one mesh, rebuilt as they move.
+  An instanced mesh with nothing in it is not drawn.
 - Pick cells by walking the tap ray down over the land's height, as drawn, to
   the first point under the ground or water inside the island. A ray that
   misses the island meets the mist at height 0. Do not raycast against

@@ -162,13 +162,8 @@ export const buildingModels = {
       box(0.16, 0.06, 0.34, 0.3, -0.06, 0.62, P.trunk, P.plank),
       box(0.12, 0.02, 0.06, 0.3, 0.0, 0.62, P.plank),
     ),
-  farm: () =>
-    merge(
-      box(0.86, 0.03, 0.86, 0, 0, 0, P.soil[0]),
-      ...[-0.3, -0.1, 0.1, 0.3].map((z) =>
-        box(0.8, 0.07, 0.1, 0, 0.03, z, P.tree, P.treeHighlight),
-      ),
-    ),
+  // The crops are drawn on their own, growing through the year (REWORK R4).
+  farm: () => box(0.86, 0.03, 0.86, 0, 0, 0, P.soil[0]),
   camp: () =>
     merge(
       prism(0.4, 0.42, -0.05, 0, 0, P.walls),
@@ -363,6 +358,35 @@ export const pieces = {
 
 /** A scaffold pole, half a tile tall, standing on y = 0. */
 export const pole = () => paint(new BoxGeometry(0.024, 0.5, 0.024).translate(0, 0.25, 0), P.plank);
+
+/** A farm's crop rows, white to be tinted green or gold, and stretched up as they grow. */
+export const crops = () =>
+  merge(
+    ...[-0.3, -0.1, 0.1, 0.3].map((z) => box(0.8, 0.07, 0.1, 0, 0.03, z, '#E4E4E4', '#FFFFFF')),
+  );
+
+/** Animals, facing +z (REWORK R4). */
+export const animals = {
+  deer: () =>
+    merge(
+      box(0.06, 0.05, 0.13, 0, 0.06, 0, '#A0703F'),
+      box(0.04, 0.05, 0.045, 0, 0.1, 0.075, '#8E6035'),
+      box(0.05, 0.06, 0.02, 0, 0, 0.045, '#6B4A2B'),
+      box(0.05, 0.06, 0.02, 0, 0, -0.045, '#6B4A2B'),
+    ),
+  fox: () =>
+    merge(
+      box(0.045, 0.035, 0.11, 0, 0.025, 0, '#C9652C'),
+      box(0.04, 0.035, 0.04, 0, 0.04, 0.065, '#C9652C'),
+      box(0.025, 0.025, 0.07, 0, 0.035, -0.085, '#E9DCCB'),
+    ),
+  bird: () =>
+    merge(
+      box(0.14, 0.006, 0.03, 0, 0, 0, '#39404C'),
+      box(0.025, 0.015, 0.05, 0, 0, 0.01, '#39404C'),
+    ),
+  fish: () => box(0.025, 0.03, 0.08, 0, -0.015, 0, '#A8BCC8'),
+};
 
 /** A helper at work: a tiny figure, 0.14 tall. */
 export const helper = () =>

@@ -2,6 +2,30 @@
 
 A short log of decisions made while building. Newest milestone first.
 
+## R4, a living world, 17 December 2026
+
+- **Drawing numbers for R4 live in `src/render/life.ts`, not `balance.ts`**, as colours and
+  light do: they move nothing the rules compute.
+- **Helpers walk the scouts' way**: four ways over land, found once when buildings change.
+  Near a harbour that can cross water, as scouts do.
+- **A load's rhythm starts when the worker arrives**, so nobody is seen mid-trip the moment
+  they reach work; the last trip of the day is skipped if it would end after they set out
+  home.
+- **People, loads, animals and crops are drawn as one mesh rebuilt each frame.** Each as its
+  own instanced mesh took the drawing budget to 45 calls against 40. Rebuilding at most
+  about 200 small shapes a frame is cheap. Stock piles no longer cast shadows, as finds
+  already didn't: 4 calls for shadows too small to see.
+- **An empty instanced mesh is hidden before each frame**: three.js counts a draw call for
+  it otherwise.
+- **The farm model is bare soil**; its rows are drawn apart so they can grow.
+- **A tap goes to a person only when it is nearer them than the tile's middle**, so a tap
+  on a building still opens the building, even with someone at its door.
+- **Reduced motion keeps walking** (REWORK R4): the frame loop runs while someone walks,
+  but the water, sway, smoke, weather and cloud shadows stand still or are hidden.
+- **Workers no longer vanish when the lights come on**: they walk home at dusk instead.
+- **Weather is drawing only and by day**: rain on half of spring's days, snow on most of
+  winter's, from 8:00 to 17:00, as 500 falling points.
+
 ## R3, scouts and finds, 17 December 2026
 
 - **An empty store that plans take from says "into plans" in the resource bar.** The owner

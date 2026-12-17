@@ -7,6 +7,7 @@ import {
   DirectionalLight,
   DoubleSide,
   HemisphereLight,
+  IcosahedronGeometry,
   InstancedMesh,
   type Material,
   Matrix4,
@@ -18,6 +19,8 @@ import {
   OctahedronGeometry,
   PCFSoftShadowMap,
   PlaneGeometry,
+  Points,
+  PointsMaterial,
   ReplaceStencilOp,
   Scene,
   Vector3,
@@ -33,6 +36,17 @@ import { key, type Terrain, type Tile } from '../sim/world';
 import { createCamera, START_YAW } from './camera';
 import { attachInput } from './input';
 import { createLand, WATER_LEVEL, type Land } from './land';
+import {
+  creatures,
+  growth,
+  habitats,
+  LIFE,
+  pose,
+  weather,
+  worn,
+  type Habitat,
+  type Person,
+} from './life';
 import { glowAt, lightDirection, lightingAt } from './lighting';
 import * as models from './models';
 import { PALETTE as P, SEASON_COLORS } from './palette';
@@ -214,6 +228,10 @@ export interface WorldView {
   setFinds(finds: Find[]): void;
   /** Draws the scouts walking, as of game time `time`; they walk on between calls. */
   setWalkers(walkers: Walker[], time: number): void;
+  /** Draws the island's people going about their day (REWORK R4). */
+  setPeople(people: Person[]): void;
+  /** The game time now: scouts and people walk on from it between calls. */
+  setTime(time: number): void;
   /** Highlights a tile, or nothing. */
   select(tile: { x: number; y: number } | null): void;
   /** Where the ground at a tile's centre shows on the canvas, in CSS pixels. */
@@ -238,6 +256,8 @@ export function createScene(
   origin: { x: number; y: number },
   onTap: (tile: { x: number; y: number } | null) => void,
   moving = true,
+  /** Gets the index of a person tapped, in the list given to setPeople. */
+  onPerson: (index: number) => void = () => undefined,
 ): WorldView {
   // The stencil lets the mist draw only where no land was drawn.
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, stencil: true });
@@ -306,6 +326,53 @@ export function createScene(
   let chosen: { x: number; y: number } | null = null;
   let hoverTile: { x: number; y: number } | null = null;
   let center = new Vector3();
+  // Trees sway a little, more at the top, each to its own beat (REWORK R4).
+  const swaying = solid(new MeshLambertMaterial({ vertexColors: true }));
+  swaying.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = time;
+    shader.vertexShader =
+      'uniform float uTime;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        #ifdef USE_INSTANCING
+          vec3 rootAt = instanceMatrix[3].xyz;
+        #else
+          vec3 rootAt = vec3(0.0);
+        #endif
+        float swayBy = sin(uTime * 1.2 + rootAt.x * 1.7 + rootAt.z * 1.3) * 0.05 * max(position.y, 0.0);
+        transformed.x += swayBy;
+        transformed.z += swayBy * 0.6;`,
+      );
+  };
+  // Soft cloud shadows drift across the ground.
+  const clouds = { value: 0 };
+  const groundMaterial = solid(new MeshLambertMaterial({ vertexColors: true }));
+  groundMaterial.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = time;
+    shader.uniforms.uClouds = clouds;
+    shader.vertexShader =
+      'varying vec2 vCloudAt;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\n  vCloudAt = (modelMatrix * vec4(transformed, 1.0)).xz;',
+      );
+    shader.fragmentShader =
+      'uniform float uTime;\nuniform float uClouds;\nvarying vec2 vCloudAt;\n' +
+      shader.fragmentShader.replace(
+        '#include <dithering_fragment>',
+        `#include <dithering_fragment>
+        vec2 cloudAt = vCloudAt * 0.11 + vec2(uTime * 0.018, uTime * 0.011);
+        float cloud = sin(cloudAt.x * 1.9 + sin(cloudAt.y * 1.3) * 1.6) *
+          sin(cloudAt.y * 1.7 + sin(cloudAt.x * 0.9) * 1.4);
+        gl_FragColor.rgb *= 1.0 - uClouds * 0.16 * smoothstep(0.25, 0.7, cloud);`,
+      );
+  };
+  let islandRadius = 4;
+  const meadows = () =>
+    findsNow
+      .filter((f) => f.kind === 'meadow' && !f.faint)
+      .map((f) => [f.x, f.y] as [number, number]);
   let hour = 8;
 
   /** Height of the ground or water a ring or marker sits on; the mist lies at 0. */
@@ -334,16 +401,21 @@ export function createScene(
   let queued = false;
   let dirty = false;
   let lastDraw = 0;
+  const reduced = () => document.documentElement.classList.contains('reduce-motion');
+  // Reduced motion stills the water, but people and scouts still walk (REWORK R4).
   const flowing = () =>
-    (moving || walkersNow.length > 0) &&
-    !document.hidden &&
-    !document.documentElement.classList.contains('reduce-motion');
+    !document.hidden && ((moving && (!reduced() || peopleWalking)) || walkersNow.length > 0);
   function frame(t: number) {
     queued = false;
     if (walkersNow.length && flowing()) placeWalkers();
+    if (peopleNow.length && flowing()) placePeople();
+    if (flowing()) placeLife();
     if (dirty || (flowing() && t - lastDraw >= 1000 / FPS - 2)) {
       lastDraw = t;
-      time.value = t / 1000;
+      // An empty instanced mesh would still cost a draw call.
+      for (const child of scene.children)
+        if (child instanceof InstancedMesh) child.visible = child.count > 0 && !child.userData.off;
+      if (!reduced()) time.value = t / 1000;
       renderer.render(scene, camera);
       // Lets end-to-end tests wait for a fresh frame.
       renderer.domElement.dataset.frames = String(++frames);
@@ -460,7 +532,19 @@ export function createScene(
     },
     twist: (angle) => setYaw(view.yaw + angle),
     twistEnd: () => turn(0),
-    tap: (px, py) => onTap(cellAt(px, py)),
+    tap(px, py) {
+      // A person tapped on, when the tap is nearer them than the middle of the tile under it.
+      const cell = cellAt(px, py);
+      const middle = cell ? screenOf(cell.x, cell.y) : null;
+      const toMiddle = middle ? Math.hypot(middle.x - px, middle.y - py) : Infinity;
+      const near = shown
+        .map((s) => ({ s, p: view.screenOf(s.x, s.z, s.y + 0.1) }))
+        .map(({ s, p }) => ({ i: s.i, d: Math.hypot(p.x - px, p.y - py) }))
+        .filter((c) => c.d <= 16 && c.d < toMiddle)
+        .sort((a, b) => a.d - b.d)[0];
+      if (near) onPerson(near.i);
+      else onTap(cell);
+    },
     hover(px, py) {
       keyed = false;
       hoverAt(cellAt(px, py));
@@ -598,7 +682,6 @@ export function createScene(
     return mesh;
   };
   // Figures cast no shadow: too small to show one, and it would cost a draw call.
-  let workers = empty(models.helper(), buildingMaterial);
   // Find markers glow a little, so they still show at night.
   let marks = empty(
     models.findMarker(),
@@ -637,8 +720,9 @@ export function createScene(
   // One mesh of pieces for each resource's piles.
   const piles = Object.fromEntries(
     RESOURCES.map((res) => {
+      // Small props: a shadow barely shows and would cost a draw call per resource.
       const mesh = empty(models.pieces[res].model(), buildingMaterial);
-      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.receiveShadow = true;
       return [res, mesh];
     }),
   ) as Record<Resource, InstancedMesh>;
@@ -646,10 +730,198 @@ export function createScene(
   // Scouts walking: where each is follows from the game clock, carried on between updates.
   let walkersNow: Walker[] = [];
   let walkClock = { game: 0, real: 0 };
+  /** Game time now: the last time given, carried on by the real clock while time runs. */
+  const clockNow = () =>
+    walkClock.game + (moving ? (performance.now() - walkClock.real) / 1000 : 0);
+  // People: where each is follows from the clock; workers stand at their building's spots.
+  let peopleNow: Person[] = [];
+  let peopleWalking = false;
+  let wornNow = new Set<string>();
+  let wornKey = '';
+  let workSpots = new Map<string, { x: number; y: number; z: number }>();
+  let shown: { i: number; x: number; y: number; z: number; facing: number }[] = [];
+  /** Loads held over the head, drawn with the animals. */
+  let carriedNow: { x: number; y: number; z: number; facing: number }[] = [];
+  // Animals, chimney smoke, the crops and the weather (REWORK R4): small things that move.
+  let habitat: Habitat | null = null;
+  // All the animals and loads in one mesh, rebuilt as they move: one draw call for all.
+  const kinds = {
+    ...models.animals,
+    person: models.helper,
+    crop: models.crops,
+    load: () => models.pieces.supplies.model().scale(0.45, 0.45, 0.45),
+  };
+  const shapes = Object.fromEntries(
+    Object.entries(kinds).map(([kind, model]) => {
+      const g = model();
+      const part = (name: string) => g.getAttribute(name).array as Float32Array;
+      return [kind, { pos: part('position'), normal: part('normal'), color: part('color') }];
+    }),
+  ) as Record<keyof typeof kinds, Record<'pos' | 'normal' | 'color', Float32Array>>;
+  // Room for every animal, every person and their load, and the crops of 60 farms.
+  const herdRoom =
+    (LIFE.animals + 2 * LIFE.most + 60) *
+    Math.max(...Object.values(shapes).map((s) => s.pos.length));
+  const herd = new Mesh(
+    new BufferGeometry()
+      .setAttribute('position', new BufferAttribute(new Float32Array(herdRoom), 3))
+      .setAttribute('normal', new BufferAttribute(new Float32Array(herdRoom), 3))
+      .setAttribute('color', new BufferAttribute(new Float32Array(herdRoom), 3)),
+    buildingMaterial,
+  );
+  herd.frustumCulled = false;
+  herd.visible = false;
+  scene.add(herd);
+  let puffs = empty(
+    new IcosahedronGeometry(1, 0),
+    new MeshLambertMaterial({
+      color: '#EDEDF0',
+      transparent: true,
+      opacity: 0.5,
+      depthWrite: false,
+    }),
+  );
+  let chimneys: { x: number; y: number; z: number }[] = [];
+  const DROPS = 500;
+  const drops = new Points(
+    new BufferGeometry().setAttribute(
+      'position',
+      new BufferAttribute(new Float32Array(DROPS * 3), 3),
+    ),
+    new PointsMaterial({
+      sizeAttenuation: false,
+      transparent: true,
+      opacity: 0.75,
+      depthWrite: false,
+    }),
+  );
+  drops.frustumCulled = false;
+  drops.visible = false;
+  scene.add(drops);
+  const RIPE = new Color('#D9B44A');
+  const WHITE = new Color('#FFFFFF');
+  const GREEN = new Color(P.tree);
+  function placeLife() {
+    const now = clockNow();
+    // Animals, by the game clock.
+    // Crops grow through the year.
+    const g = growth(now);
+    const farms = g.height > 0 ? placed.filter((b) => b.type === 'farm').slice(0, 60) : [];
+    const out: {
+      kind: keyof typeof kinds;
+      x: number;
+      y: number;
+      z: number;
+      facing: number;
+      stretch?: number;
+      tint?: Color;
+    }[] = [
+      ...(habitat ? creatures(habitat, now) : []).map((c) => ({
+        ...c,
+        y: groundAt(c.x, c.z) + c.lift,
+      })),
+      ...shown.map((s) => ({ ...s, kind: 'person' as const })),
+      ...carriedNow.map((c) => ({ ...c, kind: 'load' as const, y: c.y + 0.17 })),
+      ...farms.map((b) => ({
+        kind: 'crop' as const,
+        x: b.x,
+        y: baseOf(b),
+        z: b.y,
+        facing: turnOf(b),
+        stretch: g.height,
+        tint: g.ripe ? RIPE : GREEN,
+      })),
+    ];
+    const [pos, normal, color] = (['position', 'normal', 'color'] as const).map(
+      (name) => herd.geometry.getAttribute(name) as BufferAttribute,
+    ) as [BufferAttribute, BufferAttribute, BufferAttribute];
+    let v = 0;
+    for (const c of out) {
+      const shape = shapes[c.kind];
+      const [cos, sin] = [Math.cos(c.facing), Math.sin(c.facing)];
+      const [stretch, tint] = [c.stretch ?? 1, c.tint ?? WHITE];
+      for (let i = 0; i < shape.pos.length; i += 3, v++) {
+        const [px, py, pz] = [shape.pos[i]!, shape.pos[i + 1]!, shape.pos[i + 2]!];
+        const [nx, ny, nz] = [shape.normal[i]!, shape.normal[i + 1]!, shape.normal[i + 2]!];
+        // Turned about the up axis, as an Object3D's rotation.y turns it.
+        pos.setXYZ(v, c.x + px * cos + pz * sin, c.y + py * stretch, c.z - px * sin + pz * cos);
+        normal.setXYZ(v, nx * cos + nz * sin, ny, -nx * sin + nz * cos);
+        color.setXYZ(
+          v,
+          shape.color[i]! * tint.r,
+          shape.color[i + 1]! * tint.g,
+          shape.color[i + 2]! * tint.b,
+        );
+      }
+    }
+    herd.geometry.setDrawRange(0, v);
+    pos.needsUpdate = normal.needsUpdate = color.needsUpdate = true;
+    herd.visible = v > 0;
+    // Smoke rises from homes, by the drawing clock, so it stills with reduced motion.
+    const t = time.value;
+    const smoke = chimneys.flatMap((c, n) =>
+      [0, 1, 2].map((k) => ({ c, ph: (t / 4 + k / 3 + n * 0.37) % 1 })),
+    );
+    if (smoke.length > puffs.instanceMatrix.count) puffs = grow(puffs, smoke.length * 2);
+    smoke.forEach(({ c, ph }, k) => {
+      dummy.position.set(c.x + 0.12 * ph, c.y + 0.42 * ph, c.z + 0.05 * ph);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.setScalar(0.03 + 0.05 * ph);
+      dummy.updateMatrix();
+      puffs.setMatrixAt(k, dummy.matrix);
+    });
+    dummy.scale.setScalar(1);
+    puffs.count = smoke.length;
+    puffs.visible = smoke.length > 0;
+    puffs.instanceMatrix.needsUpdate = true;
+    // Rain in spring, snow in winter, falling over the island; none with reduced motion.
+    const sky = reduced() ? null : weather(seed, now);
+    drops.visible = !!sky && !!land;
+    if (!sky || !land) return;
+    const material = drops.material as PointsMaterial;
+    material.color.set(sky === 'rain' ? '#C9D7E8' : '#FFFFFF');
+    material.size = sky === 'rain' ? 1.6 : 3;
+    const fall = sky === 'rain' ? 5 : 0.5;
+    const fallen = drops.geometry.getAttribute('position') as BufferAttribute;
+    for (let i = 0; i < DROPS; i++) {
+      const [a, b, c] = [hash2(seed, i, 1), hash2(seed, i, 2), hash2(seed, i, 3)];
+      const drift = sky === 'snow' ? 0.2 * Math.sin(t * 0.8 + i) : 0;
+      fallen.setXYZ(
+        i,
+        center.x + (a - 0.5) * 2 * islandRadius + drift,
+        4 - ((c * 4 + t * fall) % 4),
+        center.z + (b - 0.5) * 2 * islandRadius,
+      );
+    }
+    fallen.needsUpdate = true;
+  }
+  function placePeople() {
+    const now = clockNow();
+    const carried: { x: number; y: number; z: number; facing: number }[] = [];
+    const placed: ((typeof shown)[number] & { facing: number })[] = [];
+    let walking = false;
+    peopleNow.forEach((p, i) => {
+      const q = pose(p, now);
+      if (q.doing === 'asleep' || q.doing === 'home') return;
+      if (q.doing === 'working') {
+        const spot = workSpots.get(`${p.job},${p.slot}`);
+        if (spot) placed.push({ i, ...spot, facing: 0 });
+        return;
+      }
+      if (q.doing !== 'idle') walking = true;
+      const at = { i, x: q.x, y: groundAt(q.x, q.z), z: q.z, facing: q.facing };
+      placed.push(at);
+      if (q.carrying) carried.push(at);
+    });
+    // A load held over the head: a small crate of what they make, drawn with the animals.
+    carriedNow = carried;
+    shown = placed;
+    peopleWalking = walking;
+  }
   let scouts = empty(models.helper(), buildingMaterial);
   scouts.castShadow = true;
   function placeWalkers() {
-    const now = walkClock.game + (performance.now() - walkClock.real) / 1000;
+    const now = clockNow();
     if (walkersNow.length > scouts.instanceMatrix.count)
       scouts = grow(scouts, walkersNow.length * 2);
     walkersNow.forEach((w, i) => {
@@ -710,18 +982,20 @@ export function createScene(
       .map((b) => key(b.x, b.y))
       .sort()
       .join(' ');
-    land = createLand({ seed, origin, tiles: tilesNow, pads, season: seasonNow });
+    land = createLand({ seed, origin, tiles: tilesNow, pads, season: seasonNow, worn: wornNow });
     const meshes = buildTerrain(land, seasonNow, terrainCache);
-    const ground = new Mesh(meshes.ground, solid(new MeshLambertMaterial({ vertexColors: true })));
+    const ground = new Mesh(meshes.ground, groundMaterial);
     ground.receiveShadow = true;
     const walls = new Mesh(meshes.walls, solid(new MeshLambertMaterial({ vertexColors: true })));
     const water = new Mesh(meshes.water, waterMaterial(time));
     water.receiveShadow = true;
-    const props = layout(seed, land, tilesNow, frontierNow, seasonNow);
+    const props = layout(seed, land, tilesNow, frontierNow, seasonNow, swaying);
     landMeshes = [ground, walls, water, ...props.batches.map(instanced)];
     scene.add(...landMeshes);
 
     center = props.center;
+    islandRadius = props.radius;
+    habitat = habitats(seed, tilesNow, meadows());
     shadowCam.left = shadowCam.bottom = -props.radius;
     shadowCam.right = shadowCam.top = props.radius;
     shadowCam.updateProjectionMatrix();
@@ -813,26 +1087,28 @@ export function createScene(
     });
     markers.count = marked.length;
     markers.instanceMatrix.needsUpdate = true;
-    // Helpers stand at the buildings they staff, on the ground there.
-    const spots = placed.flatMap((b, i) => {
-      const need = BUILDINGS[b.type].workers;
-      if (!need || idleNow[i]) return [];
-      const t = turnOf(b);
-      const water = terrainOf.get(key(b.x, b.y)) === 'water';
-      return (WORK_SPOTS[b.type] ?? [WORK_SPOT]).slice(0, need).map((spot) => {
-        const p = around(b, spot, t);
-        return { ...p, y: p.y + (water ? 0 : groundAt(p.x, p.z)) };
+    // Where each worker stands at the building they staff, on the ground there.
+    workSpots = new Map(
+      placed.flatMap((b, i) => {
+        const need = BUILDINGS[b.type].workers;
+        if (!need || idleNow[i]) return [];
+        const t = turnOf(b);
+        const water = terrainOf.get(key(b.x, b.y)) === 'water';
+        return (WORK_SPOTS[b.type] ?? [WORK_SPOT]).slice(0, need).map((spot, slot) => {
+          const p = around(b, spot, t);
+          return [`${i},${slot}`, { ...p, y: p.y + (water ? 0 : groundAt(p.x, p.z)) }] as const;
+        });
+      }),
+    );
+    placePeople();
+    chimneys = placed
+      .filter((b) => BUILDINGS[b.type].homes > 0)
+      .slice(0, 10)
+      .map((b) => {
+        const p = around(b, [0.14, 0, -0.12], turnOf(b));
+        return { ...p, y: baseOf(b) + 0.5 * tall(b) };
       });
-    });
-    if (spots.length > workers.instanceMatrix.count) workers = grow(workers, spots.length * 2);
-    spots.forEach((p, i) => {
-      dummy.position.set(p.x, p.y, p.z);
-      dummy.rotation.set(0, 0, 0);
-      dummy.updateMatrix();
-      workers.setMatrixAt(i, dummy.matrix);
-    });
-    workers.count = spots.length;
-    workers.instanceMatrix.needsUpdate = true;
+    placeLife();
     lit = placed.flatMap((b) => {
       const l = LIGHTS[b.type];
       if (!l) return [];
@@ -976,7 +1252,10 @@ export function createScene(
     },
     setFinds(finds) {
       findsNow = finds;
-      if (land) placeFinds();
+      if (land) {
+        placeFinds();
+        habitat = habitats(seed, tilesNow, meadows());
+      }
       requestRender();
     },
     setWalkers(walkers, time) {
@@ -985,6 +1264,29 @@ export function createScene(
       placeWalkers();
       requestRender();
       if (walkers.length && flowing()) schedule();
+    },
+    setPeople(list) {
+      peopleNow = list;
+      const steps = worn(list);
+      const next = [...steps].sort().join(' ');
+      if (next !== wornKey) {
+        // The ground wears where people walk: drawn into the land's colour.
+        wornKey = next;
+        wornNow = steps;
+        if (land) buildLand();
+      } else placePeople();
+      requestRender();
+      if (flowing()) schedule();
+    },
+    setTime(t) {
+      walkClock = { game: t, real: performance.now() };
+      if (!peopleNow.length || flowing()) return;
+      // Not drawing every frame: draw when someone shows, goes in or sets out.
+      const before = shown.map((s) => `${s.i} ${s.x} ${s.z}`).join();
+      placePeople();
+      placeLife();
+      if (shown.map((s) => `${s.i} ${s.x} ${s.z}`).join() !== before) requestRender();
+      if (flowing()) schedule();
     },
     setShadows(on) {
       sun.castShadow = on;
@@ -1010,6 +1312,8 @@ export function createScene(
     },
     setHour(h) {
       hour = h;
+      // Cloud shadows drift over the land by day; none with reduced motion.
+      clouds.value = !reduced() && h >= 7 && h < 18.5 ? 1 : 0;
       const l = lightingAt(hour);
       sun.color.copy(l.sun);
       sun.intensity = l.sunIntensity;
@@ -1020,9 +1324,7 @@ export function createScene(
       const g = glowAt(hour);
       (pools.material as MeshBasicMaterial).opacity = 0.45 * g;
       (bulbs.material as MeshBasicMaterial).opacity = 0.95 * g;
-      pools.visible = bulbs.visible = g > 0;
-      // Workers go home when the lights come on.
-      workers.visible = g < 0.5;
+      pools.userData.off = bulbs.userData.off = !(g > 0);
       container.style.background = `linear-gradient(#${l.skyTop.getHexString()}, #${l.skyBottom.getHexString()})`;
       requestRender();
     },
@@ -1051,6 +1353,7 @@ function layout(
   tiles: Tile[],
   frontier: [number, number][],
   season: Season,
+  swaying: MeshLambertMaterial,
 ) {
   const C = SEASON_COLORS[season];
   const smooth = solid(new MeshLambertMaterial({ vertexColors: true }));
@@ -1063,8 +1366,8 @@ function layout(
     castShadow,
   });
   const trunks = batch(models.trunk(), smooth, true);
-  const round = batch(models.crown(), smooth, true);
-  const pines = batch(models.pineCrown(), smooth, true);
+  const round = batch(models.crown(), swaying, true);
+  const pines = batch(models.pineCrown(), swaying, true);
   const peaks = batch(models.peak(), faceted, true);
   const stones = batch(models.rocks(), faceted, true);
   const glints = batch(models.glint());

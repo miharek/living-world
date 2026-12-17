@@ -51,7 +51,13 @@ export interface LandInput {
   /** Cells with a building on land: the ground under them is flattened. */
   pads?: { x: number; y: number }[];
   season: Season;
+  /** Steps people walk between cells, as `x,y,h` and `x,y,v` (render/life.ts): worn paths. */
+  worn?: Set<string>;
 }
+
+/** A worn path's colour, and how far either side of its line it shows. */
+const PATH = new Color('#B9A27A');
+const PATH_WIDTH = 0.16;
 
 export interface Land {
   /** Ground height: the bed under water. */
@@ -116,7 +122,23 @@ function cellHeight(kind: Terrain, e: number): number {
   }
 }
 
-export function createLand({ seed, origin, tiles, pads = [], season }: LandInput): Land {
+export function createLand({
+  seed,
+  origin,
+  tiles,
+  pads = [],
+  season,
+  worn = new Set(),
+}: LandInput): Land {
+  /** How worn the ground is at a point: 1 on a path's line, fading to 0 at PATH_WIDTH. */
+  const wear = (x: number, z: number) => {
+    if (!worn.size) return 0;
+    const [rx, rz, fx, fz] = [Math.round(x), Math.round(z), Math.floor(x), Math.floor(z)];
+    let d = PATH_WIDTH;
+    if (worn.has(`${fx},${rz},h`)) d = Math.min(d, Math.abs(z - rz));
+    if (worn.has(`${rx},${fz},v`)) d = Math.min(d, Math.abs(x - rx));
+    return 1 - d / PATH_WIDTH;
+  };
   const C = SEASON_COLORS[season];
   const xs = tiles.map((t) => t.x);
   const ys = tiles.map((t) => t.y);
@@ -264,7 +286,8 @@ export function createLand({ seed, origin, tiles, pads = [], season }: LandInput
       }
       const m =
         1 + MOTTLE * 2 * (valueNoise(seed ^ 0x51ed, x * MOTTLE_GRAIN, z * MOTTLE_GRAIN) - 0.5);
-      return out.setRGB((r / sw) * m, (g / sw) * m, (b / sw) * m);
+      out.setRGB((r / sw) * m, (g / sw) * m, (b / sw) * m);
+      return out.lerp(PATH, 0.55 * wear(x, z));
     },
     kindAt(x, z) {
       const ix = Math.floor(x);
@@ -302,7 +325,10 @@ export function createLand({ seed, origin, tiles, pads = [], season }: LandInput
     code(x, y) {
       const i = at(x, y);
       if (i < 0 || !open[i]) return '.';
-      return 'wsgfr'[kind[i]!]! + (Number.isNaN(padAt[i]!) ? '' : '*');
+      const path = [`${x},${y},h`, `${x - 1},${y},h`, `${x},${y},v`, `${x},${y - 1},v`].some((s) =>
+        worn.has(s),
+      );
+      return 'wsgfr'[kind[i]!]! + (Number.isNaN(padAt[i]!) ? '' : '*') + (path ? '~' : '');
     },
     top,
     bounds,

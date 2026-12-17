@@ -7,6 +7,7 @@ import type { Age } from '../sim/lean';
 import type { State } from '../sim/state';
 import { AwayModal } from './AwayModal';
 import { Intro } from './Intro';
+import { PersonCard } from './PersonCard';
 import { Pops, type Pop } from './Pops';
 import { TileSheet } from './TileSheet';
 import { Toasts } from './Toasts';
@@ -17,6 +18,7 @@ interface Props {
   name: string;
   state: Signal<State>;
   selected: Signal<{ x: number; y: number } | null>;
+  who: Signal<number | null>;
   notice: Signal<string | null>;
   report: Signal<AwayReport | null>;
   toasts: Signal<string[]>;
@@ -89,6 +91,7 @@ export function Game(props: Props) {
           panel.value = 'ledger';
         }}
       />
+      <PersonCard state={state} who={props.who} />
       {modal}
     </>
   );
