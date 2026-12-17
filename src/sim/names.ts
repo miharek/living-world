@@ -1,4 +1,4 @@
-import { placeAt, type FindId, type SightId } from './finds';
+import { findAt, placeAt, type FindId, type SightId, type Trail } from './finds';
 import { hash2 } from './hash';
 import { AROUND, natural, type Land, type Terrain } from './world';
 
@@ -230,4 +230,18 @@ export const placeWhere = (land: Land, x: number, y: number) => WHERE[natural(la
 export function foundLine(land: Land, e: { x: number; y: number; by: string }): string {
   const name = placeName(land, placeAt(land, e.x, e.y)!, e.x, e.y);
   return `${e.by} found ${name.replace(/^The /, 'the ')} ${placeWhere(land, e.x, e.y)}.`;
+}
+
+/** How each kind of old place points the way (docs/LOOP.md, cycle 3); {to} is the place. */
+const TRAIL_LINES: Record<string, string> = {
+  ruins: 'Among the ruins, an arrow cut in stone points the way to {to}.',
+  cairn: 'The cairn was raised to show the way to {to}.',
+  stones: 'The tallest stones line up with {to}.',
+};
+
+/** Where an old place points, said as its card and its toast say it. */
+export function trailLine(land: Land, x: number, y: number, to: Trail, reached = false): string {
+  const name = placeName(land, to.kind, to.x, to.y).replace(/^The /, 'the ');
+  const line = TRAIL_LINES[findAt(land, x, y)!]!.replace('{to}', name);
+  return `${line} ${reached ? 'Your scouts have been there.' : 'The way is marked at the edge of the mist.'}`;
 }

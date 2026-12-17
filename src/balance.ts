@@ -371,3 +371,9 @@ export const SIGHT_GLIMPSE = { from: 15, within: 0 };
  * forth only loses.
  */
 export const TRADE = { lot: 20, gets: [10, 13, 15] } as const;
+
+/**
+ * Trails (docs/LOOP.md, cycle 3): once looked at, these old places point the way to a sight this
+ * far from them, farther from home than they are.
+ */
+export const TRAIL = { kinds: ['ruins', 'cairn', 'stones'], from: 6, to: 16 } as const;

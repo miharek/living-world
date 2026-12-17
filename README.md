@@ -42,6 +42,8 @@ Milestones M0 to M9, and steps R1 to R4 of the direction change (`docs/REWORK.md
   standing stones, and places that are only worth seeing: great trees, waterfalls, deer
   meadows, herons, old bridges, lookouts, hot springs and caves. The journal in the world
   panel lists them all, with who found each and a way there.
+- Trails: ruins, cairns and standing stones, once looked at, point the way to a sight out in
+  the mist. An amber ring marks where the way goes on.
 - A market, learned once two storehouses stand, trades 20 of one store for 10 of another,
   more once upgraded.
 - Bricks: a kiln by the water fires them, and brick houses are home for five. Learned with

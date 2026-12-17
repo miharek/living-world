@@ -2,6 +2,18 @@
 
 A short log of decisions made while building. Newest milestone first.
 
+## Loop cycle 3, trails (Explore), 17 December 2026
+
+- **Evolve:** the game lacked a reason to explore in a direction; the mist was the same all
+  round. Trails give a choice of where to send the next scout.
+- **Trails end at sights only**, which give nothing but something to see, so following one is
+  for the place and its name.
+- **The way is marked on the edge, not at the sight.** A faint sight drawn beyond the edge
+  would float in the sky, as the owner saw before (`SIGHT_GLIMPSE`).
+- **Found in the UX review:** a phone's tile card, with "Still to learn" open, grew past the
+  top of the screen. It now stops at 60% and scrolls (commit 902fd3c). The find's Details now
+  say that old places can point the way.
+
 ## What things are for, and a UX review every cycle, 17 December 2026
 
 The owner, during cycle 3: "i basicalyu finished the game? i leqarned everythig whic hdidnt

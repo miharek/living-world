@@ -1,6 +1,6 @@
 import type { Signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
-import { CLEAR, FINDS, GATHER, TRADE, WELL_FED } from '../balance';
+import { CLEAR, FINDS, GATHER, TRADE, TRAIL, WELL_FED } from '../balance';
 import { cannotTrade, tradeRate } from '../sim/market';
 import {
   cannotClear,
@@ -27,7 +27,7 @@ import { blocked, needOf, nextCost, planAt, planCost, planReady, readyIn } from 
 import { Cost, Icon } from './Cost';
 import { exploreCost } from '../sim/explore';
 import { cannotSend, scoutFor, tripTo } from '../sim/scouts';
-import { personAt, placeLine, placeName } from '../sim/names';
+import { personAt, placeLine, placeName, trailLine } from '../sim/names';
 import { boost, learnedWhen, unlocked } from '../sim/insights';
 import { teachesAt } from '../sim/research';
 import { AGE_NAMES, ageBoost, type Age } from '../sim/lean';
@@ -40,6 +40,8 @@ import {
   placeAt,
   siteBoost,
   siteOf,
+  trailEdges,
+  trailFrom,
   type Site,
 } from '../sim/finds';
 import { season, type Season } from '../sim/time';
@@ -115,10 +117,14 @@ export function TileSheet({ state, tile, notice, act, close, ledger, research }:
     } else {
       const why = cannotSend(s, t.x, t.y);
       const home = scoutFor(s, t.x, t.y);
+      // A warm ring here: a trail goes on from this cell (docs/LOOP.md, cycle 3).
+      const way = trailEdges(s).find((e) => e.x === t.x && e.y === t.y && e.to.x !== t.x);
       body = (
         <>
           <p class="status">
             Mist. {home ? `${personAt(s.seed, ...home)} can walk out and see what lies here.` : ''}
+            {way &&
+              ` The way to ${placeName(s, way.kind, way.to.x, way.to.y).replace(/^The /, 'the ')} goes on from here.`}
           </p>
           <button
             class="primary"
@@ -267,6 +273,8 @@ export function TileSheet({ state, tile, notice, act, close, ledger, research }:
               ? `${listOf(more.map((m) => m.res))} made ${more[0]!.pct}% faster.`
               : `${listOf(more.map((m) => `${m.res} ${m.pct}%`))} faster.`}
             {siteOf(find) && ` ${siteText(siteOf(find)!)}`}
+            {(TRAIL.kinds as readonly string[]).includes(find) &&
+              ' Old places like this can point the way to somewhere farther out.'}
           </p>
         </details>
       </>
@@ -298,12 +306,15 @@ export function TileSheet({ state, tile, notice, act, close, ledger, research }:
       (id) => BUILDINGS[id].placedOn.includes(kind) && !unlocked(s, id),
     );
     const site = s.found.includes(key(t.x, t.y)) ? siteOf(findAt(s, t.x, t.y)) : undefined;
+    // Where an old place points, once it has been looked at (docs/LOOP.md, cycle 3).
+    const trail = s.found.includes(key(t.x, t.y)) ? trailFrom(s, t.x, t.y) : null;
     body = (
       <>
         {place && (
           <p class="note">
             {placeLine(s, place, t.x, t.y)}
             {site && ` ${siteText(site)}`}
+            {trail && ` ${trailLine(s, t.x, t.y, trail, land.has(key(trail.x, trail.y)))}`}
           </p>
         )}
         {gives && (

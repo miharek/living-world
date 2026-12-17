@@ -5,7 +5,7 @@ import { newWorld, noResources, type State } from '../../src/sim/state';
 import { apply } from '../../src/sim/actions';
 import { advance } from '../../src/sim/economy';
 import { canBuild } from '../../src/sim/buildings';
-import { findHere } from '../../src/sim/finds';
+import { findAt, findHere, trailFrom } from '../../src/sim/finds';
 import { disc, revealed } from '../../src/sim/world';
 import { play } from '../sim/bot';
 import { centre, open } from './helpers';
@@ -241,6 +241,47 @@ test.describe('phone', () => {
       await page.waitForSelector('[data-tile]');
       await page.waitForTimeout(400);
       await page.screenshot({ path: 'screenshots/phone-market-card.png' });
+    });
+  }
+
+  // docs/LOOP.md, cycle 3: an old place looked at, and the sight it points to in the mist.
+  for (const [name, hour] of [
+    ['trail-day', 12.5],
+    ['trail-night', 22],
+  ] as const) {
+    test(name, async ({ page }) => {
+      const base = newWorld(1);
+      const [x, y] = disc(0, 0, 30)
+        .filter(([a, b]) => findAt(base, a, b) === 'ruins' || findAt(base, a, b) === 'cairn')
+        .filter(([a, b]) => trailFrom(base, a, b))
+        .sort((a, b) => Math.hypot(...a) - Math.hypot(...b))[0]!;
+      const s: State = { ...base, reveals: [...base.reveals, [x!, y!, 2]], found: [`${x},${y}`] };
+      await openSaved(page, at(s, hour));
+      const where = () =>
+        page.evaluate(
+          ([px, py]) =>
+            (
+              window as unknown as { screenOf: (x: number, y: number) => { x: number; y: number } }
+            ).screenOf(px!, py!),
+          [x, y],
+        );
+      // Dragged into the middle of the screen, so the sight beyond it shows too.
+      const from = await where();
+      const c = centre(page);
+      await page.mouse.move(c.x, c.y + 80);
+      await page.mouse.down();
+      await page.mouse.move(c.x + (c.x - from.x), c.y + 80 + (c.y - from.y), { steps: 8 });
+      await page.mouse.up();
+      await page.waitForTimeout(300);
+      const p = await where();
+      if (name === 'trail-night') {
+        await page.screenshot({ path: `screenshots/phone-${name}.png` });
+        return;
+      }
+      await page.touchscreen.tap(p.x, p.y);
+      await page.waitForSelector('[data-tile]');
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: `screenshots/phone-${name}.png` });
     });
   }
 

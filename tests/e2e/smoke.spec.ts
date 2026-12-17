@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Action } from '../../src/sim/actions';
-import { findHere, placeAt } from '../../src/sim/finds';
-import { placeName } from '../../src/sim/names';
+import { findAt, findHere, placeAt, trailEdges, trailFrom } from '../../src/sim/finds';
+import { placeName, trailLine } from '../../src/sim/names';
 import { INSIGHTS } from '../../src/sim/insights';
 import { AROUND, disc, key, revealed, revealedTiles, terrain } from '../../src/sim/world';
 import { apply } from '../../src/sim/actions';
@@ -1051,6 +1051,50 @@ test('a market swaps a lot of one store for another', async ({ page }) => {
   await sheet(page).getByRole('button', { name: 'Get wood' }).click();
   await expect(sheet(page).getByRole('button', { name: /^Trade 20 wood for/ })).toBeDisabled();
   await expect(sheet(page)).toContainText('Choose two different stores');
+});
+
+test('an old place, looked at, points the way to a sight out in the mist', async ({ page }) => {
+  // docs/LOOP.md, cycle 3: a trail. Its place is opened to view; the sight stays in the mist.
+  const base = newWorld(1);
+  // The nearest, so it is on screen from the start.
+  const [x, y] = disc(0, 0, 30)
+    .filter(
+      ([a, b]) =>
+        ['ruins', 'cairn', 'stones'].includes(findAt(base, a, b) ?? '') && trailFrom(base, a, b),
+    )
+    .sort((a, b) => Math.hypot(...a) - Math.hypot(...b))[0]!;
+  const world: State = { ...base, reveals: [...base.reveals, [x!, y!, 1]] };
+  const to = trailFrom(world, x!, y!)!;
+  await page.addInitScript(
+    (save) => localStorage.setItem('living-world.save', JSON.stringify(save)),
+    toSave(world, Date.now()),
+  );
+  await page.goto('/?still');
+  await page.waitForSelector('#scene canvas[data-frames]');
+  const p = await page.evaluate(
+    ([px, py]) => (window as unknown as Hooks).screenOf(px!, py!),
+    [x, y],
+  );
+  await page.mouse.click(p.x, p.y);
+  // Before looking, the card says such a place may lead somewhere.
+  await expect(sheet(page)).toContainText('can point the way to somewhere farther out');
+  await sheet(page).getByRole('button', { name: 'Look closer' }).click();
+  const told = trailLine(world, x!, y!, to);
+  await expect(page.getByRole('status')).toContainText(told);
+  // The card keeps saying it, for as long as the sight lies in the mist.
+  await page.mouse.click(p.x, p.y);
+  await expect(sheet(page)).toContainText(told);
+  // The cell of mist where the way goes on says where it leads.
+  await sheet(page).getByRole('button', { name: 'Close' }).click();
+  const edge = trailEdges({ ...world, found: [key(x!, y!)] })[0]!;
+  const q = await page.evaluate(
+    ([px, py]) => (window as unknown as Hooks).screenOf(px!, py!),
+    [edge.x, edge.y],
+  );
+  await page.mouse.click(q.x, q.y);
+  await expect(sheet(page)).toContainText(
+    `The way to ${placeName(world, to.kind, to.x, to.y).replace(/^The /, 'the ')} goes on from here.`,
+  );
 });
 
 test('a store that plans are taking from says so in the bar', async ({ page }) => {

@@ -385,6 +385,20 @@ Rules:
   ever lost.
 - The card starts on the fullest store to give and the emptiest to get.
 
+## 14b. Trails (docs/LOOP.md, cycle 3)
+
+- Old ruins, cairns and rings of standing stones, once looked at, point the way to a sight
+  6 to 16 cells away and farther from home. Where they point comes from the seed alone, so
+  a world that looked at one before trails existed has its trail at once.
+- Looking closer says so in a toast, and the place's card keeps saying it: "Among the ruins,
+  an arrow cut in stone points the way to the Fox Great Tree. The way is marked at the edge
+  of the mist." Before looking, its Details say such places can point the way.
+- The cell at the explored edge nearest the sight is marked with an amber ring. Tapped, its
+  card says "The way to the Fox Great Tree goes on from here." Once the explored edge
+  reaches the sight, it shows faint in the mist instead. Nothing is drawn farther out than
+  the edge, where it would float in the sky.
+- On a phone a tile's card is at most 60% of the screen high and scrolls inside.
+
 ## 11a. Clearing land
 
 The player can clear a forest or rock tile to grass, to make room for building,

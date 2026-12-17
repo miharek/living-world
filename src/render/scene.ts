@@ -242,6 +242,8 @@ export interface WorldView {
   setTime(time: number): void;
   /** Highlights a tile, or nothing. */
   select(tile: { x: number; y: number } | null): void;
+  /** Marks with a warm ring each cell at the explored edge where a trail goes on (cycle 3). */
+  setWays(tiles: { x: number; y: number }[]): void;
   /** Where the ground at a tile's centre shows on the canvas, in CSS pixels. */
   screenOf(x: number, y: number): { x: number; y: number };
   /** Pans, gently and only as far as needed, so a tile shows inside a box of the screen. */
@@ -314,7 +316,12 @@ export function createScene(
   // A fainter ring under the mouse, so a click's tile is known before it is made.
   const hovered = new Mesh(ringGeometry(), ringMaterial(0.45));
   hovered.visible = false;
-  scene.add(highlight, hovered);
+  // Warm rings where trails go on into the mist, merged into one mesh (docs/LOOP.md, cycle 3).
+  const wayMaterial = ringMaterial(1);
+  wayMaterial.color.set(P.produce);
+  const ways = new Mesh(new BufferGeometry(), wayMaterial);
+  ways.visible = false;
+  scene.add(highlight, hovered, ways);
 
   const time = { value: 0 };
   const terrainCache: TerrainCache = new Map();
@@ -1344,6 +1351,17 @@ export function createScene(
       (bulbs.material as MeshBasicMaterial).opacity = 0.95 * g;
       pools.userData.off = bulbs.userData.off = !(g > 0);
       container.style.background = `linear-gradient(#${l.skyTop.getHexString()}, #${l.skyBottom.getHexString()})`;
+      requestRender();
+    },
+    setWays(tiles) {
+      ways.geometry.dispose();
+      const rings = tiles.map((t) => {
+        const ring = new Mesh(ringGeometry());
+        shapeRing(ring, t);
+        return ring.geometry;
+      });
+      ways.geometry = rings.length ? mergeGeometries(rings) : new BufferGeometry();
+      ways.visible = rings.length > 0;
       requestRender();
     },
     select(tile) {

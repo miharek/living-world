@@ -10,10 +10,11 @@ import {
   SIGHT_CHANCE,
   SIGHTS,
   SITES,
+  TRAIL,
 } from '../balance';
 import { hash2 } from './hash';
 import type { Placed, Resource, Resources } from './state';
-import { AROUND, key, natural, type Land, type Terrain } from './world';
+import { AROUND, disc, frontier, key, natural, revealed, type Land, type Terrain } from './world';
 
 export type FindId = keyof typeof FINDS;
 
@@ -105,6 +106,72 @@ export function sightAt(land: Land, x: number, y: number): SightId | null {
   });
   if (!fits.length) return null;
   return fits[Math.floor(hash2(land.seed ^ SIGHT_KIND_SALT, x, y) * fits.length)]!;
+}
+
+/** The sights trails end at, by world and cell: worked out once, as each takes a wide search. */
+const trailCache = new Map<string, Trail | null>();
+export interface Trail {
+  x: number;
+  y: number;
+  kind: SightId;
+}
+
+/**
+ * Where an old place points, from the seed alone (docs/LOOP.md, cycle 3): the nearest sight
+ * between TRAIL.from and TRAIL.to cells away and farther from home, or null.
+ */
+export function trailFrom(land: Land, x: number, y: number): Trail | null {
+  const id = `${land.seed},${land.origin.x},${land.origin.y},${x},${y}`;
+  if (trailCache.has(id)) return trailCache.get(id)!;
+  let to: Trail | null = null;
+  const kind = findAt(land, x, y);
+  if (kind && (TRAIL.kinds as readonly string[]).includes(kind)) {
+    const home = Math.hypot(x, y);
+    // Nearest first; cells the same distance keep the disc's order, so the pick is fixed.
+    const cells = disc(x, y, TRAIL.to)
+      .map(([tx, ty]) => ({ tx, ty, d: Math.hypot(tx - x, ty - y) }))
+      .filter(({ tx, ty, d }) => d >= TRAIL.from && Math.hypot(tx, ty) > home)
+      .sort((a, b) => a.d - b.d);
+    for (const { tx, ty } of cells) {
+      const sight = sightAt(land, tx, ty);
+      if (sight) {
+        to = { x: tx, y: ty, kind: sight };
+        break;
+      }
+    }
+  }
+  trailCache.set(id, to);
+  return to;
+}
+
+/** The trails from places looked at, to sights not yet explored: shown through the mist. */
+export function trails(
+  state: Land & { found: string[] },
+): (Trail & { from: { x: number; y: number } })[] {
+  const land = revealed(state);
+  return state.found.flatMap((k) => {
+    const [x, y] = k.split(',').map(Number) as [number, number];
+    const to = trailFrom(state, x, y);
+    return to && !land.has(key(to.x, to.y)) ? [{ from: { x, y }, ...to }] : [];
+  });
+}
+
+/**
+ * For each trail, the cell on the explored edge nearest its end: where the way goes on. It is
+ * the end itself once the edge reaches it.
+ */
+export function trailEdges(state: Land & { found: string[] }): (Trail & { to: Trail })[] {
+  const rim = frontier(state);
+  return trails(state).flatMap((t) => {
+    const gap = ([x, y]: [number, number]) => Math.hypot(x - t.x, y - t.y);
+    const best = rim.reduce<[number, number] | null>(
+      (b, c) => (b === null || gap(c) < gap(b) ? c : b),
+      null,
+    );
+    return best
+      ? [{ x: best[0], y: best[1], kind: t.kind, to: { x: t.x, y: t.y, kind: t.kind } }]
+      : [];
+  });
 }
 
 /** What lies on a cell for the journal: a find, a sight, or nothing. */

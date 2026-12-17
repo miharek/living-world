@@ -21,8 +21,8 @@ import { clock, season } from './sim/time';
 import { disc, frontier, key, revealed, revealedTiles, worldName } from './sim/world';
 import { BUILDINGS, caps, idle } from './sim/buildings';
 import { planCost } from './sim/plans';
-import { findAt, findHere, sightAt, siteOf } from './sim/finds';
-import { foundLine } from './sim/names';
+import { findAt, findHere, sightAt, siteOf, trailEdges, trailFrom } from './sim/finds';
+import { foundLine, trailLine } from './sim/names';
 import { INSIGHTS, unlocked } from './sim/insights';
 import { AGE_NAMES, type Age } from './sim/lean';
 import { RESOURCES, type Placed, type Resource } from './sim/state';
@@ -115,6 +115,11 @@ function act(action: Action) {
     const side = Math.min(w * 0.3, 220);
     view.keepInView(action, { top: h * 0.25, bottom: h * 0.7, left: side, right: w - side });
   }
+  // An old place that points somewhere says where, once, as it is looked at (cycle 3).
+  const trail =
+    result.ok && action.type === 'search' ? trailFrom(before, action.x, action.y) : null;
+  if (trail && action.type === 'search')
+    toasts.value = [...toasts.peek(), trailLine(before, action.x, action.y, trail)];
   if (
     result.ok &&
     (action.type === 'gather' || action.type === 'search' || action.type === 'clear')
@@ -375,7 +380,19 @@ effect(() => {
       const sight = sightAt(land, x, y);
       if (sight) list.push({ x, y, kind: sight, searched: true, faint: true });
     }
+  // A trail's end shows faint once the explored edge reaches it, however far from home; until
+  // then a warm ring marks where the way goes on (docs/LOOP.md, cycle 3). Drawn only on the
+  // edge, as anything farther out would float in the sky.
+  const ways: { x: number; y: number }[] = [];
+  for (const e of trailEdges(land)) {
+    if (e.x !== e.to.x || e.y !== e.to.y) ways.push(e);
+    else if (!glimpsed.has(key(e.x, e.y))) {
+      glimpsed.add(key(e.x, e.y));
+      list.push({ x: e.x, y: e.y, kind: e.kind, searched: true, faint: true });
+    }
+  }
   view.setFinds(list);
+  view.setWays(ways);
 });
 // A returning player sees their town, not the empty start tile. After the land is drawn,
 // which places the camera.
