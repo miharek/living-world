@@ -47,19 +47,20 @@ const FED = `${Math.round((WELL_FED - 1) * 100)}%`;
 
 const SEASON_NEWS = {
   summer: 'Summer has come. Farms grow more.',
-  autumn: `Autumn has come. In winter everyone eats from the store: if it lasts all winter, everyone works ${FED} faster in spring.`,
-  winter: 'Winter has come. Everyone eats from the store, and farms and docks make less.',
+  autumn: `Autumn has come. In winter everyone eats from the store and burns firewood: if both last all winter, everyone works ${FED} faster in spring.`,
+  winter:
+    'Winter has come. Everyone eats from the store and burns firewood, and farms and docks make less.',
 } as const;
 
 /** Winter as each age meets it (AGE_WINTER). */
 const WINTER_NEWS = {
   first: SEASON_NEWS.winter,
   water:
-    'Winter has come. Everyone eats from the store and farms make less, but in the Age of Reeds the catch does not slow.',
+    'Winter has come. Everyone eats from the store and burns firewood, and farms make less, but in the Age of Reeds the catch does not slow.',
   growth:
-    'Winter has come. Everyone eats from the store and docks make less, but in the Age of Orchards farms still make half.',
+    'Winter has come. Everyone eats from the store and burns firewood, and docks make less, but in the Age of Orchards farms still make half.',
   stone:
-    'Winter has come. Everyone eats from the store and farms and docks make less, but in the Age of Chisels people eat a third less.',
+    'Winter has come. Everyone eats from the store and burns firewood, and farms and docks make less, but in the Age of Chisels people eat a third less.',
 };
 
 /** Said when a season comes. Spring only comes after a winter, so it says how that went. */
@@ -68,7 +69,7 @@ export function seasonNews(now: Season, fed: boolean, age: Age): string {
   if (now !== 'spring') return SEASON_NEWS[now];
   return fed
     ? `Spring has come after a well-fed winter: everyone works ${FED} faster until summer.`
-    : 'Spring has come. The food ran out last winter; if it lasts the next one, everyone works faster in spring.';
+    : 'Spring has come. The food or firewood ran out last winter; if both last the next one, everyone works faster in spring.';
 }
 
 /** What a find or a clearing gives, said as a gain: "+30 stone, +8 supplies". */

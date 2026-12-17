@@ -1,5 +1,5 @@
 import { caps, idle, type BuildingId } from './buildings';
-import { effectiveRates, hunger, rates, wellFed } from './economy';
+import { effectiveRates, hunger, rates, warmth, wellFed } from './economy';
 import { EXPLORE } from '../balance';
 import { noResources, RESOURCES, type Resource, type Resources, type State } from './state';
 import { exploreRadius } from './insights';
@@ -41,8 +41,12 @@ export interface AwayReport {
   learned: string[];
   /** Food eaten from the store and from what was made. */
   eaten: number;
+  /** Firewood burned from the store and from what was cut. */
+  burned: number;
   /** Whether people are hungry now: no food left, and less made than they eat. */
   hungry: boolean;
+  /** Whether people are cold now: no firewood left, and less cut than they burn. */
+  cold: boolean;
   /** The season now, if it is not the one the player left in. */
   season: Season | null;
   /** How many winters began in the meantime. */
@@ -84,7 +88,9 @@ export function awayReport(before: State, after: State): AwayReport {
     nights: nights(after) - nights(before),
     learned: after.insights.filter((id) => !before.insights.includes(id)),
     eaten: Math.max(0, before.resources.food + gained.food - after.resources.food),
+    burned: Math.max(0, before.resources.wood + gained.wood - after.resources.wood),
     hungry: hunger(after) < 1,
+    cold: warmth(after) < 1,
     season: season(after) === season(before) ? null : season(after),
     winters: wintersBetween(before.time, after.time),
     fed: wellFed(after),

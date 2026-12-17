@@ -1,6 +1,6 @@
 import type { Signal } from '@preact/signals';
 import { idle as idleOf } from '../sim/buildings';
-import { caps, effectiveRates, helpers, hunger } from '../sim/economy';
+import { caps, effectiveRates, helpers, hunger, warmth } from '../sim/economy';
 import { AGE_NAMES, type Age } from '../sim/lean';
 import { RESOURCES, type State } from '../sim/state';
 import { clock, phaseAt, season } from '../sim/time';
@@ -12,7 +12,10 @@ export function TopBar(props: { name: string; state: Signal<State>; open: () => 
   const { day, hour } = clock(s);
   const cap = caps(s);
   const rate = effectiveRates(s);
-  const work = hunger(s);
+  const fed = hunger(s);
+  const warm = warmth(s);
+  const work = Math.min(fed, warm);
+  const out = fed < 1 && warm < 1 ? 'food and firewood' : fed < 1 ? 'food' : 'firewood';
   const crew = helpers(s);
   // Buildings that need a helper and have none: said here so they are never missed.
   const idle = idleOf(s).filter(Boolean).length;
@@ -28,7 +31,11 @@ export function TopBar(props: { name: string; state: Signal<State>; open: () => 
           Day {day} · {season(s)} · {phaseAt(hour)}
         </span>
         <span class="age">{capital(AGE_NAMES[s.age as Age])}</span>
-        {work < 1 && <span class="hungry">Out of food · work at {Math.round(work * 100)}%</span>}
+        {work < 1 && (
+          <span class="hungry">
+            Out of {out} · work at {Math.round(work * 100)}%
+          </span>
+        )}
       </button>
       <ul class="card resource-bar">
         {RESOURCES.map((res) => {

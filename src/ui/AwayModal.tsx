@@ -16,9 +16,10 @@ export function AwayModal({
   age: Age;
   close: () => void;
 }) {
-  // Food is said after eating, so the headline is what the store actually gained or lost.
-  const change = (res: Resource) =>
-    Math.round(res === 'food' ? report.gained.food - report.eaten : report.gained[res]);
+  // Food is said after eating and wood after burning, so the headline is what the store
+  // actually gained or lost.
+  const used = { food: report.eaten, wood: report.burned, stone: 0, supplies: 0 };
+  const change = (res: Resource) => Math.round(report.gained[res] - used[res]);
   const gains = RESOURCES.filter((res) => change(res) !== 0);
   const nights =
     report.nights === 0
@@ -72,7 +73,10 @@ export function AwayModal({
       {report.eaten >= 1 && (
         <p>
           Your people ate {Math.floor(report.eaten)} food
-          {report.hungry ? '. It ran out, so work is slower until there is more.' : '.'}
+          {report.burned >= 1 && ` and burned ${Math.floor(report.burned)} wood`}
+          {report.hungry || report.cold
+            ? `. The ${report.hungry && report.cold ? 'food and firewood' : report.hungry ? 'food' : 'firewood'} ran out, so work is slower until there is more.`
+            : '.'}
         </p>
       )}
       {INSIGHTS.filter((i) => report.learned.includes(i.id)).map((i) => (

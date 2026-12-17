@@ -22,7 +22,7 @@ import {
 import { cannotExplore, exploreCost } from '../sim/explore';
 import { boost, unlocked } from '../sim/insights';
 import { AGE_NAMES, ageBoost, type Age } from '../sim/lean';
-import { caps, helpers, hunger, rates, seasonFactor, wellFed } from '../sim/economy';
+import { caps, helpers, hunger, rates, seasonFactor, warmth, wellFed } from '../sim/economy';
 import {
   FIND_NAMES,
   findAt,
@@ -97,7 +97,8 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
         place={placeReasons(s, s.buildings[index]!, land)}
         now={season(s)}
         seasonal={seasonFactor(s, type)}
-        work={hunger(s)}
+        foodShare={hunger(s)}
+        fireShare={warmth(s)}
         refund={costOf(s, type, s.buildings.filter((b) => b.type === type).length - 1)}
         lasting={findBonus(s)}
         age={ageBoost(s, type)}
@@ -338,7 +339,9 @@ function BuildingInfo(props: {
   factor: number;
   place: string[];
   now: Season;
-  work: number;
+  /** How fast work goes for want of food, and of firewood (woodcutters never slow for it). */
+  foodShare: number;
+  fireShare: number;
   refund: Partial<Record<Resource, number>>;
   lasting: Partial<Record<Resource, number>>;
   age: number;
@@ -358,7 +361,9 @@ function BuildingInfo(props: {
   tile: Tile;
   act: Props['act'];
 }) {
-  const { type, working, tile, act, now, work } = props;
+  const { type, working, tile, act, now, foodShare, fireShare } = props;
+  const pace = (res: Resource) =>
+    res === 'food' ? 1 : res === 'wood' ? foodShare : Math.min(foodShare, fireShare);
   const seasonal = props.seasonal;
   const factor = props.factor * seasonal * props.age * props.level * props.fed;
   const def = BUILDINGS[type];
@@ -370,7 +375,7 @@ function BuildingInfo(props: {
   const made = Object.fromEntries(
     Object.entries(def.produces).map(([res, n]) => [
       res,
-      num(n * factor * (1 + (props.lasting[res as Resource] ?? 0)) * (res === 'food' ? 1 : work)),
+      num(n * factor * (1 + (props.lasting[res as Resource] ?? 0)) * pace(res as Resource)),
     ]),
   );
   if (def.workers && props.resting)
@@ -387,7 +392,13 @@ function BuildingInfo(props: {
       status += `, ${num((props.fed - 1) * 100)}% more after a well-fed winter`;
     if (working && seasonal !== 1)
       status += `, ${num(Math.abs(seasonal - 1) * 100)}% ${seasonal > 1 ? 'more' : 'less'} in ${now}`;
-    if (working && work < 1 && !def.produces.food) status += '. Slower while food is out';
+    const slowed = (Object.keys(def.produces) as Resource[]).some((res) => pace(res) < 1);
+    if (working && slowed && !def.produces.food) {
+      const cold = fireShare < 1 && Object.keys(def.produces).some((res) => res !== 'wood');
+      const out =
+        foodShare < 1 && cold ? 'food and firewood are' : foodShare < 1 ? 'food is' : 'firewood is';
+      status += `. Slower while ${out} out`;
+    }
   } else if (def.homes) status = `Home for ${def.homes * props.level} helpers`;
   else if (Object.keys(def.storage).length)
     status = `Holds ${holds(def.storage, props.level, ' more')}${keeps(def.keeps * props.level, ' more')}`;

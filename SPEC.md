@@ -389,7 +389,15 @@ A gentle survival layer. Hard rule 4 still holds: nothing is ever lost.
 - When the food store is empty and people eat more than is made, other work
   slows to the share of food they get, never below half. Food buildings keep
   working at full speed. Work speeds up again as soon as there is food.
-- A well-fed winter: if the food never runs out during a winter, everyone works
+- Firewood (Review 16): in winter everyone living in a home also burns 2 wood a
+  minute from the store. When the wood store is empty and less is cut than
+  burned, other work slows to the share of firewood people get, never below
+  half, the same way as hunger; the slower of the two counts. Woodcutters and
+  food buildings never slow for the cold. Added because Review 16 found a town
+  could ignore winter and that wood piled up with no use: the scripted player
+  burns 720 to 910 wood in its first winter and 1,680 in its second, and is
+  never cold, so a town that keeps its woodcutters loses nothing.
+- A well-fed winter: if the food and firewood never run out during a winter, everyone works
   25% faster the whole next spring (every producer, food too). The first spring
   has no winter behind it, so no bonus. The save keeps `hungryWinter`, the year
   of the latest winter the food ran out in; an older save without it counts as
@@ -400,15 +408,17 @@ A gentle survival layer. Hard rule 4 still holds: nothing is ever lost.
   the scripted player earns it on 14 of 16 springs over 4 hours, and misses the
   first on 2 of 8 worlds.
 - `advance` runs each season's part separately and splits at the moment food
-  runs out, so one large step still equals many small ones.
-- The title card shows the season, and "Out of food" with the work speed while
-  people are hungry. A toast says when a season starts; the autumn and winter
-  ones say that everyone eats from the store in winter. The away report says
-  how much was eaten, whether the food ran out, how many winters came, and
-  which season it is now. Its food figure is what was made less what was
-  eaten, so it can be negative.
+  or firewood runs out, so one large step still equals many small ones.
+- The title card shows the season, and "Out of food", "Out of firewood" or
+  "Out of food and firewood" with the work speed. A toast says when a season
+  starts; the autumn and winter ones say that everyone eats from the store and
+  burns firewood in winter. The away report says how much was eaten and
+  burned, whether either ran out, how many winters came, and which season it
+  is now. Its food and wood figures are what was made less what was used, so
+  they can be negative.
 - Once a season, when the food will run out within 3 minutes, a toast says how
   many minutes are left and what helps: in winter a smokehouse, once known.
+  The same goes for firewood, which points to a woodcutter.
 - The world changes colour with the season: blossom in spring, red and gold
   trees in autumn, snow in winter.
 

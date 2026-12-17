@@ -184,8 +184,9 @@ effect(() => {
   lastAge = next;
 });
 
-// Whether this season's food warning has been given; the season turning resets it.
+// Whether this season's food and firewood warnings have been given; the season turning resets them.
 let warned = false;
+let warnedWood = false;
 // A toast when the season turns while playing; the away report covers the rest.
 const now = computed(() => season(state.value));
 let lastSeason = now.peek();
@@ -196,7 +197,7 @@ effect(() => {
       ...toasts.peek(),
       seasonNews(next, wellFed(state.peek()), state.peek().age as Age),
     ];
-  if (next !== lastSeason) warned = false;
+  if (next !== lastSeason) warned = warnedWood = false;
   lastSeason = next;
 });
 
@@ -220,6 +221,22 @@ effect(() => {
   toasts.value = [
     ...toasts.peek(),
     `Food will run out in about ${Math.max(1, Math.round(left))} ${left < 1.5 ? 'minute' : 'minutes'}. ${help}`,
+  ];
+});
+
+// The same nudge for firewood, which only burns in winter.
+const minutesOfWood = computed(() => {
+  const s = state.value;
+  const rate = effectiveRates(s).wood;
+  return rate < 0 && s.resources.wood > 0 ? s.resources.wood / -rate : Infinity;
+});
+effect(() => {
+  const left = minutesOfWood.value;
+  if (left > LOW_FOOD_MINUTES || warnedWood) return;
+  warnedWood = true;
+  toasts.value = [
+    ...toasts.peek(),
+    `Firewood will run out in about ${Math.max(1, Math.round(left))} ${left < 1.5 ? 'minute' : 'minutes'}. A woodcutter cuts more.`,
   ];
 });
 

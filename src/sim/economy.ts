@@ -1,6 +1,7 @@
 import {
   AGE_WINTER,
   EAT_PER_MINUTE,
+  FUEL_PER_MINUTE,
   HUNGER_FLOOR,
   SEASON_FACTORS,
   WELL_FED,
@@ -100,14 +101,45 @@ export function hunger(state: State, made = rates(state).food, eat = upkeep(stat
   return Math.max(HUNGER_FLOOR, made / eat);
 }
 
-/** What the store actually gains a minute: food after eating, other work after hunger. */
+/** Firewood burned a minute (Review 16): in winter, by everyone living in a home. */
+export function fuel(state: State): number {
+  return season(state) === 'winter' ? helpers(state).total * FUEL_PER_MINUTE : 0;
+}
+
+/**
+ * How fast work other than food and wood goes for want of firewood: 1 while there is wood,
+ * and when the store is empty and less is cut than burned, the share of firewood people get,
+ * never below HUNGER_FLOOR. Woodcutters never slow for the cold, only for hunger.
+ */
+export function warmth(
+  state: State,
+  made = rates(state),
+  burn = fuel(state),
+  fed = hunger(state, made.food),
+): number {
+  const cut = made.wood * fed;
+  if (state.resources.wood > 0 || cut >= burn) return 1;
+  return Math.max(HUNGER_FLOOR, cut / burn);
+}
+
+/** How fast work other than food goes: the lower of the food and firewood shares. */
+export function workShare(state: State): number {
+  const made = rates(state);
+  const fed = hunger(state, made.food);
+  return Math.min(fed, warmth(state, made, fuel(state), fed));
+}
+
+/** What the store actually gains a minute: food after eating, wood after burning, the rest. */
 export function effectiveRates(state: State): Resources {
   const made = rates(state);
   const eat = upkeep(state);
-  const work = hunger(state, made.food, eat);
+  const burn = fuel(state);
+  const fed = hunger(state, made.food, eat);
+  const warm = warmth(state, made, burn, fed);
   const out = noResources();
-  for (const res of RESOURCES) out[res] = made[res] * work;
-  out.food = work < 1 ? 0 : made.food - eat;
+  for (const res of RESOURCES) out[res] = made[res] * Math.min(fed, warm);
+  out.food = fed < 1 ? 0 : made.food - eat;
+  out.wood = warm < 1 ? 0 : made.wood * fed - burn;
   return out;
 }
 
@@ -143,45 +175,91 @@ export function advance(state: State, seconds: number): State {
   return settle(s);
 }
 
-/** Runs `seconds` within one season: fed until the food runs out, then hungry. */
+/**
+ * Runs `seconds` within one season. Rates hold still until the food or the firewood runs out,
+ * so each part runs on its own and the next starts the moment a store is empty.
+ */
 function run(state: State, seconds: number): State {
-  const made = rates(state);
-  const eat = upkeep(state);
-  const food = state.resources.food;
-  const net = (made.food - eat) / 60;
-  if (net >= 0 || food + net * seconds > 0) return grow(state, seconds, made, eat, 1);
-  const fed = food > 0 ? -food / net : 0;
-  const ran = season(state) === 'winter' ? { hungryWinter: year(state) } : {};
-  const empty = { ...grow(state, fed, made, eat, 1), ...ran };
-  return grow(
-    { ...empty, resources: { ...empty.resources, food: 0 } },
-    seconds - fed,
-    made,
-    eat,
-    hunger({ ...empty, resources: { ...empty.resources, food: 0 } }, made.food, eat),
-  );
+  let s = state;
+  let left = seconds;
+  while (left > 0) {
+    const made = rates(s);
+    const eat = upkeep(s);
+    const burn = fuel(s);
+    const fed = hunger(s, made.food, eat);
+    const warm = warmth(s, made, burn, fed);
+    const foodNet = (made.food - eat) / 60;
+    const woodNet = (made.wood * fed - burn) / 60;
+    const foodLeft = fed === 1 && foodNet < 0 ? s.resources.food / -foodNet : Infinity;
+    const woodLeft = warm === 1 && woodNet < 0 ? s.resources.wood / -woodNet : Infinity;
+    const step = Math.min(left, foodLeft, woodLeft);
+    s = grow(s, step, made, eat, burn, fed, warm);
+    const resources = { ...s.resources };
+    if (step === foodLeft) resources.food = 0;
+    if (step === woodLeft) resources.wood = 0;
+    s = { ...s, resources };
+    // A winter the food or firewood ran out in, even for a moment, is not a well-fed one.
+    const short = fed < 1 || warm < 1 || step === foodLeft || step === woodLeft;
+    if (short && season(s) === 'winter') s = { ...s, hungryWinter: year(s) };
+    left -= step;
+  }
+  return s;
 }
 
-/** `seconds` at a steady rate: food made less food eaten, the rest at `work` speed. */
-function grow(state: State, seconds: number, made: Resources, eat: number, work: number): State {
+/**
+ * `seconds` at a steady rate: food made less food eaten, wood cut less wood burned, the rest
+ * at the speed hunger and cold allow. Food and wood made count as produced, eaten or not.
+ */
+function grow(
+  state: State,
+  seconds: number,
+  made: Resources,
+  eat: number,
+  burn: number,
+  fed: number,
+  warm: number,
+): State {
+  const work = Math.min(fed, warm);
   const gains = Object.fromEntries(
-    RESOURCES.filter((r) => r !== 'food').map((r) => [r, (made[r] * work * seconds) / 60]),
+    RESOURCES.filter((r) => r !== 'food' && r !== 'wood').map((r) => [
+      r,
+      (made[r] * work * seconds) / 60,
+    ]),
   );
   const next = addCapped(state, gains);
-  const food = state.resources.food;
-  const net = ((made.food - eat) * seconds) / 60;
-  const cap = caps(state).food;
-  let after = food;
-  if (work < 1) after = 0;
-  else if (net < 0) after = Math.max(0, food + net);
-  else if (food < cap) after = Math.min(cap, food + net);
-  // Made = what the store gained plus what was eaten; food wasted at the cap is not counted.
-  // Never below zero: it is zero when nothing is made, and rounding must not push it under.
-  const eaten = work < 1 ? (made.food * seconds) / 60 : (eat * seconds) / 60;
+  const cap = caps(state);
+  const food = kept(state.resources.food, cap.food, made.food, eat, fed < 1, seconds);
+  const wood = kept(state.resources.wood, cap.wood, made.wood * fed, burn, warm < 1, seconds);
   return {
     ...next,
     time: state.time + seconds,
-    resources: { ...next.resources, food: after },
-    produced: { ...next.produced, food: next.produced.food + Math.max(0, after - food + eaten) },
+    resources: { ...next.resources, food: food.after, wood: wood.after },
+    produced: {
+      ...next.produced,
+      food: next.produced.food + food.made,
+      wood: next.produced.wood + wood.made,
+    },
   };
+}
+
+/**
+ * A store that is used as well as filled: what is left after `seconds`, and what was made.
+ * When it has run out, everything made is used at once and it stays empty. Made is what the
+ * store gained plus what was used; what is wasted at the cap is not counted. Never below zero.
+ */
+function kept(
+  have: number,
+  cap: number,
+  make: number,
+  use: number,
+  out: boolean,
+  seconds: number,
+): { after: number; made: number } {
+  const net = ((make - use) * seconds) / 60;
+  let after = have;
+  if (out) after = 0;
+  else if (net < 0) after = Math.max(0, have + net);
+  else if (have < cap) after = Math.min(cap, have + net);
+  const used = out ? (make * seconds) / 60 : (use * seconds) / 60;
+  return { after, made: Math.max(0, after - have + used) };
 }

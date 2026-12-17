@@ -182,6 +182,9 @@ export const SEASON_FACTORS = {
   winter: { farm: 0.25, orchard: 0.25, dock: 0.5, harbour: 0.5 },
 } as const satisfies Record<string, Partial<Record<keyof typeof BUILDING_NUMBERS, number>>>;
 
+/** Firewood each helper living in a home burns a minute in winter (Review 16). */
+export const FUEL_PER_MINUTE = 2;
+
 /** How much faster everyone works in a spring after a winter the food lasted through. */
 export const WELL_FED = 1.25;
 

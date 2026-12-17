@@ -70,6 +70,8 @@ describe('away report', () => {
       seconds: 3600,
       winters: 0,
       fed: false,
+      burned: 0,
+      cold: false,
       gained: { wood: 150, stone: 0, food: 0, supplies: 0 },
       nights: 7,
       // The first night brings lanterns, the sixth preserving.

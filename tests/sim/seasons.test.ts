@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { DAY_SECONDS, START_HOUR } from '../../src/balance';
-import { advance, effectiveRates, hunger, rates, upkeep, wellFed } from '../../src/sim/economy';
+import { DAY_SECONDS, FUEL_PER_MINUTE, START_HOUR } from '../../src/balance';
+import {
+  advance,
+  effectiveRates,
+  fuel,
+  hunger,
+  rates,
+  upkeep,
+  warmth,
+  wellFed,
+} from '../../src/sim/economy';
 import type { State } from '../../src/sim/state';
 import { season } from '../../src/sim/time';
 import { fromSave, toSave } from '../../src/save/format';
@@ -95,9 +104,12 @@ describe('hunger', () => {
     expect(effectiveRates(cutters(0)).wood).toBe(4);
     expect(advance(cutters(0), 60).resources.wood).toBeCloseTo(4);
     // In winter four people eat 9 a minute; a farm and two docks make 1.25 + 3 + 3 of it.
-    const farmed = on(cutters(0, 'hut', 'farm', 'dock', 'dock'), 10, 0);
+    // With firewood in store, so only hunger slows work here.
+    const cut = on(cutters(0, 'hut', 'farm', 'dock', 'dock'), 10, 0);
+    const farmed = { ...cut, resources: { ...cut.resources, wood: 1000 } };
     expect(hunger(farmed)).toBeCloseTo(7.25 / 9);
-    expect(effectiveRates(farmed).wood).toBeCloseTo(8 * (7.25 / 9));
+    // Restated in Review 16: in winter the four also burn firewood, so wood gains less.
+    expect(effectiveRates(farmed).wood).toBeCloseTo(8 * (7.25 / 9) - 4 * FUEL_PER_MINUTE);
     expect(effectiveRates(farmed).food).toBe(0);
   });
 
@@ -192,5 +204,71 @@ describe('a well-fed winter', () => {
     expect(fromSave(toSave(fedWith(50, 13), 1)).state.hungryWinter).toBeUndefined();
     for (const bad of [-1, 0.5, '0'])
       expect(() => fromSave({ ...toSave(s, 1), hungryWinter: bad }), String(bad)).toThrow();
+  });
+});
+
+// Review 16: a town that skipped winter lost little, and wood piled up with no use. In winter
+// everyone in a home burns firewood; when it runs out, work slows as it does without food.
+describe('firewood', () => {
+  const homes = (wood: number, day: number, ...more: Parameters<typeof place>[1][]) => {
+    const s = more.reduce(place, place(place(rich(), 'hut'), 'hut'));
+    return on({ ...s, resources: { ...s.resources, wood, stone: 0, food: 1000 } }, day);
+  };
+
+  it('is burned only in winter, by everyone living in a home', () => {
+    expect(fuel(homes(100, 10))).toBe(4 * FUEL_PER_MINUTE);
+    expect(fuel(homes(100, 7))).toBe(0);
+    expect(effectiveRates(homes(100, 10)).wood).toBe(-4 * FUEL_PER_MINUTE);
+  });
+
+  it('slows other work when it runs out, never below half, and takes nothing', () => {
+    const cold = homes(0, 10, 'quarry');
+    expect(warmth(cold)).toBe(0.5);
+    expect(hunger(cold)).toBe(1);
+    expect(effectiveRates(cold).stone).toBe(5 * 0.5);
+    expect(effectiveRates(cold).wood).toBe(0);
+    const later = advance(cold, 600);
+    expect(later.resources.wood).toBe(0);
+    expect(later.buildings).toEqual(cold.buildings);
+  });
+
+  it('is kept going by woodcutters, which never slow for the cold', () => {
+    const cut = homes(0, 10, 'woodcutter');
+    // Four people burn 4 * FUEL_PER_MINUTE a minute; the woodcutter's 8 is enough.
+    expect(warmth(cut)).toBe(1);
+    expect(effectiveRates(cut).wood).toBe(8 - 4 * FUEL_PER_MINUTE);
+  });
+
+  it('runs out partway through a step, at the moment the store is empty', () => {
+    // Four people burn 4 * FUEL_PER_MINUTE a minute: 10 wood lasts `warm` minutes of the
+    // five, then the rest at half speed.
+    const s = homes(10, 10, 'quarry');
+    const later = advance(s, 300);
+    const warm = 10 / (4 * FUEL_PER_MINUTE);
+    expect(later.resources.wood).toBe(0);
+    expect(later.resources.stone - s.resources.stone).toBeCloseTo(5 * warm + 2.5 * (5 - warm));
+  });
+
+  it('costs the well-fed spring when it runs out in winter', () => {
+    const later = advance(homes(0, 10), 4 * DAY_SECONDS);
+    expect(later.hungryWinter).toBe(0);
+    expect(wellFed(later)).toBe(false);
+  });
+
+  it('one large step equals many small ones as food and wood run out', () => {
+    const s = place(place(place(place(rich(), 'hut'), 'farm'), 'quarry'), 'hut');
+    const start = on({ ...s, resources: { wood: 30, stone: 0, food: 8, supplies: 0 } }, 10);
+    let small = start;
+    for (let i = 0; i < 1200; i++) small = advance(small, 2);
+    const large = advance(start, 2400);
+    for (const res of ['wood', 'stone', 'food', 'supplies'] as const) {
+      expect(large.resources[res], res).toBeCloseTo(small.resources[res], 6);
+      expect(large.produced[res], res).toBeCloseTo(small.produced[res], 6);
+    }
+    // Both ran out in winter; in spring the farm refills the food.
+    const winter = advance(start, 900);
+    expect(winter.resources.wood).toBe(0);
+    expect(winter.resources.food).toBe(0);
+    expect(large.resources.food).toBeGreaterThan(0);
   });
 });
