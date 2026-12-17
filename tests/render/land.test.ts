@@ -142,5 +142,6 @@ describe('the land meshes', () => {
         expect(kept[part].getAttribute(name).array, `${part} ${name}`).toEqual(
           fresh[part].getAttribute(name).array,
         );
-  });
+    // Three builds of a 2,000-cell island: over 5 s on CI's slower machines.
+  }, 30_000);
 });
