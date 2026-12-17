@@ -78,8 +78,8 @@ A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hou
       full 6 to 51% of the time after minute 120, from 51 to 79%. Saved as an optional
       `level`, as `resting` is, so no migration. Removing refunds half the building cost
       only; the sheet shows the refund first.
-    - **A far site: the clear spring**, 25+ tiles out on grass (about 3 to 4 within 45
-      tiles per world). Once searched, a farm on that tile makes twice as much. The review
+    - **A far site: the clear spring**, 25+ tiles out on grass (3 to 19 within 45 tiles,
+      9.7 on average, on 40 sampled worlds). Once searched, a farm on that tile makes twice as much. The review
       found nothing far out worth building on; this gives an outpost a reason. Checked
       after common finds and the stones with its own salt, so no existing find moves.
       Not a new effect kind for insights: a find property, in `siteBoost`.
