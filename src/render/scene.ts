@@ -112,7 +112,8 @@ export interface WorldView {
   /** Pans, gently, so a tile shows between two heights of the screen. */
   keepInView(tile: { x: number; y: number }, top: number, bottom: number): void;
   /** Glides the view until the tile is in the middle of the screen. */
-  centerOn(tile: { x: number; y: number }): void;
+  /** Glides the view to put `tile` in the middle, or jumps there when `instant`. */
+  centerOn(tile: { x: number; y: number }, instant?: boolean): void;
 }
 
 /**
@@ -152,9 +153,9 @@ export function createScene(
   scene.add(highlight);
 
   /** Pans the view by (across, shift) pixels, over a few frames unless motion is reduced. */
-  function glide(across: number, shift: number) {
+  function glide(across: number, shift: number, instant = false) {
     if (!shift && !across) return;
-    const still = document.documentElement.classList.contains('reduce-motion');
+    const still = instant || document.documentElement.classList.contains('reduce-motion');
     const steps = still ? 1 : 12;
     let done = 0;
     const step = () => {
@@ -281,9 +282,9 @@ export function createScene(
       const across = x > right ? x - right : x < side ? x - side : 0;
       glide(across, shift);
     },
-    centerOn(tile) {
+    centerOn(tile, instant) {
       const { x, y } = view.screenOf(tile.x, tile.y);
-      glide(x - container.clientWidth / 2, y - container.clientHeight / 2);
+      glide(x - container.clientWidth / 2, y - container.clientHeight / 2, instant);
     },
     setLand(tiles, frontier, season) {
       const old = new Set<{ dispose(): void }>();

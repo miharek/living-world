@@ -268,7 +268,9 @@ test('two fishing docks bring an insight, its toast and the stilt house', async 
   await open(page);
   const { moves, state } = grow(1, ['dock', 'dock']);
   await page.evaluate((list) => list.forEach((m) => (window as unknown as Hooks).act(m)), moves);
-  await expect(page.getByRole('status')).toHaveText('Your people learned to build on water.');
+  await expect(page.getByRole('status')).toHaveText(
+    'Your people learned to build on water. New to build: stilt house.',
+  );
   // Two docks are not yet enough to name an age: that takes a lean of 3.
   await expect(page.locator('.title-card')).toContainText('The First Days');
 
@@ -419,6 +421,22 @@ test('clearing a forest tile turns it to grass you can build on', async ({ page 
   await expect(sheet(page).getByRole('heading')).toHaveText('Grass');
 });
 
+test('a returning player sees their town in the middle of the screen', async ({ page }) => {
+  const { state } = grow(1, ['hut']);
+  const away = { ...state, reveals: [[0, 0, 8]] as [number, number, number][] };
+  const town = { ...away, buildings: [{ type: 'hut' as const, x: 6, y: -4 }] };
+  await page.addInitScript(
+    (save) => localStorage.setItem('living-world.save', JSON.stringify(save)),
+    toSave(town, Date.now()),
+  );
+  await page.goto('/?still');
+  await page.waitForSelector('#scene canvas[data-frames]');
+  const at = await page.evaluate(() => (window as unknown as Hooks).screenOf(6, -4));
+  const c = centre(page);
+  expect(Math.abs(at.x - c.x)).toBeLessThan(4);
+  expect(Math.abs(at.y - c.y)).toBeLessThan(4);
+});
+
 test('building a landmark is told in a toast', async ({ page }) => {
   const base = grow(1, ['hut']).state;
   const world = {
@@ -472,15 +490,16 @@ test('a find on explored land is searched once, from its sheet', async ({ page }
   await expect(page.getByRole('dialog')).toContainText(/3% faster, from 1 find\./);
 });
 
-test('a nudge comes once when food is running low', async ({ page }) => {
+test('a nudge comes minutes before the food runs out', async ({ page }) => {
+  // The woodcutter eats 0.75 a minute, so 2 food lasts under three minutes.
   const { state } = grow(1, ['hut', 'woodcutter']);
   await page.addInitScript(
     (save) => localStorage.setItem('living-world.save', JSON.stringify(save)),
-    toSave({ ...state, resources: { ...state.resources, food: 10 } }, Date.now()),
+    toSave({ ...state, resources: { ...state.resources, food: 2 } }, Date.now()),
   );
   await page.goto('/?still');
   await page.waitForSelector('#scene canvas[data-frames]');
   await expect(page.getByRole('status')).toHaveText(
-    'Food is running low. A fishing dock or a farm makes more.',
+    'Food will run out in about 3 minutes. A fishing dock or a farm makes more.',
   );
 });

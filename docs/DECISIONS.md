@@ -2,6 +2,30 @@
 
 A short log of decisions made while building. Newest milestone first.
 
+## Fresh new-player playtest fixes, 17 December 2026
+
+A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hours away.
+
+- **"Search · +30 stone, +8 supplies":** with no sign it read like the explore cost.
+- **Winter is announced:** the autumn and winter news say everyone eats from the store.
+  The food warning now comes when food will run out within 3 minutes, once a season,
+  instead of at 15 food (half a minute before), and in winter it points to the
+  smokehouse.
+- **Insight news says what it does,** from the effect, so a new building is never a
+  silent unlock.
+- **Gathering is a secondary button.** It is a small extra; the big dark button had made
+  it look like the main thing to do.
+- **The away report heads food with what was made less what was eaten,** and says how
+  many winters came. It had headlined +4,436 food and then said 4,434 were eaten.
+- **A world with buildings opens on them,** not on the start tile.
+- **A toast when the age changes.**
+- **Pops stay readable** for most of their life, then fade.
+- **A cost the stores can never hold is named first among what is short.** The stone tower
+  said "Not enough wood" when 700 stone could never fit in a store of 350.
+- **Not changed:** sawmill output against woodcutters, the 3% find bonus and the flat
+  explore cost near the start. They are balance calls to make after more play, not
+  from one seed. The lighthouse's size too.
+
 ## The late game, 17 December 2026
 
 A second fresh playtest started from the test bot's worlds at 30, 60 and 120 minutes. It

@@ -112,3 +112,20 @@ A new agent with no earlier reviews played the bot's worlds at 30, 60 and 120 mi
 | Broken: see-through panes and cliff strips stand in the water by an explored corridor. | Done: the frontier's mist no longer draws over land; its outline still shows, so those tiles can be found. |
 | Broken: the one-hour report said food filled up when it had fallen.                    | Done: "full" means full now.                                                                               |
 | At the smallest zoom a tile is 22 px tall.                                             | Open: zooming out is the player's choice; the default is 45 px.                                            |
+
+## Review 10, 17 December 2026 (fresh new-player playtest, seed 5)
+
+| Finding                                                                                   | Status                                                                              |
+| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| "Search · 30 stone" reads like a price.                                                   | Done: "Search · +30 stone, +8 supplies".                                            |
+| Winter food comes as a shock; the warning comes 30 seconds before empty.                  | Done: autumn and winter news say everyone eats; the warning comes 3 minutes before. |
+| Insight toasts don't say what they unlock.                                                | Done: "New to build: stone house." and the like, also in the panel and report.      |
+| Gathering looks like the main action.                                                     | Done: it is a secondary button.                                                     |
+| Resources out of balance after 20 minutes; supplies have little use.                      | Open: balance call after more play.                                                 |
+| The finds' 3% feels small.                                                                | Open: balance call after more play.                                                 |
+| The away report headlines food made, then says nearly all was eaten; winters unmentioned. | Done: food after eating, and how many winters came.                                 |
+| After a reload the town is half off screen.                                               | Done: a world with buildings opens on them.                                         |
+| The age changes without a word.                                                           | Done: a toast.                                                                      |
+| The lighthouse is about the size of a hut.                                                | Open.                                                                               |
+| Pops are hard to read on rock and at night.                                               | Done: readable for most of their life, then fade.                                   |
+| The stone tower card blamed wood when 700 stone can never fit.                            | Done: an unfittable cost is named first.                                            |

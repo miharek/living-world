@@ -101,10 +101,11 @@ export function canBuild(
     return `Needs ${needs} next to it`;
   }
   const price = costOf(state, type);
-  const short = RESOURCES.find((res) => state.resources[res] < (price[res] ?? 0));
-  if (!short) return null;
-  const cost = price[short]!;
-  return cost > caps(state) ? `Needs room for ${cost} ${short}` : `Not enough ${short}`;
+  const short = RESOURCES.filter((res) => state.resources[res] < (price[res] ?? 0));
+  // Of what is short, a cost the stores can never hold comes first: waiting won't fix it.
+  const big = short.find((res) => price[res]! > caps(state));
+  if (big) return `Needs room for ${price[big]} ${big}`;
+  return short.length ? `Not enough ${short[0]}` : null;
 }
 
 /**

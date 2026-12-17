@@ -1,3 +1,5 @@
+import { BUILDINGS } from '../sim/buildings';
+import type { Effect } from '../sim/insights';
 import type { Resource } from '../sim/state';
 
 export const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
@@ -40,6 +42,21 @@ export const short = (n: number) =>
 export const SEASON_NEWS = {
   spring: 'Spring has come. The fields wake up.',
   summer: 'Summer has come. Farms grow more.',
-  autumn: 'Autumn has come. Store food for the winter.',
-  winter: 'Winter has come. Farms and docks make less.',
+  autumn: 'Autumn has come. In winter everyone eats from the store: fill it now.',
+  winter: 'Winter has come. Everyone eats from the store, and farms and docks make less.',
 } as const;
+
+/** What a find or a clearing gives, said as a gain: "+30 stone, +8 supplies". */
+export const gains = (list: Partial<Record<Resource, number>>) =>
+  Object.entries(list)
+    .map(([res, n]) => `+${n} ${res}`)
+    .join(', ');
+
+/** What an insight does, said after its news: "New to build: stone house." */
+export function effectText(effect: Effect): string {
+  if ('unlock' in effect)
+    return `New to build: ${listOf([effect.unlock].flat().map((id) => BUILDINGS[id].name.toLowerCase()))}.`;
+  if ('boost' in effect)
+    return `${BUILDINGS[effect.boost].name}s near ${effect.near} make ${num((effect.factor - 1) * 100)}% more.`;
+  return `Exploring now shows land ${effect.exploreRadius} tiles around.`;
+}

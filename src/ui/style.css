@@ -440,10 +440,15 @@ button:disabled {
   font-weight: 700;
   color: var(--ink);
   white-space: nowrap;
-  animation: pop 0.9s ease-out forwards;
+  animation: pop 1.3s ease-out forwards;
 }
 
+/* Fully readable for most of its life, then it fades as it rises. */
 @keyframes pop {
+  70% {
+    opacity: 1;
+    transform: translate(-50%, -100%) translateY(-24px);
+  }
   to {
     opacity: 0;
     transform: translate(-50%, -100%) translateY(-36px);
@@ -523,6 +528,7 @@ button {
   color: #b5482f;
 }
 
+.gains .is-falling,
 .resource-bar .rate.is-falling {
   color: #b5482f;
 }

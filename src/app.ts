@@ -6,7 +6,7 @@ import {
   AWAY_REPORT_MIN_SECONDS,
   DAY_SECONDS,
   START_HOUR,
-  LOW_FOOD,
+  LOW_FOOD_MINUTES,
 } from './balance';
 import { createScene } from './render/scene';
 import { fromSave, toSave } from './save/format';
@@ -19,13 +19,14 @@ import { clock, season } from './sim/time';
 import { frontier, revealed, revealedTiles, worldName } from './sim/world';
 import { BUILDINGS, staffed } from './sim/buildings';
 import { findHere } from './sim/finds';
-import { INSIGHTS } from './sim/insights';
+import { INSIGHTS, unlocked } from './sim/insights';
+import { AGE_NAMES, type Age } from './sim/lean';
 import { RESOURCES } from './sim/state';
 import { loadSettings, saveSettings } from './save/settings';
 import { exportText } from './save/transfer';
 import { Game } from './ui/Game';
 import type { Pop } from './ui/Pops';
-import { SEASON_NEWS } from './ui/text';
+import { effectText, SEASON_NEWS } from './ui/text';
 import './ui/style.css';
 
 const params = new URLSearchParams(location.search);
@@ -88,15 +89,15 @@ let popId = 0;
 function act(action: Action) {
   const before = state.value;
   const result = apply(before, action);
+  // A landmark is a moment: say so, before any news its building sets off, like a new age.
+  const news = action.type === 'build' && result.ok ? BUILDINGS[action.building].news : undefined;
+  if (news) toasts.value = [...toasts.peek(), news];
   // Saved at once, so a move is kept even if the page closes right after it.
   if (result.ok) {
     state.value = result.state;
     saveNow();
   }
   notice.value = result.ok ? null : result.reason;
-  // A landmark is a moment: say so.
-  const news = action.type === 'build' && result.ok ? BUILDINGS[action.building].news : undefined;
-  if (news) toasts.value = [...toasts.peek(), news];
   // New land is the reward for exploring: close the sheet and bring the land into view.
   if (result.ok && action.type === 'explore') {
     selected.value = null;
@@ -112,7 +113,7 @@ function act(action: Action) {
       .join(' ');
     const pop = { id: ++popId, text, x: at.x, y: at.y };
     pops.value = [...pops.value, pop];
-    setTimeout(() => (pops.value = pops.value.filter((p) => p !== pop)), 1000);
+    setTimeout(() => (pops.value = pops.value.filter((p) => p !== pop)), 1400);
   }
 }
 
@@ -153,28 +154,53 @@ effect(() => {
   const now = insights.value;
   const fresh = INSIGHTS.filter((i) => now.includes(i.id) && !known.includes(i.id));
   known = now;
-  if (fresh.length) toasts.value = [...toasts.peek(), ...fresh.map((i) => i.toast)];
+  if (fresh.length)
+    toasts.value = [...toasts.peek(), ...fresh.map((i) => `${i.toast} ${effectText(i.effect)}`)];
 });
 
+// A toast when the age changes while playing.
+const age = computed(() => state.value.age);
+let lastAge = age.peek();
+effect(() => {
+  const next = age.value;
+  if (next !== lastAge && !report.peek())
+    toasts.value = [...toasts.peek(), `Your world has entered ${AGE_NAMES[next as Age]}.`];
+  lastAge = next;
+});
+
+// Whether this season's food warning has been given; the season turning resets it.
+let warned = false;
 // A toast when the season turns while playing; the away report covers the rest.
 const now = computed(() => season(state.value));
 let lastSeason = now.peek();
 effect(() => {
   const next = now.value;
   if (next !== lastSeason && !report.peek()) toasts.value = [...toasts.peek(), SEASON_NEWS[next]];
+  if (next !== lastSeason) warned = false;
   lastSeason = next;
 });
 
-// Once a session, a nudge when the store is about to run dry and nothing makes up for it.
-const lowFood = computed(() => {
+// Once a season, a nudge a few minutes before the food runs out, with time to act.
+const minutesOfFood = computed(() => {
   const s = state.value;
-  return s.resources.food < LOW_FOOD && effectiveRates(s).food < 0;
+  const rate = effectiveRates(s).food;
+  return rate < 0 && s.resources.food > 0 ? s.resources.food / -rate : Infinity;
 });
-let warned = false;
 effect(() => {
-  if (!lowFood.value || warned) return;
+  const left = minutesOfFood.value;
+  if (left > LOW_FOOD_MINUTES || warned) return;
   warned = true;
-  toasts.value = [...toasts.peek(), 'Food is running low. A fishing dock or a farm makes more.'];
+  const s = state.peek();
+  const help =
+    season(s) !== 'winter'
+      ? 'A fishing dock or a farm makes more.'
+      : unlocked(s, 'smokehouse')
+        ? 'In winter a smokehouse makes as much as in summer.'
+        : 'When it runs out, work slows until there is food again.';
+  toasts.value = [
+    ...toasts.peek(),
+    `Food will run out in about ${Math.max(1, Math.round(left))} ${left < 1.5 ? 'minute' : 'minutes'}. ${help}`,
+  ];
 });
 
 const reveals = computed(() => state.value.reveals);
@@ -207,6 +233,14 @@ effect(() => {
     list.map((b, i) => BUILDINGS[b.type].workers > 0 && !working[i]),
   );
 });
+// A returning player sees their town, not the empty start tile. After the land is drawn,
+// which places the camera.
+{
+  const list = state.peek().buildings;
+  const mid = (pick: (b: (typeof list)[number]) => number) =>
+    Math.round(list.reduce((sum, b) => sum + pick(b), 0) / list.length);
+  if (list.length) view.centerOn({ x: mid((b) => b.x), y: mid((b) => b.y) }, true);
+}
 effect(() => view.setShadows(settings.value.shadows));
 effect(() => {
   const tile = selected.value;

@@ -125,6 +125,14 @@ describe('canBuild', () => {
     expect(canBuild(short, 'tower', free.x, free.y)).toBe('Not enough stone');
   });
 
+  it('names the cost that cannot fit before one that is merely short', () => {
+    // A store of 350: the tower's 300 wood fits, its 700 stone never will.
+    const roomy = place(rich(), 'storehouse');
+    const state: State = { ...roomy, resources: { wood: 0, stone: 0, food: 0, supplies: 0 } };
+    const at = spot(state, (_x, _y, t) => t === 'grass');
+    expect(canBuild(state, 'tower', at.x, at.y)).toBe('Needs room for 700 stone');
+  });
+
   it.each(LANDMARKS)('lets only one %s stand in a world', (landmark) => {
     const once = place(rich(5, 5000), landmark);
     const at = spot(once, (_x, _y, t) => BUILDINGS[landmark].placedOn.includes(t));

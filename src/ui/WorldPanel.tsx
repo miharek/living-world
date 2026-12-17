@@ -10,7 +10,7 @@ import { RESOURCES, type State } from '../sim/state';
 import { clock } from '../sim/time';
 import { worldName } from '../sim/world';
 import { Modal } from './Modal';
-import { capital, listOf, num } from './text';
+import { capital, effectText, listOf, num } from './text';
 
 const LEANS = [
   ['water', 'Water'],
@@ -71,7 +71,7 @@ function Overview({ state: s }: Props) {
         <ul class="learned">
           {found.map((i) => (
             <li key={i.id}>
-              <strong>{i.name}.</strong> {i.toast}
+              <strong>{i.name}.</strong> {i.toast} {effectText(i.effect)}
             </li>
           ))}
         </ul>

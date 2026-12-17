@@ -17,7 +17,7 @@ import { FIND_NAMES, findBonus, findGifts, findHere } from '../sim/finds';
 import { season, type Season } from '../sim/time';
 import { RESOURCES, type Resource, type State } from '../sim/state';
 import { key, revealed, terrain } from '../sim/world';
-import { amounts, capital, listOf, num } from './text';
+import { amounts, capital, gains, listOf, num } from './text';
 
 type Tile = { x: number; y: number };
 
@@ -83,7 +83,7 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
           Something lies here on the {terrain(s, t.x, t.y)}. Search it before you build.
         </p>
         <button class="primary" onClick={() => act({ type: 'search', ...t })}>
-          Search · {amounts(findGifts(find, t.x, t.y))}
+          Search · {gains(findGifts(find, t.x, t.y))}
         </button>
         <p class="note">
           And for good: {listOf(Object.keys(FINDS[find].gives))} made {num(FIND_BOOST * 100)}%
@@ -116,8 +116,9 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
       <>
         {gives && (
           <>
+            {/* A small, steady extra, not the main thing to do: buildings are. */}
             <button
-              class="primary"
+              class="secondary"
               disabled={rested !== null}
               onClick={() => act({ type: 'gather', ...t })}
             >

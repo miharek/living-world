@@ -14,7 +14,7 @@ type Condition =
   | { buildings: number };
 
 /** What an insight changes. Each kind is applied by a function below. */
-type Effect =
+export type Effect =
   | { unlock: BuildingId | BuildingId[] }
   | { boost: BuildingId; near: Terrain; radius: number; factor: number }
   | { exploreRadius: number };

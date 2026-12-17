@@ -353,8 +353,13 @@ A gentle survival layer. Hard rule 4 still holds: nothing is ever lost.
 - `advance` runs each season's part separately and splits at the moment food
   runs out, so one large step still equals many small ones.
 - The title card shows the season, and "Out of food" with the work speed while
-  people are hungry. A toast says when a season starts. The away report says
-  how much was eaten, whether the food ran out, and which season it is now.
+  people are hungry. A toast says when a season starts; the autumn and winter
+  ones say that everyone eats from the store in winter. The away report says
+  how much was eaten, whether the food ran out, how many winters came, and
+  which season it is now. Its food figure is what was made less what was
+  eaten, so it can be negative.
+- Once a season, when the food will run out within 3 minutes, a toast says how
+  many minutes are left and what helps: in winter a smokehouse, once known.
 - The world changes colour with the season: blossom in spring, red and gold
   trees in autumn, snow in winter.
 
@@ -393,7 +398,10 @@ A gentle survival layer. Hard rule 4 still holds: nothing is ever lost.
 
 Insights replace a preset tech tree. The player is never shown a list of what
 exists. Each insight fires once, when its condition first becomes true, and
-shows a toast.
+shows a toast. The toast, the world panel and the away report add what the
+insight does, worked out from its effect: "New to build: stilt house.",
+"Farms near water make 50% more." or "Exploring now shows land 3 tiles
+around."
 
 | Insight | Condition | Unlocks | Toast | Hint before it fires |
 | --- | --- | --- | --- | --- |
@@ -436,7 +444,8 @@ forth. Ties keep the previous age. With nothing that leans left, the age is
 "the First Days" again.
 
 The age appears in the title card. It is a description of what happened, never
-a gate.
+a gate. When it changes while playing, a toast says so: "Your world has
+entered the Age of Chisels."
 
 ## 17. UI and controls
 
@@ -447,6 +456,8 @@ Controls:
 
 - Drag to pan. Pinch or mouse wheel to zoom between 0.5 and 2.5.
 - Tap a tile to select it. A drag longer than 6 px is not a tap.
+- A world with buildings opens with the middle of its buildings in the middle
+  of the screen.
 - No camera rotation in 0.1.
 
 Components:
@@ -457,8 +468,11 @@ Components:
   minute in small text, and helpers used out of total.
 - **Tile sheet**, a bottom sheet that appears on selection:
   - Unknown land: explore button with cost.
-  - Empty tile: terrain name, a gather button, and a horizontal row of
+  - Empty tile: terrain name, a gather button styled as secondary (gathering
+    is a small extra; buildings are the game), and a horizontal row of
     buildings that fit this terrain, each with cost and, if blocked, the reason.
+  - A find: its name and a search button that says what it gives as gains,
+    "Search · +30 stone, +8 supplies", so it does not read like a price.
   - Building: name, status, rate, and a remove button.
 - **Toasts** for insights.
 - **Away report**, a modal on return.

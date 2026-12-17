@@ -1,13 +1,16 @@
 import type { AwayReport } from '../sim/explore';
 import { INSIGHTS } from '../sim/insights';
-import { RESOURCES } from '../sim/state';
+import { RESOURCES, type Resource } from '../sim/state';
 import { Modal } from './Modal';
 import { BUILDINGS } from '../sim/buildings';
-import { duration, listOf, SEASON_NEWS } from './text';
+import { duration, effectText, listOf, SEASON_NEWS } from './text';
 
 /** What happened while the player was away (SPEC section 13). */
 export function AwayModal({ report, close }: { report: AwayReport; close: () => void }) {
-  const gains = RESOURCES.filter((res) => Math.floor(report.gained[res]) > 0);
+  // Food is said after eating, so the headline is what the store actually gained or lost.
+  const change = (res: Resource) =>
+    Math.round(res === 'food' ? report.gained.food - report.eaten : report.gained[res]);
+  const gains = RESOURCES.filter((res) => change(res) !== 0);
   const nights =
     report.nights === 0
       ? ''
@@ -23,7 +26,11 @@ export function AwayModal({ report, close }: { report: AwayReport; close: () => 
         <ul class="gains">
           {gains.map((res) => (
             <li key={res}>
-              <strong>+{Math.floor(report.gained[res])}</strong> {res}
+              <strong class={change(res) < 0 ? 'is-falling' : undefined}>
+                {change(res) > 0 ? '+' : '−'}
+                {Math.abs(change(res))}
+              </strong>{' '}
+              {res}
             </li>
           ))}
         </ul>
@@ -45,6 +52,13 @@ export function AwayModal({ report, close }: { report: AwayReport; close: () => 
           A hut houses two.
         </p>
       )}
+      {report.winters > 0 && (
+        <p>
+          {report.winters === 1
+            ? 'A winter came while you were away.'
+            : `${report.winters} winters came while you were away.`}
+        </p>
+      )}
       {report.season && <p>{SEASON_NEWS[report.season]}</p>}
       {report.eaten >= 1 && (
         <p>
@@ -54,7 +68,7 @@ export function AwayModal({ report, close }: { report: AwayReport; close: () => 
       )}
       {INSIGHTS.filter((i) => report.learned.includes(i.id)).map((i) => (
         <p key={i.id} class="hint">
-          {i.toast}
+          {i.toast} {effectText(i.effect)}
         </p>
       ))}
     </Modal>

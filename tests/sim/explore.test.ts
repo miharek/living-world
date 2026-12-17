@@ -1,3 +1,4 @@
+import { DAY_SECONDS } from '../../src/balance';
 import { describe, expect, it } from 'vitest';
 import { apply } from '../../src/sim/actions';
 import { awayReport, explorations, exploreCost } from '../../src/sim/explore';
@@ -66,6 +67,7 @@ describe('away report', () => {
     const later = advance(state, 3600);
     expect(awayReport(state, later)).toEqual({
       seconds: 3600,
+      winters: 0,
       gained: { wood: 150, stone: 0, food: 0, supplies: 0 },
       nights: 7,
       learned: ['lanterns'],
@@ -84,6 +86,14 @@ describe('away report', () => {
     const crowded = place(state, 'camp');
     expect(awayReport(crowded, advance(crowded, 600)).idle).toEqual(['camp']);
     expect(awayReport(state, advance(state, 600)).idle).toEqual([]);
+  });
+
+  it('counts the winters that came while the player was away', () => {
+    const s = place(rich(), 'hut');
+    const year = 12 * DAY_SECONDS;
+    expect(awayReport(s, advance(s, 60)).winters).toBe(0);
+    expect(awayReport(s, advance(s, year)).winters).toBe(1);
+    expect(awayReport(s, advance(s, 2 * year + 60)).winters).toBe(2);
   });
 
   it('says how much people ate', () => {
