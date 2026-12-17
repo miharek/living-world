@@ -142,6 +142,17 @@ const BRICK = '#B5523B';
 const BRICK_SHADE = '#8C3A28';
 const SLATE = '#5A6470';
 
+/** A market stall: a counter, four posts and an awning striped in `color` and cream. */
+function stall(x: number, z: number, color: string) {
+  const posts = [-1, 1].flatMap((sx) =>
+    [-1, 1].map((sz) => box(0.022, 0.3, 0.022, x + sx * 0.14, 0, z + sz * 0.09, P.trunk)),
+  );
+  const stripes = [0, 1, 2, 3].map((i) =>
+    box(0.08, 0.025, 0.24, x - 0.12 + i * 0.08, 0.3, z, i % 2 ? P.walls : color),
+  );
+  return merge(box(0.3, 0.12, 0.12, x, 0, z, P.plank, P.crate), ...posts, ...stripes);
+}
+
 export const buildingModels = {
   hut: () => merge(...house(0.42, 0.3, 0, 0, P.roofs[0])),
   woodcutter: () =>
@@ -343,6 +354,16 @@ export const buildingModels = {
       box(0.09, 0.09, 0.02, 0.14, 0.18, 0.21, P.light),
       prism(0.46, 0.44, 0, 0.39, 0, SLATE),
       box(0.06, 0.18, 0.06, 0.14, 0.5, -0.1, BRICK_SHADE, BRICK),
+    ),
+  // Two stalls under striped awnings, crates and a lamp post (docs/LOOP.md, cycle 2).
+  market: () =>
+    merge(
+      stall(-0.14, 0.1, P.roofs[0]),
+      stall(0.15, -0.12, P.roofs[2]),
+      box(0.08, 0.08, 0.08, 0.06, 0, 0.27, P.crate, P.plank),
+      box(0.07, 0.07, 0.07, 0.15, 0, 0.24, P.produce, P.crate),
+      box(0.025, 0.4, 0.025, -0.3, 0, -0.22, P.trunk),
+      box(0.06, 0.06, 0.06, -0.3, 0.4, -0.22, P.light),
     ),
   // A schoolhouse with a bell tower at one end (docs/EVOLVE.md, E2).
   school: () =>

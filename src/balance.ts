@@ -128,6 +128,7 @@ export const BUILDING_NUMBERS = {
   // Fire and craft (docs/LOOP.md, cycle 1): clay from the shore, fired into bricks.
   kiln: { cost: { wood: 40, stone: 20 }, workers: 1, produces: { bricks: 4 } },
   'brick-house': { cost: { bricks: 40, wood: 20 }, homes: 5 },
+  market: { cost: { wood: 60, stone: 30 }, workers: 1 },
 };
 
 /**
@@ -169,6 +170,7 @@ export const INSIGHT_NUMBERS = {
   letters: { buildings: 8 },
   clay: { docks: 3 },
   kilns: { masons: 1 },
+  trade: { storehouses: 2 },
 };
 
 /**
@@ -362,3 +364,10 @@ export const SIGHT_CHANCE = 0.07;
  * owner's screenshot, 17 December 2026).
  */
 export const SIGHT_GLIMPSE = { from: 15, within: 0 };
+
+/**
+ * A trade at a market (docs/LOOP.md, cycle 2): a lot of one store for less of another. What a lot
+ * fetches grows with the market's level and always stays below the lot, so trading back and
+ * forth only loses.
+ */
+export const TRADE = { lot: 20, gets: [10, 13, 15] } as const;

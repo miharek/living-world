@@ -24,7 +24,7 @@ const fired = (s: State, id: string) => s.insights.filter((i) => i === id).lengt
 const bare = (): State => ({ ...rich(), insights: [] });
 
 describe('insights', () => {
-  it('are the nineteen of SPEC section 15 and the studies, each with a toast and a hint', () => {
+  it('are the twenty of SPEC section 15 and the studies, each with a toast and a hint', () => {
     expect(INSIGHTS.map((i) => i.id)).toEqual([
       'stilts',
       'saw-blades',
@@ -45,6 +45,7 @@ describe('insights', () => {
       'grafting',
       'clay',
       'kilns',
+      'trade',
       'apprentices',
       'crop-rotation',
       'cartography',

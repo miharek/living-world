@@ -97,11 +97,13 @@ const SPEC: Record<string, Row> = {
     makes: { bricks: 4 },
   },
   'brick-house': { cost: { bricks: 40, wood: 20 }, on: ['grass', 'sand'], homes: 5 },
+  // docs/LOOP.md, cycle 2: the market.
+  market: { cost: { wood: 60, stone: 30 }, on: ['grass', 'sand'] },
 };
 const LANDMARKS: BuildingId[] = ['lighthouse', 'long-hall', 'tower'];
 const TERRAINS: Terrain[] = ['water', 'sand', 'grass', 'forest', 'rock'];
 
-it('has exactly the twenty-two buildings of SPEC section 11, with stable ids', () => {
+it('has exactly the twenty-three buildings of SPEC section 11, with stable ids', () => {
   expect(Object.keys(BUILDINGS).sort()).toEqual(Object.keys(SPEC).sort());
 });
 

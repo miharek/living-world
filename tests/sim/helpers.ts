@@ -18,6 +18,7 @@ export const UNLOCKING = [
   'grafting',
   'letters',
   'clay',
+  'trade',
 ];
 
 /**

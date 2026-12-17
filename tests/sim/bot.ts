@@ -47,6 +47,10 @@ const PLAN: BuildingId[] = [
   'kiln',
   'brick-house',
   'mason',
+  // A market (docs/LOOP.md, cycle 2) is learned once two storehouses stand.
+  'storehouse',
+  'storehouse',
+  'market',
   'lighthouse',
   'long-hall',
   'tower',

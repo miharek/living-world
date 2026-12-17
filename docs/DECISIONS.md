@@ -2,6 +2,18 @@
 
 A short log of decisions made while building. Newest milestone first.
 
+## Loop cycle 2, the market (Build), 17 December 2026
+
+- **A trade always loses.** 20 for 10, 13 or 15 by level, so no loop of trades makes stock
+  out of nothing. The numbers are in `TRADE` in `balance.ts`.
+- **A trade that would overflow is refused, not clipped**, so nothing is thrown away.
+- **The market is learned from two storehouses**, the point where one store is usually full
+  and another short. It is not part of any lean.
+- **A tap on the map no longer sends a click on to the page.** Found while looking at the
+  market's card: the click that a phone sends after a tap landed on the sheet that had just
+  opened under the finger, closing its Details. The map cancels it for touch (commit
+  4fa0181).
+
 ## Loop cycle 1, bricks (Evolve), 17 December 2026
 
 - **Materials are a list.** Every material from here on is one entry in `RESOURCES`. Tests

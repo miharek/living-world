@@ -1004,6 +1004,41 @@ test('bricks join the bar once a kiln stands, and not before', async ({ page }) 
   await expect(page.getByTestId('stock-bricks')).toContainText(/^Bricks0\/\d+\+\d+(\.\d)?\/min$/);
 });
 
+test('a market swaps a lot of one store for another', async ({ page }) => {
+  // docs/LOOP.md, cycle 2: trade at a working market, chosen and said before it is made.
+  const base = grow(1, ['hut']).state;
+  let world: State = {
+    ...base,
+    insights: [...base.insights, 'trade'],
+    resources: { ...noResources(), wood: 200, stone: 40, food: 100 },
+  };
+  const at = [...revealed(world)]
+    .map((k) => k.split(',').map(Number) as [number, number])
+    .find(([x, y]) => canBuild(world, 'market', x, y) === null)!;
+  world = must(world, { type: 'build', building: 'market', x: at[0], y: at[1] });
+  // The stores as the trade finds them, after the market's own cost.
+  world = { ...world, resources: { ...noResources(), wood: 200, stone: 40, food: 100 } };
+  await page.addInitScript(
+    (save) => localStorage.setItem('living-world.save', JSON.stringify(save)),
+    toSave(world, Date.now()),
+  );
+  await page.goto('/?still');
+  await page.waitForSelector('#scene canvas[data-frames]');
+  const p = await page.evaluate(([x, y]) => (window as unknown as Hooks).screenOf(x!, y!), at);
+  await page.mouse.click(p.x, p.y);
+  await expect(sheet(page).getByRole('heading')).toHaveText('Market');
+  await expect(sheet(page)).toContainText('Working · gives 10 for every 20 traded');
+  await sheet(page).getByRole('button', { name: 'Give wood' }).click();
+  await sheet(page).getByRole('button', { name: 'Get stone' }).click();
+  await sheet(page).getByRole('button', { name: 'Trade 20 wood for 10 stone' }).click();
+  await expect(page.getByTestId('stock-stone')).toContainText(/^Stone50\//);
+  await expect(page.getByTestId('stock-wood')).toContainText(/^Wood180\//);
+  // The same store on both sides is not a trade, and says so plainly.
+  await sheet(page).getByRole('button', { name: 'Get wood' }).click();
+  await expect(sheet(page).getByRole('button', { name: /^Trade 20 wood for/ })).toBeDisabled();
+  await expect(sheet(page)).toContainText('Choose two different stores');
+});
+
 test('a store that plans are taking from says so in the bar', async ({ page }) => {
   // A woodcutter at work, no wood in store, and a hut planned that takes all it cuts.
   const { state } = grow(1, ['hut', 'woodcutter']);

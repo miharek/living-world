@@ -1,6 +1,7 @@
 import type { Signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
-import { CLEAR, FINDS, GATHER, WELL_FED } from '../balance';
+import { CLEAR, FINDS, GATHER, TRADE, WELL_FED } from '../balance';
+import { cannotTrade, tradeRate } from '../sim/market';
 import {
   cannotClear,
   cannotGather,
@@ -23,7 +24,7 @@ import {
   type BuildingId,
 } from '../sim/buildings';
 import { blocked, needOf, nextCost, planAt, planCost, planReady, readyIn } from '../sim/plans';
-import { Cost } from './Cost';
+import { Cost, Icon } from './Cost';
 import { exploreCost } from '../sim/explore';
 import { cannotSend, scoutFor, tripTo } from '../sim/scouts';
 import { personAt, placeLine, placeName } from '../sim/names';
@@ -42,7 +43,7 @@ import {
   type Site,
 } from '../sim/finds';
 import { season, type Season } from '../sim/time';
-import { RESOURCES, type Resource, type State } from '../sim/state';
+import { known, RESOURCES, type Resource, type State } from '../sim/state';
 import { key, revealed, terrain } from '../sim/world';
 import {
   amounts,
@@ -217,6 +218,16 @@ export function TileSheet({ state, tile, notice, act, close, ledger, research }:
         research={research}
         teaches={teachesAt(s, s.buildings[index]!) * Math.min(hunger(s), warmth(s))}
         wait={(cost) => readyText(readyIn(s, cost), blocked(s, cost))}
+        trade={
+          type === 'market'
+            ? {
+                stores: RESOURCES.filter((res) => known(s, res)),
+                fill: (res) => s.resources[res] / caps(s)[res],
+                rate: tradeRate(s),
+                why: (give, get) => cannotTrade(s, give, get),
+              }
+            : null
+        }
       />
     );
   } else if (findHere(s, t.x, t.y)) {
@@ -457,6 +468,49 @@ function clearingNote(s: State, kind: 'forest' | 'rock', t: Tile): string {
   return notes.join(' ');
 }
 
+/** A market's trade: pick a store to give and one to get, and see the swap before making it. */
+function Market(props: {
+  trade: NonNullable<Parameters<typeof BuildingInfo>[0]['trade']>;
+  act: Props['act'];
+}) {
+  const { stores, fill, rate, why } = props.trade;
+  // It starts on the swap a player most likely wants: the fullest store for the emptiest.
+  const byFill = [...stores].sort((a, b) => fill(b) - fill(a));
+  const [give, setGive] = useState<Resource>(byFill[0]!);
+  const [get, setGet] = useState<Resource>(byFill[byFill.length - 1]!);
+  const reason = why(give, get);
+  const row = (label: string, chosen: Resource, choose: (res: Resource) => void) => (
+    <div class="trade-row" role="group" aria-label={label}>
+      <span class="trade-label">{label}</span>
+      {stores.map((res) => (
+        <button
+          key={res}
+          class="tab trade-choice"
+          aria-pressed={res === chosen}
+          aria-label={`${label} ${res}`}
+          onClick={() => choose(res)}
+        >
+          <Icon res={res} />
+        </button>
+      ))}
+    </div>
+  );
+  return (
+    <div class="trade">
+      {row('Give', give, setGive)}
+      {row('Get', get, setGet)}
+      <button
+        class="primary"
+        disabled={reason !== null}
+        onClick={(e) => e.detail < 2 && props.act({ type: 'trade', give, get })}
+      >
+        Trade {TRADE.lot} {give} for {rate} {get}
+      </button>
+      {reason && <p class="why">{reason}</p>}
+    </div>
+  );
+}
+
 function BuildingInfo(props: {
   type: BuildingId;
   working: boolean;
@@ -493,6 +547,13 @@ function BuildingInfo(props: {
   teaches: number;
   /** When a cost would be in the stores, said calmly; null if it is there now. */
   wait: (cost: Partial<Record<Resource, number>>) => string | null;
+  /** For a market: the stores it can swap, how full each is, what a lot fetches, and why not. */
+  trade: {
+    stores: Resource[];
+    fill: (res: Resource) => number;
+    rate: number;
+    why: (give: Resource, get: Resource) => string | null;
+  } | null;
 }) {
   const { type, working, tile, act, now, foodShare, fireShare } = props;
   const pace = (res: Resource) =>
@@ -527,21 +588,25 @@ function BuildingInfo(props: {
   const next = props.level + 1;
   const grownLine = !grownTo
     ? null
-    : def.homes
-      ? `${article(grownTo)} is home for ${def.homes * next} helpers instead of ${def.homes * props.level}.`
-      : def.teaches
-        ? `${article(grownTo)} teaches ${num((props.teaches / props.level) * next)} knowledge a minute instead of ${num(props.teaches)}, with ${def.workers * next} helpers instead of ${crew}.`
-        : Object.keys(def.produces).length
-          ? `${article(grownTo)} makes ${amounts(makes(next))} a minute instead of ${amounts(made)}` +
-            (def.workers ? `, with ${def.workers * next} helpers instead of ${crew}.` : '.')
-          : Object.keys(def.storage).length
-            ? `${article(grownTo)} holds ${holds(def.storage, next)} instead of ${holds(def.storage, props.level)}.`
-            : null;
+    : props.trade
+      ? `${article(grownTo)} gives ${TRADE.gets[next - 1]} for every ${TRADE.lot} instead of ${TRADE.gets[props.level - 1]}, with ${def.workers * next} helpers instead of ${crew}.`
+      : def.homes
+        ? `${article(grownTo)} is home for ${def.homes * next} helpers instead of ${def.homes * props.level}.`
+        : def.teaches
+          ? `${article(grownTo)} teaches ${num((props.teaches / props.level) * next)} knowledge a minute instead of ${num(props.teaches)}, with ${def.workers * next} helpers instead of ${crew}.`
+          : Object.keys(def.produces).length
+            ? `${article(grownTo)} makes ${amounts(makes(next))} a minute instead of ${amounts(made)}` +
+              (def.workers ? `, with ${def.workers * next} helpers instead of ${crew}.` : '.')
+            : Object.keys(def.storage).length
+              ? `${article(grownTo)} holds ${holds(def.storage, next)} instead of ${holds(def.storage, props.level)}.`
+              : null;
   if (crew && props.resting)
     status = `Resting · its ${crew > 1 ? 'helpers are' : 'helper is'} free for other work`;
   else if (crew) {
     status = working
-      ? `Working · ${def.teaches ? `${num(props.teaches)} knowledge` : amounts(made)} a minute`
+      ? props.trade
+        ? `Working · gives ${props.trade.rate} for every ${TRADE.lot} traded`
+        : `Working · ${def.teaches ? `${num(props.teaches)} knowledge` : amounts(made)} a minute`
       : `Needs a helper: build a home${props.others ? ', or rest another building' : ''}`;
     // Each bonus is said apart, so none hides another and the player sees what moving costs.
     if (working) for (const why of props.place) status += `, ${why}`;
@@ -591,6 +656,7 @@ function BuildingInfo(props: {
           <p class="note">Each level adds what the first one does, and {island(def.raised, 1)}.</p>
         )}
       </details>
+      {props.trade && working && <Market trade={props.trade} act={act} />}
       {props.raise && (def.unique || grownTo) && (
         <>
           {grownLine && <p class="upgrade-what">{grownLine}</p>}

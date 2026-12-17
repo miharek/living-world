@@ -207,6 +207,14 @@ export const INSIGHTS: Insight[] = [
     toast: "The clay around the masons' fires has baked as hard as stone.",
     hint: 'The ground by the forge is baked hard.',
   },
+  {
+    id: 'trade',
+    name: 'Trade',
+    when: { standing: 'storehouse', count: N.trade.storehouses },
+    effect: { unlock: 'market' },
+    toast: 'Traders heard of your full storehouses, and came to swap.',
+    hint: 'One storehouse overflows while another stands half empty.',
+  },
   // Studies (docs/EVOLVE.md, E2): learned by knowledge from schools, in the order the player
   // chooses. Some open buildings sooner than waiting for them; some reward where things stand.
   {

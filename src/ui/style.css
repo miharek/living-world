@@ -852,3 +852,34 @@ button {
 .projects button {
   min-height: 44px;
 }
+
+/* A market's trade (docs/LOOP.md, cycle 2): a row of stores to give, a row to get. */
+.trade {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.trade-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.trade-label {
+  width: 36px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.trade-choice {
+  flex: 0 1 52px;
+  display: grid;
+  place-items: center;
+}
+
+.trade-choice .icon {
+  width: 20px;
+  height: 20px;
+}

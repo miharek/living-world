@@ -204,6 +204,46 @@ test.describe('phone', () => {
     await page.screenshot({ path: 'screenshots/phone-bricks-night.png' });
   });
 
+  // docs/LOOP.md, cycle 2: a market by the start; one world per test, so no save stacks.
+  for (const [name, hour] of [
+    ['market-day', 12.5],
+    ['market-night', 22],
+  ] as const) {
+    test(name, async ({ page }) => {
+      let s: State = {
+        ...newWorld(1),
+        insights: ['trade'],
+        resources: { ...noResources(), wood: 600, stone: 300, food: 200 },
+      };
+      for (const type of ['hut', 'market'] as const) {
+        const land = revealed(s);
+        const spot = [...land]
+          .map((k) => k.split(',').map(Number) as [number, number])
+          .filter(([x, y]) => canBuild(s, type, x, y, land) === null)
+          .sort((p, q) => Math.hypot(...p) - Math.hypot(...q))[0]!;
+        const result = apply(s, { type: 'build', building: type, x: spot[0], y: spot[1] });
+        if (!result.ok) throw new Error(result.reason);
+        s = result.state;
+      }
+      await openSaved(page, at(s, hour));
+      await page.screenshot({ path: `screenshots/phone-${name}.png` });
+      if (name === 'market-night') return;
+      // The market's card, open on the trade.
+      const m = s.buildings.find((b) => b.type === 'market')!;
+      const p = await page.evaluate(
+        ([x, y]) =>
+          (
+            window as unknown as { screenOf: (x: number, y: number) => { x: number; y: number } }
+          ).screenOf(x!, y!),
+        [m.x, m.y],
+      );
+      await page.touchscreen.tap(p.x, p.y);
+      await page.waitForSelector('[data-tile]');
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: 'screenshots/phone-market-card.png' });
+    });
+  }
+
   test('journal', async ({ page }) => {
     // The grown world's scouts found a few places; their journal, newest first.
     await openSaved(page, at(grown, 12.5));

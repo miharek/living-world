@@ -137,6 +137,11 @@ const RULES: Record<BuildingId, Rules> = {
     does: 'A warm brick home where five helpers live.',
     placedOn: ['grass', 'sand'],
   },
+  market: {
+    name: 'Market',
+    does: 'Traders swap what you have plenty of for what you are short of.',
+    placedOn: ['grass', 'sand'],
+  },
 };
 
 export interface BuildingDef extends Rules {
@@ -301,6 +306,7 @@ export const GROWN: Partial<Record<BuildingId, [string, string]>> = {
   school: ['College', 'University'],
   kiln: ['Double kiln', 'Brickworks'],
   'brick-house': ['Brick terrace', 'Townhouse'],
+  market: ['Market hall', 'Exchange'],
 };
 
 /** A building's name as it stands: "Cottage" for a hut upgraded once. */

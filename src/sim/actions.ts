@@ -18,6 +18,7 @@ import { clock } from './time';
 import { RESOURCES, type Placed, type Resource, type State } from './state';
 import { AROUND, key, revealed, terrain } from './world';
 import { studyable } from './research';
+import { cannotTrade, trade } from './market';
 
 /** A player move. Every change the player makes to the world is one of these. */
 export type Action =
@@ -32,7 +33,9 @@ export type Action =
   | { type: 'first'; x: number; y: number }
   | { type: 'cancel'; x: number; y: number }
   /** Chooses what the schools' knowledge goes to (docs/EVOLVE.md, E2). */
-  | { type: 'study'; project: string };
+  | { type: 'study'; project: string }
+  /** Swaps a lot of one store for another at a market (docs/LOOP.md, cycle 2). */
+  | { type: 'trade'; give: Resource; get: Resource };
 
 export type Result = { ok: true; state: State } | { ok: false; reason: string };
 
@@ -68,6 +71,10 @@ function move(state: State, action: Action): Result {
       return first(state, action.x, action.y);
     case 'cancel':
       return cancel(state, action.x, action.y);
+    case 'trade': {
+      const why = cannotTrade(state, action.give, action.get);
+      return why ? fail(why) : { ok: true, state: trade(state, action.give, action.get) };
+    }
     case 'study': {
       const why = studyable(state, action.project);
       return why ? fail(why) : { ok: true, state: { ...state, studying: action.project } };

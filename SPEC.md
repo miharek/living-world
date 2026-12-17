@@ -372,6 +372,19 @@ Rules:
   own store; storehouses do not hold them.
 - Save version 7 adds bricks to the stores and to what was made, both 0.
 
+## 11c. The market (docs/LOOP.md, cycle 2)
+
+- Learned as Trade when 2 storehouses stand. The market (60 wood, 30 stone, one helper, on
+  grass or sand) is two stalls under striped awnings, with crates and a lamp that is lit at
+  night. It upgrades to a market hall and an exchange.
+- A working market's card has a trade: pick one known store to give and one to get. A trade
+  gives 20 of one for 10 of the other, 13 at a market hall and 15 at an exchange. It always
+  gives back less than it takes, so trading back and forth only loses.
+- A trade is refused, with the reason, when the same store is on both sides, when the store
+  given holds less than 20, or when the store taken into would overflow. Nothing traded is
+  ever lost.
+- The card starts on the fullest store to give and the emptiest to get.
+
 ## 11a. Clearing land
 
 The player can clear a forest or rock tile to grass, to make room for building,
