@@ -472,4 +472,20 @@ export const findModels = {
       pebble(0.05, 0.22, 0, -0.08, P.rock),
       pebble(0.045, -0.12, 0, 0.2, P.stone[0]),
     ),
+  // Squared grey stones with a pale streak: stone worth cutting.
+  seam: () =>
+    merge(
+      box(0.16, 0.12, 0.14, -0.08, 0, -0.04, P.rockShade, P.rock),
+      box(0.12, 0.18, 0.12, 0.1, 0, -0.1, P.rockShade, P.rock),
+      box(0.13, 0.03, 0.15, -0.08, 0.12, -0.04, '#E6EBF0'),
+      box(0.13, 0.03, 0.13, 0.1, 0.18, -0.1, '#E6EBF0'),
+      box(0.1, 0.07, 0.1, 0.04, 0, 0.16, P.rockShade, P.rock),
+    ),
+  // A small rowing boat pulled up on the sand.
+  cove: () =>
+    merge(
+      box(0.36, 0.08, 0.16, 0, 0, 0, P.trunk, P.plank),
+      box(0.06, 0.06, 0.12, -0.2, 0.02, 0, P.trunk, P.plank),
+      box(0.3, 0.02, 0.02, 0.02, 0.1, 0.1, P.plank),
+    ),
 } as const;

@@ -448,6 +448,14 @@ A gentle survival layer. Hard rule 4 still holds: nothing is ever lost.
   sheet names the reason ("100% more on a clear spring"). An older save may
   hold a building where a spring now lies; the building wins and no spring
   shows.
+- Two farther sites came in Review 15, since finds stop growing 40 tiles out: a
+  seam of good stone on grass or sand next to rock, 40 or more out (3% of the
+  tiles left; it gives 60 stone, and a mason's yard on it makes twice as much),
+  and a sheltered cove on sand next to water, 60 or more out (3%; 40 food and 20
+  wood, and a fishing dock on it makes twice as much). Each lies only where its
+  building can stand, and the sites are checked in a fixed order after
+  everything else, so no find already there changes kind. On 40 sampled worlds
+  each has 5 to 22 seams within 60 tiles and 6 to 20 coves within 80.
 - A find blocks building on its tile until it is searched.
 - Each find searched also makes each resource it gives faster to make, for
   good. The first adds 3%, and each later one a little less, so the total for a

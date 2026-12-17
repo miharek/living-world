@@ -119,6 +119,13 @@ A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hou
       6 food and 3 wood near forest, 50% more in autumn and a quarter in winter. Neither
       goes on rock or forest itself: the map draws boulders and trees without knowing
       about buildings. New ids `mason`, `orchard`, `stonecutters`, `grafting`.
+    - **Far sites are a table, with two farther out:** a seam of good stone (40+ tiles,
+      beside rock, for a mason's yard) and a sheltered cove (60+, sand beside water, for
+      a fishing dock), each twice as much. With finds capped at 40 tiles, going farther
+      needed its own reason. Each site lies only where its building can stand; sites are
+      checked in order after everything else, so the spring keeps its salt and every
+      existing find stays (springs measure the same 3 to 19 within 45 as before). New
+      find ids `seam`, `cove`.
     - **"Needs room for 1600 food" now says which buildings hold more**, naming only
       discovered ones. With food stored apart, a desktop check of a raised long hall
       showed the reason alone did not say where room comes from.

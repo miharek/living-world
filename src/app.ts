@@ -7,7 +7,6 @@ import {
   DAY_SECONDS,
   START_HOUR,
   LOW_FOOD_MINUTES,
-  SITE_FIND,
 } from './balance';
 import { createScene } from './render/scene';
 import { fromSave, toSave } from './save/format';
@@ -19,7 +18,7 @@ import { newWorld, type State } from './sim/state';
 import { clock, season } from './sim/time';
 import { frontier, key, revealed, revealedTiles, worldName } from './sim/world';
 import { BUILDINGS, idle } from './sim/buildings';
-import { findAt, findHere } from './sim/finds';
+import { findAt, findHere, siteOf } from './sim/finds';
 import { INSIGHTS, unlocked } from './sim/insights';
 import { AGE_NAMES, type Age } from './sim/lean';
 import { RESOURCES } from './sim/state';
@@ -246,8 +245,8 @@ effect(() => {
     if (taken.has(key(t.x, t.y))) return [];
     const kind = findHere(land, t.x, t.y);
     if (kind) return [{ x: t.x, y: t.y, kind }];
-    const site = findAt(land, t.x, t.y) === SITE_FIND.kind;
-    return site ? [{ x: t.x, y: t.y, kind: SITE_FIND.kind, searched: true }] : [];
+    const site = siteOf(findAt(land, t.x, t.y));
+    return site ? [{ x: t.x, y: t.y, kind: site.kind, searched: true }] : [];
   });
   view.setFinds(list);
 });

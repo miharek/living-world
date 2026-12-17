@@ -1,5 +1,5 @@
-import { AGE, SITE_FIND, WELL_FED } from '../balance';
-import { FIND_NAMES, siteBoost } from '../sim/finds';
+import { AGE, WELL_FED } from '../balance';
+import { FIND_NAMES, findAt, siteBoost } from '../sim/finds';
 import { BUILDINGS, surroundings, type BuildingId } from '../sim/buildings';
 import { placeBoosts, unlocked, type Effect } from '../sim/insights';
 import { favoured, type Age } from '../sim/lean';
@@ -129,7 +129,8 @@ export function placeReasons(state: State, b: Placed, land: Set<string>): string
   for (const e of placeBoosts(state, b, () => land))
     out.push(`${pct(e.factor)} ${'beside' in e ? besideText(e) : `near ${e.near}`}`);
   const site = siteBoost(state, b);
-  if (site > 1) out.push(`${pct(site)} on ${FIND_NAMES[SITE_FIND.kind].toLowerCase()}`);
+  const kind = findAt(state, b.x, b.y);
+  if (site > 1 && kind) out.push(`${pct(site)} on ${FIND_NAMES[kind].toLowerCase()}`);
   return out;
 }
 

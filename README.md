@@ -65,6 +65,8 @@ Milestones M0 to M9:
 - In the third hour, stonecutters and grafting unlock the mason's yard and the orchard.
 - Landmarks can be raised level by level, each costing twice the last and doing its work once
   more, so a big island's surplus has somewhere to go.
+- Past 40 tiles, seams of good stone make a mason's yard twice as good; past 60, sheltered
+  coves do the same for a fishing dock.
 - Farther out, past 25 tiles, clear springs lie on the grass: once searched, a farm on one
   makes twice as much, a reason to build an outpost far from home.
 - Far out, past 15 tiles, lie rings of standing stones. Searching one teaches star paths:

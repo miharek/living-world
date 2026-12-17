@@ -225,6 +225,8 @@ export const FINDS = {
     gives: { wood: 60, stone: 60, food: 60, supplies: 20 },
   },
   spring: { on: ['grass'], gives: { food: 60 } },
+  seam: { on: ['grass', 'sand'], gives: { stone: 60 } },
+  cove: { on: ['sand'], gives: { food: 40, wood: 20 } },
 } as const;
 
 /**
@@ -234,16 +236,32 @@ export const FINDS = {
 export const RARE_FIND = { kind: 'stones', distance: 15, chance: 0.008 } as const;
 
 /**
- * A far site (Review 14): a clear spring on grass, 25 or more tiles out, on 0.6% of the tiles
- * left after common finds and standing stones. Once searched, a farm on it makes twice as much.
+ * Far sites (Reviews 14 and 15): each lies `distance` or more out, on `on` beside `near`, on
+ * `chance` of the tiles left after common finds, standing stones and the sites before it, so
+ * no find already there changes kind. Once searched, its building makes `factor` times as much
+ * on that very tile. Add new sites at the end only.
  */
-export const SITE_FIND = {
-  kind: 'spring',
-  distance: 25,
-  chance: 0.006,
-  building: 'farm',
-  factor: 2,
-} as const;
+export const SITES = [
+  { kind: 'spring', distance: 25, chance: 0.006, on: ['grass'], building: 'farm', factor: 2 },
+  {
+    kind: 'seam',
+    distance: 40,
+    chance: 0.03,
+    on: ['grass', 'sand'],
+    near: 'rock',
+    building: 'mason',
+    factor: 2,
+  },
+  {
+    kind: 'cove',
+    distance: 60,
+    chance: 0.03,
+    on: ['sand'],
+    near: 'water',
+    building: 'dock',
+    factor: 2,
+  },
+] as const;
 
 /**
  * The first find searched makes each resource it gives this much faster to make, for good.

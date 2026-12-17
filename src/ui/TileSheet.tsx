@@ -1,6 +1,6 @@
 import type { Signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
-import { CLEAR, FINDS, GATHER, SITE_FIND, WELL_FED } from '../balance';
+import { CLEAR, FINDS, GATHER, WELL_FED } from '../balance';
 import {
   cannotClear,
   cannotGather,
@@ -23,7 +23,16 @@ import { cannotExplore, exploreCost } from '../sim/explore';
 import { boost, unlocked } from '../sim/insights';
 import { AGE_NAMES, ageBoost, type Age } from '../sim/lean';
 import { caps, helpers, hunger, rates, seasonFactor, wellFed } from '../sim/economy';
-import { FIND_NAMES, findAt, findBonus, findGifts, findHere, siteBoost } from '../sim/finds';
+import {
+  FIND_NAMES,
+  findAt,
+  findBonus,
+  findGifts,
+  findHere,
+  siteBoost,
+  siteOf,
+  type Site,
+} from '../sim/finds';
 import { season, type Season } from '../sim/time';
 import { RESOURCES, type Resource, type State } from '../sim/state';
 import { key, revealed, terrain } from '../sim/world';
@@ -124,7 +133,7 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
       <>
         <p class="status">
           Something lies here on the {terrain(s, t.x, t.y)}. Search it before you build.
-          {find === SITE_FIND.kind && ` ${siteText}`}
+          {siteOf(find) && ` ${siteText(siteOf(find)!)}`}
         </p>
         <button
           class="primary"
@@ -168,10 +177,10 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
         unlocked(s, id) &&
         !(BUILDINGS[id].unique && s.buildings.some((b) => b.type === id)),
     );
-    const spring = s.found.includes(key(t.x, t.y)) && findAt(s, t.x, t.y) === SITE_FIND.kind;
+    const site = s.found.includes(key(t.x, t.y)) ? siteOf(findAt(s, t.x, t.y)) : undefined;
     body = (
       <>
-        {spring && <p class="note">{`${FIND_NAMES[SITE_FIND.kind]}. ${siteText}`}</p>}
+        {site && <p class="note">{`${FIND_NAMES[site.kind]}. ${siteText(site)}`}</p>}
         {gives && (
           <>
             {/* A small, steady extra, not the main thing to do: buildings are. */}
@@ -452,6 +461,7 @@ function keeps(minutes: number, more = ''): string {
 }
 
 /** What a far site is for, said on its tile: "A farm here makes twice as much." */
-const siteText = `A ${BUILDINGS[SITE_FIND.building].name.toLowerCase()} here makes ${
-  SITE_FIND.factor === 2 ? 'twice' : `${SITE_FIND.factor} times`
-} as much.`;
+const siteText = (site: Site) =>
+  `A ${BUILDINGS[site.building].name.toLowerCase()} here makes ${
+    site.factor === 2 ? 'twice' : `${site.factor} times`
+  } as much.`;
