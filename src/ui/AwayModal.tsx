@@ -40,7 +40,7 @@ export function AwayModal({ report, close }: { report: AwayReport; close: () => 
       {report.full.length > 0 && (
         <p>
           The {listOf(report.full)} {report.full.length > 1 ? 'stores were' : 'store was'}{' '}
-          {filled(report.filledAfter ?? 0)}. A storehouse makes room for more.
+          {filled(report.filledAfter ?? 0)}. {roomFor(report.full)}
         </p>
       )}
       {report.idle.length > 0 && (
@@ -80,4 +80,14 @@ function filled(seconds: number): string {
   if (seconds === 0) return 'already full when you left';
   if (seconds < 60) return 'full within a minute of you leaving';
   return `full about ${duration(seconds)} after you left`;
+}
+
+/** Which buildings would have kept more: food has its own stores. */
+function roomFor(full: Resource[]): string {
+  const food = full.includes('food');
+  const rest = full.some((res) => res !== 'food');
+  if (food && rest) return 'Storehouses and granaries make room for more.';
+  return food
+    ? 'Granaries and smokehouses make room for more food.'
+    : 'A storehouse makes room for more.';
 }

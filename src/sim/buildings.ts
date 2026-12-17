@@ -1,4 +1,10 @@
-import { BASE_CAP, BUILDING_NUMBERS, COST_GROWTH, SURROUNDINGS } from '../balance';
+import {
+  BASE_CAP,
+  BUILDING_NUMBERS,
+  COST_GROWTH,
+  PRODUCER_STORE_MINUTES,
+  SURROUNDINGS,
+} from '../balance';
 import { RESOURCES, type Resource, type State } from './state';
 import { findHere } from './finds';
 import { unlocked } from './insights';
@@ -61,15 +67,15 @@ export interface BuildingDef extends Rules {
   workers: number;
   /** Production per minute while working. */
   produces: Partial<Record<Resource, number>>;
-  /** Added to every storage cap. */
-  storage: number;
+  /** Added to the cap of each resource named. Food keeps apart from the rest (Review 14). */
+  storage: Partial<Record<Resource, number>>;
 }
 
 /** The buildings table: rules from here, numbers from balance.ts (SPEC section 11). */
 export const BUILDINGS = Object.fromEntries(
   (Object.keys(RULES) as BuildingId[]).map((id) => [
     id,
-    { homes: 0, workers: 0, produces: {}, storage: 0, ...BUILDING_NUMBERS[id], ...RULES[id] },
+    { homes: 0, workers: 0, produces: {}, storage: {}, ...BUILDING_NUMBERS[id], ...RULES[id] },
   ]),
 ) as Record<BuildingId, BuildingDef>;
 
@@ -103,7 +109,8 @@ export function canBuild(
   const price = costOf(state, type);
   const short = RESOURCES.filter((res) => state.resources[res] < (price[res] ?? 0));
   // Of what is short, a cost the stores can never hold comes first: waiting won't fix it.
-  const big = short.find((res) => price[res]! > caps(state));
+  const cap = caps(state);
+  const big = short.find((res) => price[res]! > cap[res]);
   if (big) return `Needs room for ${price[big]} ${big}`;
   return short.length ? `Not enough ${short[0]}` : null;
 }
@@ -145,8 +152,15 @@ export function surroundings(
 }
 
 /** The most of each resource the stores hold: the base cap plus every building's storage. */
-export function caps(state: State): number {
-  return state.buildings.reduce((cap, b) => cap + BUILDINGS[b.type].storage, BASE_CAP);
+export function caps(state: State): Record<Resource, number> {
+  const cap = { wood: BASE_CAP, stone: BASE_CAP, food: BASE_CAP, supplies: BASE_CAP };
+  for (const b of state.buildings) {
+    const def = BUILDINGS[b.type];
+    for (const [res, n] of Object.entries(def.storage) as [Resource, number][]) cap[res] += n;
+    for (const [res, n] of Object.entries(def.produces) as [Resource, number][])
+      if (res !== 'food') cap[res] += n * PRODUCER_STORE_MINUTES;
+  }
+  return cap;
 }
 
 /**

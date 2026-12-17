@@ -2,7 +2,7 @@ import { DAY_SECONDS } from '../../src/balance';
 import { describe, expect, it } from 'vitest';
 import { apply } from '../../src/sim/actions';
 import { awayReport, explorations, exploreCost } from '../../src/sim/explore';
-import { advance } from '../../src/sim/economy';
+import { advance, caps } from '../../src/sim/economy';
 import { newWorld, type State } from '../../src/sim/state';
 import { nights } from '../../src/sim/time';
 import { disc, frontier, key, revealed } from '../../src/sim/world';
@@ -59,9 +59,10 @@ describe('nights', () => {
 describe('away report', () => {
   it('says how long, what was made and how many nights passed', () => {
     const built = place(place(rich(), 'hut'), 'woodcutter');
+    // 150 below the wood cap, which the woodcutter's own storage raises (Review 14).
     const state: State = {
       ...built,
-      resources: { wood: 0, stone: 0, food: 0, supplies: 0 },
+      resources: { wood: caps(built).wood - 150, stone: 0, food: 0, supplies: 0 },
       insights: [],
     };
     const later = advance(state, 3600);
@@ -76,7 +77,7 @@ describe('away report', () => {
       eaten: 0,
       hungry: true,
       season: 'autumn',
-      // Wood reached its cap of 150, so the store stopped it: at 4 a minute, after 37.5 minutes.
+      // Wood reached its cap, 150 away, so the store stopped it: at 4 a minute, after 37.5 min.
       full: ['wood'],
       filledAfter: 2250,
       idle: [],
@@ -85,7 +86,7 @@ describe('away report', () => {
 
   it('says a store was full from the start, and nothing when none filled', () => {
     const s = place(place(rich(1, 100), 'hut'), 'woodcutter');
-    const full = { ...s, resources: { ...s.resources, wood: 150 } };
+    const full = { ...s, resources: { ...s.resources, wood: caps(s).wood } };
     expect(awayReport(full, advance(full, 600)).filledAfter).toBe(0);
     const empty = { ...s, resources: { ...s.resources, wood: 0 } };
     expect(awayReport(empty, advance(empty, 60)).filledAfter).toBeNull();

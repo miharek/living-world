@@ -34,11 +34,11 @@ export function TopBar(props: { name: string; state: Signal<State>; open: () => 
         {RESOURCES.map((res) => {
           const amount = Math.floor(s.resources[res]);
           return (
-            <li key={res} class={amount >= cap ? 'is-full' : undefined}>
+            <li key={res} class={amount >= cap[res] ? 'is-full' : undefined}>
               <span class="label">{capital(res)}</span>
               <span class="amount">
                 {short(amount)}
-                <small>/{short(cap)}</small>
+                <small>/{short(cap[res])}</small>
               </span>
               <span class={rate[res] < 0 ? 'rate is-falling' : 'rate'}>
                 {rate[res]

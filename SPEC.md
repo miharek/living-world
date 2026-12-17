@@ -205,7 +205,14 @@ Four resources: wood, stone, food, supplies.
 
 - Starting amounts: wood 60, stone 10, food 30, supplies 12. (Wood was 40 in
   0.1; see the gathering rest in section 13.)
-- Storage cap for each resource: 150, plus 200 for every storehouse.
+- Each resource has its own storage cap: 150 to start, plus what its storage
+  buildings hold (section 11). Food keeps apart: only granaries and smokehouses
+  raise it, so a winter stockpile is built on purpose. Storehouses and the tower
+  hold wood, stone and supplies.
+- Each producer also keeps 4 hours of its own output at its table rate (a
+  woodcutter adds 1,920 to the wood cap), except food. So time away pays for
+  longer as the island grows: stores emptied at minute 120 hold about twice as
+  much after 2 hours as after 1, and fill at about 4.
 - Production stops at the cap. Nothing is lost when a storehouse is removed, but
   production stays stopped until the amount is under the cap.
 - Lifetime totals produced are tracked separately for insights.
@@ -222,17 +229,17 @@ A building occupies one tile. "Nearby" means any of the 8 surrounding tiles.
 | Fishing dock | 15 wood | grass, sand | water | 6 food a minute | 1 |
 | Farm | 10 wood, 5 stone | grass | none | 5 food a minute | 1 |
 | Explorer camp | 20 wood, 20 food | grass, sand | none | 3 supplies a minute | 1 |
-| Storehouse | 30 wood, 15 stone | grass, sand | none | Raises every cap by 200 | none |
+| Storehouse | 30 wood, 15 stone | grass, sand | none | Holds 200 more wood, stone and supplies | none |
 | Stilt house | 30 wood | water | revealed land | Home for 3 helpers | none |
 | Sawmill | 40 wood, 30 stone | grass, sand | forest | 20 wood a minute | 1 |
 | Stone house | 50 stone, 20 wood | grass, sand | none | Home for 4 helpers | none |
 | Lantern | 5 wood, 5 stone | grass, sand | none | A light at night | none |
-| Smokehouse | 30 wood, 15 stone | grass, sand | water | 4 food a minute, the same in winter | 1 |
-| Granary | 60 wood, 40 stone | grass, sand | none | Raises every cap by 400 | none |
+| Smokehouse | 30 wood, 15 stone | grass, sand | water | 4 food a minute, the same in winter; holds 150 more food | 1 |
+| Granary | 60 wood, 40 stone | grass, sand | none | Holds 400 more food | none |
 | Harbour | 80 wood, 40 stone | water | revealed land | 10 food and 2 supplies a minute, half in winter | 2 |
 | Lighthouse | 400 wood, 400 stone, 150 supplies | grass, sand | water | 6 supplies a minute; a landmark | 1 |
 | Long hall | 600 wood, 300 stone, 400 food | grass, sand | none | Home for 8 helpers; a landmark | none |
-| Stone tower | 700 stone, 300 wood | grass, sand | none | Raises every cap by 500; a landmark | none |
+| Stone tower | 700 stone, 300 wood | grass, sand | none | Holds 500 more wood, stone and supplies; a landmark | none |
 
 Stilt house, sawmill, stone house and lantern are locked until their insight is
 discovered (section 15). Smokehouse, granary and harbour came after 0.1, in M8,
@@ -258,7 +265,7 @@ Rules:
 - Removing a building refunds half of what the last one of its kind cost,
   rounded down, and lowers the next price again.
 - Each build card says its cost now, and what the building is for: what it
-  would make a minute on that tile, "Home for 2", "+200 to every store", or
+  would make a minute on that tile, "Home for 2", "Holds 400 food", or
   "Landmark".
 
 ## 11a. Clearing land
@@ -428,7 +435,7 @@ around."
 | Shipwrights | 12 explorations | Harbour | Your people learned to build boats that go farther out. | The explorers want to cross the water. |
 | Great works | 25 buildings stand (lanterns do not count) | Lighthouse, long hall, stone tower | Your people want to build something that will last. | Your people sketch tall shapes in the dirt. |
 | Fish racks | 12 nights have passed (after the first winter) | Smokehouses beside a fishing dock make 50% more | After a winter of smoked fish, your people dry the catch where it lands. | The smokehouse fires smell of the sea. |
-| Timber yards | 30 buildings stand (lanterns do not count) | Sawmills within 2 tiles of a woodcutter make 25% more | Logs now go straight from the axe to the saw. | Logs pile up between the woodcutters and the sawmills. |
+| Timber yards | 28 buildings stand (lanterns do not count) | Sawmills within 2 tiles of a woodcutter make 25% more | Logs now go straight from the axe to the saw. | Logs pile up between the woodcutters and the sawmills. |
 | Star paths | A ring of standing stones searched | Exploring reveals radius 5 | The standing stones line up with the stars. Your explorers can find their way farther. | Travellers tell of rings of tall stones, far out past the edge of the map. |
 
 Preserving, old stories, granaries and shipwrights came after 0.1, in M8;
@@ -507,7 +514,8 @@ Components:
 - **Toasts** for insights.
 - **Away report**, a modal on return. When stores filled, it says about when,
   from the rates at leaving: "The wood store was full about 37 min after you
-  left. A storehouse makes room for more."
+  left. A storehouse makes room for more." When food filled, it names granaries
+  and smokehouses instead.
 - **Intro**, a modal on first run, three short lines.
 - **World panel**: lean bars, discovered insights, one hint.
 - **Menu**: export save, import save, new world, with a built-in confirm step.

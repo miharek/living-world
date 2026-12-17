@@ -63,6 +63,17 @@ A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hou
       sheet says so first. Waiting kept a player who explores without spending at home
       from ever searching standing stones (all four stores must have room), so star paths
       never fired in that play style on 6 seeds.
+    - **Each resource has its own cap, and food keeps apart.** Granaries (400) and
+      smokehouses (150) hold food; storehouses (200) and the tower (500) hold the rest.
+      One shared cap held 1,650 food and nobody was ever hungry. Measured on 8 seeds: a
+      town left for 3 hours after 60 minutes of play now goes hungry for 4 to 23 minutes on
+      7 of 8 (was 0), while the planning bot never does. No save change: caps are derived.
+    - **Each producer keeps 4 hours of its own output** (not food). Stores emptied at
+      minute 120 now hold about 9k after 1 hour, 18k after 2 and 23.5k (full) after 4; before,
+      3.6k after 1 hour and the same 3.75k after 2, 4 or 8. A store was full 65 to 77% of the
+      time, from 88 to 93%. Tried 2 hours too: it filled at about 2.5.
+    - **Timber yards at 28 buildings, not 30.** With fewer full stores the bot builds fewer
+      storehouses and reached 30 too late on one seed; it now comes at minutes 88 to 104.
     - **Lanterns no longer count toward great works and timber yards.** They house, work
       and store nothing, and 15 of them were the cheapest way to 25 buildings.
   - **A building's sheet names each reason it makes more**, not one lumped "162.5% more for

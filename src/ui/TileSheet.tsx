@@ -221,8 +221,8 @@ function what(id: BuildingId): string | null {
   if (Object.keys(def.produces).length) return def.unique ? 'Landmark' : null;
   const does = def.homes
     ? `Home for ${def.homes}`
-    : def.storage
-      ? `+${def.storage} to every store`
+    : Object.keys(def.storage).length
+      ? `Holds ${holds(def.storage)}`
       : 'A light at night';
   return def.unique ? `Landmark · ${does}` : does;
 }
@@ -282,7 +282,7 @@ function clearingNote(s: State, kind: 'forest' | 'rock', t: Tile): string {
   );
   if (lost.length) notes.push(`Buildings beside it will make ${lost.join(', ')} a minute less.`);
   const full = (Object.keys(CLEAR[kind].gives) as Resource[]).filter(
-    (res) => s.resources[res] >= caps(s),
+    (res) => s.resources[res] >= caps(s)[res],
   );
   if (full.length) notes.push(`${capital(full[0]!)} storage is full, so it gives nothing.`);
   return notes.join(' ');
@@ -333,7 +333,7 @@ function BuildingInfo(props: {
       status += `, ${num(Math.abs(seasonal - 1) * 100)}% ${seasonal > 1 ? 'more' : 'less'} in ${now}`;
     if (working && work < 1 && !def.produces.food) status += '. Slower while food is out';
   } else if (def.homes) status = `Home for ${def.homes} helpers`;
-  else if (def.storage) status = `Adds ${def.storage} to every cap`;
+  else if (Object.keys(def.storage).length) status = `Holds ${holds(def.storage)} more`;
   else status = 'A light at night';
   return (
     <>
@@ -360,4 +360,12 @@ function BuildingInfo(props: {
       </div>
     </>
   );
+}
+
+/** "200 wood, stone and supplies", "400 food": storage said the short way when amounts match. */
+function holds(storage: Partial<Record<Resource, number>>): string {
+  const list = Object.entries(storage) as [Resource, number][];
+  return new Set(list.map(([, n]) => n)).size === 1
+    ? `${list[0]![1]} ${listOf(list.map(([res]) => res))}`
+    : listOf(list.map(([res, n]) => `${n} ${res}`));
 }

@@ -50,12 +50,18 @@ export const DAY_SECONDS = 8 * 60;
 /** Resources a new world starts with (SPEC section 10). */
 export const START_RESOURCES = { wood: 60, stone: 10, food: 30, supplies: 12 };
 
-/** Storage cap of every resource before any storehouse (SPEC section 10). */
+/** Storage cap of each resource before any storage is built (SPEC section 10). */
 export const BASE_CAP = 150;
 
 /**
+ * Each producer keeps this many minutes of its own output, at its table rate, so time away
+ * pays for longer as the island grows. Food is left out: its stores are built on purpose.
+ */
+export const PRODUCER_STORE_MINUTES = 240;
+
+/**
  * The numbers of each building (SPEC section 11): cost, helpers housed, workers needed,
- * production per minute, and storage added to every cap. Names and placement rules live
+ * production per minute, and storage added to each resource's cap. Names and placement rules live
  * in `sim/buildings.ts`. Ids are written into saves and must never change meaning.
  */
 export const BUILDING_NUMBERS = {
@@ -65,13 +71,18 @@ export const BUILDING_NUMBERS = {
   dock: { cost: { wood: 15 }, workers: 1, produces: { food: 6 } },
   farm: { cost: { wood: 10, stone: 5 }, workers: 1, produces: { food: 5 } },
   camp: { cost: { wood: 20, food: 20 }, workers: 1, produces: { supplies: 3 } },
-  storehouse: { cost: { wood: 30, stone: 15 }, storage: 200 },
+  storehouse: { cost: { wood: 30, stone: 15 }, storage: { wood: 200, stone: 200, supplies: 200 } },
   'stilt-house': { cost: { wood: 30 }, homes: 3 },
   sawmill: { cost: { wood: 40, stone: 30 }, workers: 1, produces: { wood: 20 } },
   'stone-house': { cost: { stone: 50, wood: 20 }, homes: 4 },
   lantern: { cost: { wood: 5, stone: 5 } },
-  smokehouse: { cost: { wood: 30, stone: 15 }, workers: 1, produces: { food: 4 } },
-  granary: { cost: { wood: 60, stone: 40 }, storage: 400 },
+  smokehouse: {
+    cost: { wood: 30, stone: 15 },
+    workers: 1,
+    produces: { food: 4 },
+    storage: { food: 150 },
+  },
+  granary: { cost: { wood: 60, stone: 40 }, storage: { food: 400 } },
   harbour: { cost: { wood: 80, stone: 40 }, workers: 2, produces: { food: 10, supplies: 2 } },
   lighthouse: {
     cost: { wood: 400, stone: 400, supplies: 150 },
@@ -79,7 +90,7 @@ export const BUILDING_NUMBERS = {
     produces: { supplies: 6 },
   },
   'long-hall': { cost: { wood: 600, stone: 300, food: 400 }, homes: 8 },
-  tower: { cost: { stone: 700, wood: 300 }, storage: 500 },
+  tower: { cost: { stone: 700, wood: 300 }, storage: { wood: 500, stone: 500, supplies: 500 } },
 };
 
 /** The numbers in each insight's condition and effect (SPEC section 15). */
@@ -96,7 +107,7 @@ export const INSIGHT_NUMBERS = {
   shipwrights: { explorations: 12 },
   greatWorks: { buildings: 25 },
   fishRacks: { nights: 12, radius: 1, factor: 1.5 },
-  timberYards: { buildings: 30, radius: 2, factor: 1.25 },
+  timberYards: { buildings: 28, radius: 2, factor: 1.25 },
   starPaths: { radius: 5 },
 };
 

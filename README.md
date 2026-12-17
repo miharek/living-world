@@ -56,8 +56,11 @@ Milestones M0 to M9:
 - Great works once 25 buildings stand: a lighthouse, a long hall and a stone tower, one of
   each per world, each told in a toast when it is built.
 - Two late lessons reward building side by side: after the first winter, smokehouses
-  beside a fishing dock make 50% more; at 30 buildings, sawmills near a woodcutter make
+  beside a fishing dock make 50% more; at 28 buildings, sawmills near a woodcutter make
   25% more.
+- Each resource has its own store. Food keeps apart, in granaries and smokehouses, so a
+  winter stockpile is built on purpose. Every producer keeps 4 hours of its own output, so
+  time away pays for longer as the island grows.
 - Far out, past 15 tiles, lie rings of standing stones. Searching one teaches star paths:
   exploring then shows land 5 tiles around.
 - Helpers stand at their workplaces by day and go home at dusk.

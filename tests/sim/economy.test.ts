@@ -19,7 +19,35 @@ describe('a new world', () => {
     expect(state.produced).toEqual({ wood: 0, stone: 0, food: 0, supplies: 0 });
     expect(state.buildings).toEqual([]);
     expect(clock(state)).toEqual({ day: 1, hour: 8 });
-    expect(caps(state)).toBe(150);
+    expect(caps(state)).toEqual({ wood: 150, stone: 150, food: 150, supplies: 150 });
+  });
+});
+
+describe('storage', () => {
+  // Food has its own stores, so a winter stockpile is built on purpose (Review 14).
+  it('keeps food apart: a storehouse holds no food, a granary nothing else', () => {
+    const base = cutting(300);
+    const store = caps(place(base, 'storehouse'));
+    expect(store.food).toBe(150);
+    expect(store.wood - caps(base).wood).toBe(200);
+    const grain = caps(place(place(base, 'storehouse'), 'granary'));
+    expect(grain.food).toBe(550);
+    expect(grain.wood).toBe(store.wood);
+  });
+
+  it('lets each producer keep 4 hours of its own output, but no food', () => {
+    const base = place(rich(), 'hut');
+    expect(caps(place(base, 'woodcutter')).wood - caps(base).wood).toBe(8 * 240);
+    expect(caps(place(base, 'dock')).food).toBe(caps(base).food);
+  });
+
+  it('stops each resource at its own cap', () => {
+    const s = place(cutting(300), 'storehouse');
+    const cap = caps(s);
+    const full = { ...s, resources: { ...s.resources, wood: cap.wood - 10, food: 145 } };
+    const later = advance(full, 600);
+    expect(later.resources.wood).toBe(cap.wood);
+    expect(later.resources.food).toBeLessThanOrEqual(150);
   });
 });
 
@@ -34,31 +62,36 @@ describe('advance', () => {
   });
 
   it('stops production at the cap', () => {
-    const later = advance(cutting(145), 600);
-    expect(later.resources.wood).toBe(150);
+    const cap = caps(cutting(0)).wood;
+    const later = advance(cutting(cap - 5), 600);
+    expect(later.resources.wood).toBe(cap);
     expect(later.produced.wood).toBeCloseTo(5);
   });
 
   it('keeps what is above the cap after a storehouse goes, but produces nothing until under it', () => {
     let state = place(cutting(300), 'storehouse');
-    expect(caps(state)).toBe(350);
+    const stored = caps(state).wood;
+    state = { ...state, resources: { ...state.resources, wood: stored } };
     const store = state.buildings.at(-1)!;
     state = must(state, { type: 'remove', x: store.x, y: store.y });
-    expect(caps(state)).toBe(150);
+    const cap = caps(state).wood;
+    expect(stored - cap).toBe(200);
     const wood = state.resources.wood;
-    expect(wood).toBeGreaterThan(150);
+    expect(wood).toBeGreaterThan(cap);
     expect(advance(state, 600).resources.wood).toBe(wood);
 
-    const spent: State = { ...state, resources: { ...state.resources, wood: 100 } };
-    expect(advance(spent, 600).resources.wood).toBe(150);
+    const spent: State = { ...state, resources: { ...state.resources, wood: cap - 50 } };
+    expect(advance(spent, 600).resources.wood).toBe(cap);
   });
 
   it('gives the same result in one large step as in many small ones', () => {
-    const { state } = grow(1, ['hut', 'woodcutter', 'hut', 'quarry', 'dock', 'farm', 'camp']);
+    const grown = grow(1, ['hut', 'woodcutter', 'hut', 'quarry', 'dock', 'farm', 'camp']).state;
+    // Near the wood cap, so the hour crosses it partway through.
+    const state = { ...grown, resources: { ...grown.resources, wood: caps(grown).wood - 100 } };
     let small = state;
     for (let i = 0; i < 3600; i++) small = advance(small, 1);
     const large = advance(state, 3600);
-    expect(large.resources.wood).toBe(150);
+    expect(large.resources.wood).toBe(caps(state).wood);
     expect(large.time).toBe(small.time);
     for (const res of ['wood', 'stone', 'food', 'supplies'] as const) {
       expect(large.resources[res], res).toBeCloseTo(small.resources[res], 6);

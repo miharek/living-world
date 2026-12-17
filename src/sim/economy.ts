@@ -84,8 +84,8 @@ export function addCapped(state: State, gains: Partial<Resources>): State {
   for (const res of RESOURCES) {
     const have = resources[res];
     const gain = gains[res] ?? 0;
-    if (gain <= 0 || have >= cap) continue;
-    resources[res] = Math.min(cap, have + gain);
+    if (gain <= 0 || have >= cap[res]) continue;
+    resources[res] = Math.min(cap[res], have + gain);
     produced[res] += resources[res] - have;
   }
   return { ...state, resources, produced };
@@ -130,7 +130,7 @@ function grow(state: State, seconds: number, made: Resources, eat: number, work:
   const next = addCapped(state, gains);
   const food = state.resources.food;
   const net = ((made.food - eat) * seconds) / 60;
-  const cap = caps(state);
+  const cap = caps(state).food;
   let after = food;
   if (work < 1) after = 0;
   else if (net < 0) after = Math.max(0, food + net);

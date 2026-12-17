@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PRODUCER_STORE_MINUTES } from '../../src/balance';
 import { apply } from '../../src/sim/actions';
 import {
   BUILDINGS,
@@ -21,7 +22,7 @@ type Row = {
   near?: Terrain | 'land';
   homes?: number;
   makes?: Partial<Record<Resource, number>>;
-  storage?: number;
+  storage?: Partial<Record<Resource, number>>;
 };
 
 // SPEC section 11, written out by hand so the data table is checked against the spec itself.
@@ -32,7 +33,11 @@ const SPEC: Record<string, Row> = {
   dock: { cost: { wood: 15 }, on: ['grass', 'sand'], near: 'water', makes: { food: 6 } },
   farm: { cost: { wood: 10, stone: 5 }, on: ['grass'], makes: { food: 5 } },
   camp: { cost: { wood: 20, food: 20 }, on: ['grass', 'sand'], makes: { supplies: 3 } },
-  storehouse: { cost: { wood: 30, stone: 15 }, on: ['grass', 'sand'], storage: 200 },
+  storehouse: {
+    cost: { wood: 30, stone: 15 },
+    on: ['grass', 'sand'],
+    storage: { wood: 200, stone: 200, supplies: 200 },
+  },
   'stilt-house': { cost: { wood: 30 }, on: ['water'], near: 'land', homes: 3 },
   sawmill: {
     cost: { wood: 40, stone: 30 },
@@ -47,8 +52,9 @@ const SPEC: Record<string, Row> = {
     on: ['grass', 'sand'],
     near: 'water',
     makes: { food: 4 },
+    storage: { food: 150 },
   },
-  granary: { cost: { wood: 60, stone: 40 }, on: ['grass', 'sand'], storage: 400 },
+  granary: { cost: { wood: 60, stone: 40 }, on: ['grass', 'sand'], storage: { food: 400 } },
   harbour: {
     cost: { wood: 80, stone: 40 },
     on: ['water'],
@@ -62,7 +68,11 @@ const SPEC: Record<string, Row> = {
     makes: { supplies: 6 },
   },
   'long-hall': { cost: { wood: 600, stone: 300, food: 400 }, on: ['grass', 'sand'], homes: 8 },
-  tower: { cost: { stone: 700, wood: 300 }, on: ['grass', 'sand'], storage: 500 },
+  tower: {
+    cost: { stone: 700, wood: 300 },
+    on: ['grass', 'sand'],
+    storage: { wood: 500, stone: 500, supplies: 500 },
+  },
 };
 const LANDMARKS: BuildingId[] = ['lighthouse', 'long-hall', 'tower'];
 const TERRAINS: Terrain[] = ['water', 'sand', 'grass', 'forest', 'rock'];
@@ -107,7 +117,12 @@ describe.each(Object.entries(SPEC))('%s', (id, row) => {
     const base = building === 'hut' ? rich() : place(rich(), 'hut');
     const after = place(base, building);
     expect(helpers(after).total - helpers(base).total).toBe(row.homes ?? 0);
-    expect(caps(after) - caps(base)).toBe(row.storage ?? 0);
+    // A producer also keeps 4 hours of its own output, except food, which needs its stores.
+    for (const res of ['wood', 'stone', 'food', 'supplies'] as Resource[])
+      expect(caps(after)[res] - caps(base)[res], res).toBe(
+        (row.storage?.[res] ?? 0) +
+          (res === 'food' ? 0 : (row.makes?.[res] ?? 0) * PRODUCER_STORE_MINUTES),
+      );
     const made = rates(after);
     // A landmark can begin an age by itself, which adds its bonus; the table is before it.
     const age = ageBoost(after, building);

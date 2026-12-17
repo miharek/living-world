@@ -73,7 +73,7 @@ export function awayReport(before: State, after: State): AwayReport {
   const net = effectiveRates(before);
   // Every store at its cap that something is made for, full before leaving or not.
   const full = RESOURCES.filter(
-    (res) => rates(after)[res] > 0 && after.resources[res] >= caps(after),
+    (res) => rates(after)[res] > 0 && after.resources[res] >= caps(after)[res],
   );
   for (const res of RESOURCES) gained[res] = after.produced[res] - before.produced[res];
   return {
@@ -89,7 +89,7 @@ export function awayReport(before: State, after: State): AwayReport {
     filledAfter: full.length
       ? Math.max(
           ...full.map((res) => {
-            const room = caps(before) - before.resources[res];
+            const room = caps(before)[res] - before.resources[res];
             const perSecond = net[res] / 60;
             if (room <= 0) return 0;
             return perSecond > 0 ? Math.min(seconds, room / perSecond) : seconds;

@@ -111,7 +111,7 @@ export function leftBehind(state: State, x: number, y: number): Resource[] {
   const find = findAt(state, x, y);
   if (!find) return [];
   return (Object.keys(findGifts(find, x, y)) as Resource[]).filter(
-    (res) => state.resources[res] >= caps(state),
+    (res) => state.resources[res] >= caps(state)[res],
   );
 }
 
@@ -169,7 +169,7 @@ export function cannotGather(state: State, x: number, y: number): string | null 
     GATHER[terrain(state, x, y) as keyof typeof GATHER];
   if (!gives) return 'Nothing to gather here';
   const full = (Object.keys(gives) as Resource[]).find(
-    (res) => state.resources[res] >= caps(state),
+    (res) => state.resources[res] >= caps(state)[res],
   );
   if (full) return `${capital(full)} storage is full`;
   // Each tile can be gathered once a day, so buildings, not tapping, carry the economy.

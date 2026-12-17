@@ -174,7 +174,7 @@ function met(state: State, when: Condition): boolean {
     return (
       state.buildings.filter((b) => {
         const def = BUILDINGS[b.type];
-        return def.homes || def.workers || def.storage;
+        return def.homes || def.workers || Object.keys(def.storage).length;
       }).length >= when.buildings
     );
   if ('searched' in when)

@@ -209,15 +209,15 @@ describe('insights', () => {
     expect(boost(after, apart)).toBe(1);
   });
 
-  it('timber yards: at 30 buildings, sawmills within 2 of a woodcutter make 25% more', () => {
+  it('timber yards: at 28 buildings, sawmills within 2 of a woodcutter make 25% more', () => {
     const huts = (n: number) =>
       Array.from({ length: n }, (_, i) => ({ type: 'hut' as const, x: i, y: 40 }));
     const cutter = { type: 'woodcutter' as const, x: 0, y: 0 };
     const near = { type: 'sawmill' as const, x: 2, y: 0 };
     const far = { type: 'sawmill' as const, x: 4, y: 0 };
-    const before = discover({ ...bare(), buildings: [cutter, ...huts(28)] });
+    const before = discover({ ...bare(), buildings: [cutter, ...huts(26)] });
     expect(fired(before, 'timber-yards')).toBe(0);
-    const after = discover({ ...bare(), buildings: [cutter, ...huts(29)] });
+    const after = discover({ ...bare(), buildings: [cutter, ...huts(27)] });
     expect(fired(after, 'timber-yards')).toBe(1);
     expect(boost(after, near)).toBe(1.25);
     expect(boost(after, far)).toBe(1);

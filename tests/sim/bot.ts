@@ -5,7 +5,7 @@ import { advance, caps, helpers } from '../../src/sim/economy';
 import { cannotExplore, exploreCost } from '../../src/sim/explore';
 import { findHere } from '../../src/sim/finds';
 import { unlocked } from '../../src/sim/insights';
-import { newWorld, RESOURCES, type Resource, type State } from '../../src/sim/state';
+import { newWorld, type Resource, type State } from '../../src/sim/state';
 import { clock } from '../../src/sim/time';
 import { AROUND, frontier, key, revealed, terrain } from '../../src/sim/world';
 
@@ -89,7 +89,7 @@ export function usefulMoves(state: State, wants: BuildingId[]): Action[] {
     const gives = GATHER[terrain(state, x, y) as keyof typeof GATHER] as
       Partial<Record<Resource, number>> | undefined;
     if (!gives || taken.has(key(x, y)) || rested.has(key(x, y))) continue;
-    if (Object.keys(gives).some((res) => state.resources[res as Resource] < cap))
+    if (Object.keys(gives).some((res) => state.resources[res as Resource] < cap[res as Resource]))
       moves.push({ type: 'gather', x, y });
   }
   return moves;
@@ -105,8 +105,12 @@ function wants(state: State): BuildingId[] {
   const crew = helpers(state);
   if (next && BUILDINGS[next].workers > crew.total - crew.used)
     list.push(unlocked(state, 'stone-house') ? 'stone-house' : 'hut');
-  const full = RESOURCES.some((res) => state.resources[res] >= caps(state) - 10);
-  if (full && count('storehouse') < 3) list.push('storehouse');
+  // Each store fills on its own: food needs granaries, the rest storehouses.
+  const cap = caps(state);
+  const full = (res: Resource) => state.resources[res] >= cap[res] - 10;
+  if (full('food') && unlocked(state, 'granary') && count('granary') < 3) list.push('granary');
+  if (['wood', 'stone', 'supplies'].some((r) => full(r as Resource)) && count('storehouse') < 3)
+    list.push('storehouse');
   if (next) list.push(next);
   return list;
 }
@@ -115,7 +119,8 @@ function wants(state: State): BuildingId[] {
  * Plays a world for `minutes` of active play, one move every 2 seconds, and reports when each
  * insight came and whether the player was ever stuck.
  */
-export function play(seed: number, minutes: number) {
+/** Plays `minutes` on world `seed`; `watch`, if given, sees the world after every step. */
+export function play(seed: number, minutes: number, watch?: (state: State) => void) {
   let state = newWorld(seed);
   const found: Record<string, number> = {};
   let stuckAt: number | null = null;
@@ -133,6 +138,7 @@ export function play(seed: number, minutes: number) {
           stuckAt ??= idleSince;
       }
       state = advance(state, MOVE_SECONDS);
+      watch?.(state);
       continue;
     }
     idleSince = null;
@@ -153,6 +159,7 @@ export function play(seed: number, minutes: number) {
     const result = apply(state, move);
     if (result.ok) state = result.state;
     state = advance(state, MOVE_SECONDS);
+    watch?.(state);
     for (const id of state.insights) found[id] ??= (step + 1) * MOVE_SECONDS;
   }
   return { state, found, stuckAt };
