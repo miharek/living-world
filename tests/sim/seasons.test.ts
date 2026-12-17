@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DAY_SECONDS, FUEL_PER_MINUTE, START_HOUR } from '../../src/balance';
+import { seasonNews } from '../../src/ui/text';
 import {
   advance,
   effectiveRates,
@@ -270,5 +271,16 @@ describe('firewood', () => {
     expect(winter.resources.wood).toBe(0);
     expect(winter.resources.food).toBe(0);
     expect(large.resources.food).toBeGreaterThan(0);
+  });
+});
+
+describe('the spring news', () => {
+  it('says whether the winter was well fed, and what earns it when not', () => {
+    expect(seasonNews('spring', true, 'first')).toBe(
+      'Spring has come after a well-fed winter: everyone works 25% faster until summer.',
+    );
+    expect(seasonNews('spring', false, 'first')).toBe(
+      'Spring has come. Food or firewood ran out last winter. If both last through the next one, everyone works faster in spring.',
+    );
   });
 });

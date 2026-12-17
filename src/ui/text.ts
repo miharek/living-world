@@ -70,7 +70,7 @@ export function seasonNews(now: Season, fed: boolean, age: Age): string {
   if (now !== 'spring') return SEASON_NEWS[now];
   return fed
     ? `Spring has come after a well-fed winter: everyone works ${FED} faster until summer.`
-    : 'Spring has come. The food or firewood ran out last winter; if both last the next one, everyone works faster in spring.';
+    : 'Spring has come. Food or firewood ran out last winter. If both last through the next one, everyone works faster in spring.';
 }
 
 /** What a find or a clearing gives, said as a gain: "+30 stone, +8 supplies". */
