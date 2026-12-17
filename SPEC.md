@@ -656,8 +656,10 @@ Components:
   food: work is slower". With nothing selected, the day is the only number on
   main screen (REWORK R2): there is no resource bar, and toasts carry no
   numbers.
-- **Stores**, beside the title card: the four resource icons and the word
-  Stores, no numbers. Tapping it opens the ledger.
+- **Stores**, beside the title card: the four resources, each an icon and the
+  amount in store, two by two. No caps or rates. Tapping it opens the ledger.
+  The owner wants their stock at a glance, so these four amounts and the day
+  are the numbers on the main screen with nothing selected.
 - **Tile sheet**, a bottom sheet that appears on selection. From 1024 px wide it
   is a panel at the bottom right instead, with the buildings in two columns so
   every card shows at once:

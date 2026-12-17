@@ -27,7 +27,8 @@ after:
 
 1. No straight tile edges on land, coast or frontier at any zoom.
 2. No numbers on the main screen while nothing is selected, except the day in
-   the title card.
+   the title card and the four stock amounts on the Stores button (the owner's
+   call, 17 December 2026: they want their stock at a glance).
 3. No message that says the player cannot afford something. No red text for
    costs.
 4. Every find has a name and a sentence before it has a number.

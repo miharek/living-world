@@ -833,7 +833,9 @@ test('no message anywhere says the player cannot afford something', async ({ pag
     expect(await why.evaluate((e) => getComputedStyle(e).color)).not.toBe('rgb(181, 72, 47)');
 });
 
-test('with nothing selected, the only number on screen is the day', async ({ page }) => {
+test('with nothing selected, the only numbers on screen are the day and the stock', async ({
+  page,
+}) => {
   await open(page, 8, false);
   // A small town, a plan waiting, and the clock running for a while.
   const { moves } = grow(1, ['hut', 'woodcutter', 'dock', 'hut', 'quarry']);
@@ -844,6 +846,12 @@ test('with nothing selected, the only number on screen is the day', async ({ pag
   });
   await page.keyboard.press('Escape');
   await page.waitForTimeout(1500);
-  const text = await page.evaluate(() => document.body.innerText);
+  // The owner wants the stock at a glance; nothing else on the main screen is a number.
+  const wood = Math.floor((await current(page)).resources.wood);
+  await expect(page.getByTestId('stock-wood')).toHaveText(new RegExp(`^${wood} wood`));
+  const text = await page.evaluate(() => {
+    const stores = (document.querySelector('.stores') as HTMLElement).innerText;
+    return document.body.innerText.replace(stores, '');
+  });
   expect(text.replace(/Day \d+/, '')).not.toMatch(/\d/);
 });

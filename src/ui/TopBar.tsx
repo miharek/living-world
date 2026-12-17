@@ -4,7 +4,7 @@ import { AGE_NAMES, type Age } from '../sim/lean';
 import { RESOURCES, type State } from '../sim/state';
 import { clock, phaseAt, season } from '../sim/time';
 import { Icon } from './Cost';
-import { capital } from './text';
+import { capital, short } from './text';
 
 /**
  * The title card (SPEC section 17): world name, day, season and age. The only number on the
@@ -36,14 +36,19 @@ export function TopBar(props: {
         <span class="age">{capital(AGE_NAMES[s.age as Age])}</span>
         {Math.min(fed, warm) < 1 && <span class="hungry">Out of {out}: work is slower</span>}
       </button>
-      {/* The way to the counts, with no count on it (screen rule 2). */}
+      {/* Stock at a glance, the owner's call over screen rule 2; caps and rates are in the ledger. */}
       <button class="card stores" onClick={props.ledger}>
-        <span class="stores-icons" aria-hidden="true">
-          {RESOURCES.map((res) => (
-            <Icon key={res} res={res} />
-          ))}
-        </span>
-        Stores
+        <span class="sr-only">Stores: </span>
+        {RESOURCES.map((res, i) => (
+          <span key={res} class="stock" data-testid={`stock-${res}`}>
+            <Icon res={res} />
+            {short(Math.floor(s.resources[res]))}
+            <span class="sr-only">
+              {` ${res}`}
+              {i < RESOURCES.length - 1 ? ',' : ''}
+            </span>
+          </span>
+        ))}
       </button>
     </header>
   );
