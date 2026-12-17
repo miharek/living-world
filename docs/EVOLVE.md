@@ -1,5 +1,8 @@
 # Evolve: from a village to the stars
 
+Superseded on 17 December 2026 by `docs/LOOP.md`, which the owner wrote. E1 and E2 shipped;
+E3 to E5 are in the loop's backlog.
+
 The owner, 17 December 2026, after R1 to R4:
 
 - "i have 8 building.. like no upgrading nothing i want stuff so i build explore, evovle"

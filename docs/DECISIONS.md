@@ -2,6 +2,21 @@
 
 A short log of decisions made while building. Newest milestone first.
 
+## The growing loop, 17 December 2026
+
+The owner wrote `docs/LOOP.md` and set the goal: "Grow Living World in a loop by following
+docs/LOOP.md. Done when docs/LOOP.md holds 40 log lines that start with "- [shipped]", the
+latest cycle's typecheck, lint, test, e2e and build all pass, and that work is pushed to main
+and deployed." They asked me to move it to `docs/`, replace the Pace section of `CLAUDE.md`
+with a pointer to it, and log the decision here.
+
+- `CLAUDE.md` no longer says to stop after each step for a phone test. Each cycle ends
+  deployed, and the owner's messages come first.
+- Schools and research shipped before the loop, so they get no log line. The school is
+  struck from the backlog, and `docs/EVOLVE.md` points to `docs/LOOP.md`.
+- The owner said: "Never weaken a test, break a saved world or break a hard rule to get a
+  cycle through." Three dropped cycles in a row end the loop with a report.
+
 ## Schools and research (EVOLVE E2), 17 December 2026
 
 The owner: "i want universities, research, underground, space exploration", and "not just

@@ -40,12 +40,9 @@ Freeze, until steps R1 to R4 are done, unless the owner asks:
 - No new resources, caps, percentage bonuses, multipliers or balance rules.
 - No new buildings or insights whose only effect is a number.
 
-Pace:
-
-- Build R1, R2, R3 and R4 in that order. Each ends deployed.
-- Stop after each step and wait for the owner to try it on a phone.
-- Do not run unattended feature work past the current step.
-- Do not start R5 without the owner's go-ahead.
+Pace: R1 to R4 are done. From 17 December 2026 the game grows in a loop, one
+addition per cycle, as `docs/LOOP.md` says. Read it at the start of every cycle.
+The owner's messages come first.
 
 ## Commands
 
