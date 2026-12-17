@@ -146,6 +146,10 @@ const view = createScene(document.getElementById('scene')!, state.value.seed, (t
   selected.value = tile;
   notice.value = null;
 });
+// Escape closes the tile sheet; an open dialog handles its own Escape.
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !document.querySelector('[role="dialog"]')) selected.value = null;
+});
 // Screenshots and tests make moves through the same door as the UI, and find tiles on screen.
 if (hooks) Object.assign(window, { act, screenOf: view.screenOf });
 

@@ -29,6 +29,8 @@ A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hou
   computer, the mouse wheel). The playtest found nothing hinted at it.
 - **The lighthouse is bigger:** a third wider and taller, so it stands above the houses
   as a landmark should. Its lamp's night light moved up with it.
+- **Escape closes the tile sheet** on a computer, as it already closed dialogs, and the
+  canvas is labelled for screen readers ("Your island. Tap a tile to select it.").
 - **After exploring, the view moves only as far as needed** to put the new land well
   inside the screen, instead of always centring it. Centring pulled the town away even
   when the new land was already in sight. On a phone the revealed land nearly fills the

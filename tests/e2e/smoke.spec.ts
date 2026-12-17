@@ -89,6 +89,15 @@ test('tapping the centre opens the tile sheet, and a hut adds two helpers', asyn
   expect(errors).toEqual([]);
 });
 
+test('Escape closes the tile sheet', async ({ page }) => {
+  await open(page);
+  const c = centre(page);
+  await page.mouse.click(c.x, c.y);
+  await expect(sheet(page)).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(sheet(page)).toHaveCount(0);
+});
+
 test('the clock runs', async ({ page }) => {
   // Three real seconds before midday, so the intro is dismissed while it is still morning.
   await open(page, 10.85, false);

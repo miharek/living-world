@@ -134,6 +134,8 @@ export function createScene(
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFSoftShadowMap;
   container.append(renderer.domElement);
+  renderer.domElement.setAttribute('role', 'img');
+  renderer.domElement.setAttribute('aria-label', 'Your island. Tap a tile to select it.');
 
   const scene = new Scene();
   const view = createCamera();
