@@ -45,6 +45,8 @@ A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hou
     and bobbing would mean drawing every frame.
   - The away report says a store "filled up", not that what was made "was lost", and the
     intro says "click" with a mouse.
+- **The smoke test runs in Firefox too**, the third engine. It passed on the first run and
+  draws the same as Chrome. The pinch test stays Chrome-only, as in WebKit.
 - **Phone guards in CSS:** no pull-to-refresh while dragging, no double-tap page zoom on
   buttons (pinch still zooms the map), and no selection loupe or callout on a long press of
   the map on iOS. Found by audit, not on a device.

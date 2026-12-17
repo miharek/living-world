@@ -97,8 +97,8 @@ and open the network URL.
 
 ```sh
 npm test                          # simulation tests
-npx playwright install chromium webkit   # once, before the first e2e run
-npm run e2e                              # builds, serves and runs the smoke test in Chrome and Safari's engine
+npx playwright install chromium webkit firefox   # once, before the first e2e run
+npm run e2e        # builds, serves and runs the smoke test in Chrome, Safari's engine and Firefox
 npm run shots                     # phone and desktop, midday and night, into screenshots/
 ```
 
