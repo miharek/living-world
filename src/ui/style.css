@@ -778,3 +778,10 @@ button {
 .later strong {
   color: var(--ink);
 }
+
+/* What an upgrade changes, right above its button. */
+.upgrade-what {
+  margin: 10px 0 6px;
+  font-size: 15px;
+  color: var(--ink);
+}

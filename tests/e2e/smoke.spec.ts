@@ -899,6 +899,11 @@ test('a hut is upgraded to a cottage, and the build row says what is still to le
   await expect(sheet(page).getByRole('heading')).toHaveText('Hut');
   const upgrade = sheet(page).getByRole('button', { name: /^Upgrade to cottage/ });
   await expect(upgrade).toBeVisible();
+  // What the upgrade does is said before it is done, and the details are open.
+  await expect(sheet(page).locator('.upgrade-what')).toHaveText(
+    'A cottage is home for 4 helpers instead of 2.',
+  );
+  await expect(sheet(page).locator('details.details')).toHaveAttribute('open', '');
   // 45 wood: the start has 60, less the 15 the hut took.
   await expect(upgrade).toBeEnabled();
   await upgrade.click();

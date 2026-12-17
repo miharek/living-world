@@ -14,6 +14,7 @@ import {
   BUILDINGS,
   canBuild,
   costOf,
+  article,
   GROWN,
   level,
   nameOf,
@@ -242,7 +243,7 @@ export function TileSheet({ state, tile, notice, act, close, ledger }: Props) {
             lies here would be left behind.
           </p>
         )}
-        <details class="details">
+        <details class="details" open>
           <summary>Details</summary>
           <p class="note">
             Gives {gains(findGifts(find, t.x, t.y))}. And for good:{' '}
@@ -349,7 +350,7 @@ export function TileSheet({ state, tile, notice, act, close, ledger }: Props) {
           </ul>
         )}
         {later.length > 0 && (
-          <details class="details later">
+          <details class="details later" open>
             <summary>Still to learn</summary>
             <ul>
               {later.map((id) => (
@@ -499,12 +500,32 @@ function BuildingInfo(props: {
     Object.entries(props.refund).map(([res, n]) => [res, Math.floor(n / 2)]),
   );
   let status: string;
-  const made = Object.fromEntries(
-    Object.entries(def.produces).map(([res, n]) => [
-      res,
-      num(n * factor * (1 + (props.lasting[res as Resource] ?? 0)) * pace(res as Resource)),
-    ]),
-  );
+  /** What it makes a minute at a level, with every bonus it has now. */
+  const makes = (at: number) =>
+    Object.fromEntries(
+      Object.entries(def.produces).map(([res, n]) => [
+        res,
+        num(
+          ((n * factor) / props.level) *
+            at *
+            (1 + (props.lasting[res as Resource] ?? 0)) *
+            pace(res as Resource),
+        ),
+      ]),
+    );
+  const made = makes(props.level);
+  // What an upgrade changes, said before it is done (the owner: "i dont see what happens").
+  const next = props.level + 1;
+  const grownLine = !grownTo
+    ? null
+    : def.homes
+      ? `${article(grownTo)} is home for ${def.homes * next} helpers instead of ${def.homes * props.level}.`
+      : Object.keys(def.produces).length
+        ? `${article(grownTo)} makes ${amounts(makes(next))} a minute instead of ${amounts(made)}` +
+          (def.workers ? `, with ${def.workers * next} helpers instead of ${crew}.` : '.')
+        : Object.keys(def.storage).length
+          ? `${article(grownTo)} holds ${holds(def.storage, next)} instead of ${holds(def.storage, props.level)}.`
+          : null;
   if (crew && props.resting)
     status = `Resting · its ${crew > 1 ? 'helpers are' : 'helper is'} free for other work`;
   else if (crew) {
@@ -551,20 +572,16 @@ function BuildingInfo(props: {
         {def.does}
         {who}
       </p>
-      <details class="details">
+      <details class="details" open>
         <summary>Details</summary>
         <p class="note">{status}</p>
         {props.raise && def.unique && (
           <p class="note">Each level adds what the first one does, and {island(def.raised, 1)}.</p>
         )}
-        {props.raise && !def.unique && grownTo && (
-          <p class="note">
-            {grownTo} does what it does now once more{def.workers ? ', with a helper more' : ''}.
-          </p>
-        )}
       </details>
       {props.raise && (def.unique || grownTo) && (
         <>
+          {grownLine && <p class="upgrade-what">{grownLine}</p>}
           <button
             class="primary"
             disabled={props.raise.why !== null}
