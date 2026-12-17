@@ -1,5 +1,5 @@
 import { DAY_SECONDS, GATHER } from '../../src/balance';
-import { apply, type Action } from '../../src/sim/actions';
+import { apply, cannotRaise, type Action } from '../../src/sim/actions';
 import { BUILDINGS, canBuild, costOf, type BuildingId } from '../../src/sim/buildings';
 import { advance, caps, helpers } from '../../src/sim/economy';
 import { cannotExplore, exploreCost } from '../../src/sim/explore';
@@ -85,6 +85,11 @@ export function usefulMoves(state: State, wants: BuildingId[]): Action[] {
   if (edge) moves.push({ type: 'explore', x: edge[0], y: edge[1] });
   // Any find in reach is worth a tap.
   for (const [x, y] of findsOf(state, tiles)) moves.push({ type: 'search', x, y });
+  // Once every landmark stands, raising one is where the late surplus goes.
+  const landmarks = (Object.keys(BUILDINGS) as BuildingId[]).filter((id) => BUILDINGS[id].unique);
+  if (landmarks.every((id) => state.buildings.some((b) => b.type === id)))
+    for (const b of state.buildings)
+      if (cannotRaise(state, b.x, b.y) === null) moves.push({ type: 'raise', x: b.x, y: b.y });
   for (const [x, y] of tiles) {
     const gives = GATHER[terrain(state, x, y) as keyof typeof GATHER] as
       Partial<Record<Resource, number>> | undefined;
@@ -155,7 +160,8 @@ export function play(seed: number, minutes: number, watch?: (state: State) => vo
           short &&
           short in (GATHER[terrain(state, m.x, m.y) as keyof typeof GATHER] ?? {}),
       ) ?? moves.find((m) => m.type === 'gather');
-    const move = build ?? explore ?? gather ?? moves[0]!;
+    const raise = moves.find((m) => m.type === 'raise');
+    const move = build ?? explore ?? raise ?? gather ?? moves[0]!;
     const result = apply(state, move);
     if (result.ok) state = result.state;
     state = advance(state, MOVE_SECONDS);

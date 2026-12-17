@@ -1,11 +1,11 @@
-import { CLEAR, GATHER } from '../balance';
-import { BUILDINGS, canBuild, costOf, type BuildingId } from './buildings';
+import { CLEAR, GATHER, RAISE_GROWTH } from '../balance';
+import { BUILDINGS, canBuild, costOf, level, type BuildingId } from './buildings';
 import { addCapped, caps } from './economy';
 import { cannotExplore, explore } from './explore';
 import { findAt, findGifts, findHere } from './finds';
 import { settle } from './progress';
 import { clock } from './time';
-import type { Resource, State } from './state';
+import { RESOURCES, type Placed, type Resource, type State } from './state';
 import { AROUND, key, revealed, terrain } from './world';
 
 /** A player move. Every change the player makes to the world is one of these. */
@@ -16,7 +16,8 @@ export type Action =
   | { type: 'explore'; x: number; y: number }
   | { type: 'search'; x: number; y: number }
   | { type: 'clear'; x: number; y: number }
-  | { type: 'rest'; x: number; y: number };
+  | { type: 'rest'; x: number; y: number }
+  | { type: 'raise'; x: number; y: number };
 
 export type Result = { ok: true; state: State } | { ok: false; reason: string };
 
@@ -43,6 +44,8 @@ function move(state: State, action: Action): Result {
       return clear(state, action.x, action.y);
     case 'rest':
       return rest(state, action.x, action.y);
+    case 'raise':
+      return raise(state, action.x, action.y);
     case 'explore': {
       const reason = cannotExplore(state, action.x, action.y);
       return reason ? fail(reason) : { ok: true, state: explore(state, action.x, action.y) };
@@ -86,6 +89,41 @@ function rest(state: State, x: number, y: number): Result {
     i === index ? (resting ? b : { ...b, resting: true as const }) : old,
   );
   return { ok: true, state: { ...state, buildings } };
+}
+
+/** What raising a landmark one level costs: its building cost, doubled for each level. */
+export function raiseCost(b: Placed): Partial<Record<Resource, number>> {
+  return Object.fromEntries(
+    Object.entries(BUILDINGS[b.type].cost).map(([res, n]) => [res, n * RAISE_GROWTH ** level(b)]),
+  );
+}
+
+/** Null if the building on (x, y) can be raised now, otherwise the one reason it cannot. */
+export function cannotRaise(state: State, x: number, y: number): string | null {
+  const b = state.buildings.find((p) => p.x === x && p.y === y);
+  if (!b) return 'Nothing is built here';
+  if (!BUILDINGS[b.type].unique) return 'Only a landmark can be raised';
+  const price = raiseCost(b);
+  const cap = caps(state);
+  const short = RESOURCES.filter((res) => state.resources[res] < (price[res] ?? 0));
+  // A price the stores can never hold comes first: waiting won't fix it.
+  const big = short.find((res) => price[res]! > cap[res]);
+  if (big) return `Needs room for ${price[big]} ${big}`;
+  return short.length ? `Not enough ${short[0]}` : null;
+}
+
+/** Raises a landmark one level, for its price (Review 14: a use for the late surplus). */
+function raise(state: State, x: number, y: number): Result {
+  const reason = cannotRaise(state, x, y);
+  if (reason) return fail(reason);
+  const index = state.buildings.findIndex((b) => b.x === x && b.y === y);
+  const b = state.buildings[index]!;
+  const resources = { ...state.resources };
+  for (const [res, n] of Object.entries(raiseCost(b)) as [Resource, number][]) resources[res] -= n;
+  const buildings = state.buildings.map((old, i) =>
+    i === index ? { ...b, level: level(b) + 1 } : old,
+  );
+  return { ok: true, state: { ...state, resources, buildings } };
 }
 
 /** Searches a find once, for what it holds (SPEC section 14a). */

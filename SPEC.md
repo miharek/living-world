@@ -258,6 +258,16 @@ Rules:
   and its card leaves the build row. Building one is told in a toast, from its
   `news` in the buildings table: "The lighthouse is lit. Its light reaches far
   over the water."
+- `{ type: 'raise', x, y }` raises a landmark one level, a use for the late
+  surplus. Each level costs twice the last, from its building cost (a tower's
+  second level is 1,400 stone and 600 wood), and adds what the first level does
+  once more: a level 2 tower holds 1,000 more, a long hall houses 16, a
+  lighthouse makes 12 supplies a minute. A raised landmark stands a little
+  taller. The level is saved as an optional `level` (2 or more; absent means 1),
+  so older saves load unchanged. A raise does not count as another building for
+  insights, and removing a raised landmark refunds half its building cost only.
+  The sheet shows "Level 2 · ...", a "Raise to level 3 · 2800 stone, 1200 wood"
+  button, and the reason when it cannot be done.
 - Costs rise: each building of a kind already standing makes the next one of
   that kind cost 15% more, rounded. The table gives the first one's cost. The
   tenth woodcutter costs 35 wood. This keeps something worth saving for at any

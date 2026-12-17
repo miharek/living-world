@@ -662,3 +662,28 @@ test('a nudge comes minutes before the food runs out', async ({ page }) => {
     'Food will run out in about 3 minutes. A fishing dock or a farm makes more.',
   );
 });
+
+test('a landmark can be raised a level, and then holds twice as much', async ({ page }) => {
+  // A tower on the start tile, with stores just big enough for the 1,400 stone a raise costs.
+  const stores = AROUND.slice(0, 4).map(([x, y]) => ({ type: 'storehouse' as const, x, y }));
+  const world: State = {
+    ...newWorld(1),
+    insights: ['great-works'],
+    buildings: [{ type: 'tower', x: 0, y: 0 }, ...stores],
+    resources: { wood: 1000, stone: 1450, food: 100, supplies: 0 },
+  };
+  await page.addInitScript(
+    (save) => localStorage.setItem('living-world.save', JSON.stringify(save)),
+    toSave(world, Date.now()),
+  );
+  await page.goto('/?still');
+  await page.waitForSelector('#scene canvas[data-frames]');
+  const at = await page.evaluate(() => (window as unknown as Hooks).screenOf(0, 0));
+  await page.mouse.click(at.x, at.y);
+  await expect(sheet(page)).toContainText('Level 1 · Holds 500 more wood, stone and supplies');
+  await sheet(page)
+    .getByRole('button', { name: 'Raise to level 2 · 1400 stone, 600 wood' })
+    .click();
+  await expect(sheet(page)).toContainText('Level 2 · Holds 1000 more wood, stone and supplies');
+  await expect(sheet(page)).toContainText('Needs room for 2800 stone');
+});

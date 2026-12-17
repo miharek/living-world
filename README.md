@@ -61,6 +61,8 @@ Milestones M0 to M9:
 - Each resource has its own store. Food keeps apart, in granaries and smokehouses, so a
   winter stockpile is built on purpose. Every producer keeps 4 hours of its own output, so
   time away pays for longer as the island grows.
+- Landmarks can be raised level by level, each costing twice the last and doing its work once
+  more, so a big island's surplus has somewhere to go.
 - Far out, past 15 tiles, lie rings of standing stones. Searching one teaches star paths:
   exploring then shows land 5 tiles around.
 - Helpers stand at their workplaces by day and go home at dusk.

@@ -34,6 +34,9 @@ import { PALETTE as P, SEASON_COLORS } from './palette';
 
 const WATER_DEPTH = -0.06;
 /** Where a building's light sits at night, from the tile centre: x, height, z. */
+/** A raised landmark stands this much taller per level, up to five levels' worth. */
+const tall = (b: Placed) => 1 + 0.12 * Math.min((b.level ?? 1) - 1, 5);
+
 const LIGHTS: Partial<Record<Placed['type'], [number, number, number]>> = {
   hut: [0.12, 0.13, 0.22],
   'stilt-house': [0.1, 0.32, 0.2],
@@ -505,7 +508,7 @@ export function createScene(
       workers.instanceMatrix.needsUpdate = true;
       const lit = buildings.flatMap((b) => {
         const l = LIGHTS[b.type];
-        return l ? [{ x: b.x + l[0], y: l[1], z: b.y + l[2] }] : [];
+        return l ? [{ x: b.x + l[0], y: l[1] * tall(b), z: b.y + l[2] }] : [];
       });
       if (lit.length > pools.instanceMatrix.count) {
         pools = grow(pools, lit.length * 2);
@@ -532,9 +535,12 @@ export function createScene(
         list.forEach((b, i) => {
           dummy.position.set(b.x, 0, b.y);
           dummy.rotation.set(0, type === 'dock' ? towardWater(b.x, b.y) : 0, 0);
+          dummy.scale.set(1, tall(b), 1);
           dummy.updateMatrix();
           mesh.setMatrixAt(i, dummy.matrix);
         });
+        // The helper object is shared, and nothing else is ever stretched.
+        dummy.scale.set(1, 1, 1);
         mesh.castShadow = mesh.receiveShadow = true;
         return mesh;
       });

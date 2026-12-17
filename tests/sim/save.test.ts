@@ -60,6 +60,18 @@ describe('save', () => {
     save.buildings[0].resting = 'yes';
     expect(() => fromSave(save)).toThrow('This save could not be read');
   });
+
+  it('keeps a raised landmark, and refuses a level that is not a whole number above 1', () => {
+    // Older saves have no level, which means level 1: no migration is needed.
+    expect(fromSave(sample(SAVE_VERSION)).state.buildings.some((b) => 'level' in b)).toBe(false);
+    const save = sample(SAVE_VERSION);
+    save.buildings[0].level = 3;
+    expect(fromSave(save).state.buildings[0]!.level).toBe(3);
+    for (const bad of [1, 0, 2.5, '3', -2]) {
+      save.buildings[0].level = bad;
+      expect(() => fromSave(save), String(bad)).toThrow('This save could not be read');
+    }
+  });
 });
 
 describe('export and import', () => {

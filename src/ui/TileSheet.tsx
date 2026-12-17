@@ -1,11 +1,20 @@
 import type { Signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
 import { CLEAR, FINDS, GATHER, SEASON_FACTORS } from '../balance';
-import { cannotClear, cannotGather, cannotSearch, leftBehind, type Action } from '../sim/actions';
+import {
+  cannotClear,
+  cannotGather,
+  cannotRaise,
+  cannotSearch,
+  leftBehind,
+  raiseCost,
+  type Action,
+} from '../sim/actions';
 import {
   BUILDINGS,
   canBuild,
   costOf,
+  level,
   staffed,
   surroundings,
   type BuildingId,
@@ -79,6 +88,12 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
         lasting={findBonus(s)}
         age={ageBoost(s, type)}
         ageName={AGE_NAMES[s.age as Age]}
+        level={level(s.buildings[index]!)}
+        raise={
+          BUILDINGS[type].unique
+            ? { cost: raiseCost(s.buildings[index]!), why: cannotRaise(s, t.x, t.y) }
+            : null
+        }
         tile={t}
         act={act}
       />
@@ -301,12 +316,16 @@ function BuildingInfo(props: {
   lasting: Partial<Record<Resource, number>>;
   age: number;
   ageName: string;
+  /** A landmark's level; 1 for everything else. */
+  level: number;
+  /** What raising a landmark costs and why it cannot be raised now; null if not a landmark. */
+  raise: { cost: Partial<Record<Resource, number>>; why: string | null } | null;
   tile: Tile;
   act: Props['act'];
 }) {
   const { type, working, tile, act, now, work } = props;
   const seasonal: number = (SEASON_FACTORS[now] as Partial<Record<BuildingId, number>>)[type] ?? 1;
-  const factor = props.factor * seasonal * props.age;
+  const factor = props.factor * seasonal * props.age * props.level;
   const def = BUILDINGS[type];
   const [sure, setSure] = useState(false);
   const refund = Object.fromEntries(
@@ -332,12 +351,27 @@ function BuildingInfo(props: {
     if (working && seasonal !== 1)
       status += `, ${num(Math.abs(seasonal - 1) * 100)}% ${seasonal > 1 ? 'more' : 'less'} in ${now}`;
     if (working && work < 1 && !def.produces.food) status += '. Slower while food is out';
-  } else if (def.homes) status = `Home for ${def.homes} helpers`;
-  else if (Object.keys(def.storage).length) status = `Holds ${holds(def.storage)} more`;
+  } else if (def.homes) status = `Home for ${def.homes * props.level} helpers`;
+  else if (Object.keys(def.storage).length)
+    status = `Holds ${holds(def.storage, props.level, ' more')}`;
   else status = 'A light at night';
+  if (props.raise) status = `Level ${props.level} · ${status}`;
   return (
     <>
       <p class="status">{status}</p>
+      {props.raise && (
+        <>
+          <button
+            class="primary"
+            disabled={props.raise.why !== null}
+            onClick={(e) => e.detail < 2 && act({ type: 'raise', ...tile })}
+          >
+            Raise to level {props.level + 1} · {amounts(props.raise.cost)}
+          </button>
+          {props.raise.why && <p class="why">{props.raise.why}</p>}
+          <p class="note">Each level adds what the first one does.</p>
+        </>
+      )}
       <div class="menu">
         {def.workers > 0 && (
           <button class="secondary" onClick={(e) => e.detail < 2 && act({ type: 'rest', ...tile })}>
@@ -363,9 +397,11 @@ function BuildingInfo(props: {
 }
 
 /** "200 wood, stone and supplies", "400 food": storage said the short way when amounts match. */
-function holds(storage: Partial<Record<Resource, number>>): string {
-  const list = Object.entries(storage) as [Resource, number][];
+function holds(storage: Partial<Record<Resource, number>>, times = 1, more = ''): string {
+  const list = (Object.entries(storage) as [Resource, number][]).map(
+    ([res, n]) => [res, n * times] as [Resource, number],
+  );
   return new Set(list.map(([, n]) => n)).size === 1
-    ? `${list[0]![1]} ${listOf(list.map(([res]) => res))}`
-    : listOf(list.map(([res, n]) => `${n} ${res}`));
+    ? `${list[0]![1]}${more} ${listOf(list.map(([res]) => res))}`
+    : listOf(list.map(([res, n]) => `${n}${more} ${res}`));
 }

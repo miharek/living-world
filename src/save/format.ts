@@ -51,7 +51,8 @@ export function fromSave(raw: unknown): { state: State; savedAt: number } {
         point(b) &&
         isObj(b) &&
         Object.hasOwn(BUILDINGS, b.type as string) &&
-        (b.resting === undefined || b.resting === true),
+        (b.resting === undefined || b.resting === true) &&
+        (b.level === undefined || (Number.isInteger(b.level) && (b.level as number) >= 2)),
     ) &&
     Array.isArray(s.insights) &&
     s.insights.every((i) => typeof i === 'string') &&

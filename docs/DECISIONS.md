@@ -72,6 +72,12 @@ A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hou
       minute 120 now hold about 9k after 1 hour, 18k after 2 and 23.5k (full) after 4; before,
       3.6k after 1 hour and the same 3.75k after 2, 4 or 8. A store was full 65 to 77% of the
       time, from 88 to 93%. Tried 2 hours too: it filled at about 2.5.
+    - **Landmarks can be raised**, each level twice the cost of the last and adding its
+      first level's effect once more (no new kinds of effect). Late stores overflowed with
+      nothing to spend on. With the bot raising once all three stand, a non-food store is
+      full 6 to 51% of the time after minute 120, from 51 to 79%. Saved as an optional
+      `level`, as `resting` is, so no migration. Removing refunds half the building cost
+      only; the sheet shows the refund first.
     - **Timber yards at 28 buildings, not 30.** With fewer full stores the bot builds fewer
       storehouses and reached 30 too late on one seed; it now comes at minutes 88 to 104.
     - **Lanterns no longer count toward great works and timber yards.** They house, work

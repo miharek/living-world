@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import { apply, cannotRaise, raiseCost } from '../../src/sim/actions';
+import { BUILDINGS } from '../../src/sim/buildings';
+import { caps, helpers, rates } from '../../src/sim/economy';
+import { discover } from '../../src/sim/insights';
+import { ageBoost } from '../../src/sim/lean';
+import type { State } from '../../src/sim/state';
+import { must, place, rich } from './helpers';
+
+// Review 14: late stores overflow with nothing worth spending on. A landmark can be raised,
+// each level costing twice the last and adding its own effect once more.
+const plenty = (s: State): State => ({
+  ...s,
+  resources: { wood: 1e6, stone: 1e6, food: 1e6, supplies: 1e6 },
+});
+const landmark = (type: 'tower' | 'long-hall' | 'lighthouse') => {
+  const s = plenty(place(place(rich(), 'hut'), type));
+  return { s, at: s.buildings.at(-1)! };
+};
+const stores = (n: number) =>
+  Array.from({ length: n }, (_, i) => ({ type: 'storehouse' as const, x: 50 + i, y: 50 }));
+const raise = (s: State, at: { x: number; y: number }) =>
+  must(plenty(s), { type: 'raise', x: at.x, y: at.y });
+
+describe('raising a landmark', () => {
+  it('costs twice its price at level 2, four times at level 3', () => {
+    const { s, at } = landmark('tower');
+    expect(raiseCost(s.buildings.at(-1)!)).toEqual({ stone: 1400, wood: 600 });
+    const two = raise(s, at);
+    expect(two.buildings.at(-1)!.level).toBe(2);
+    expect(two.resources.stone).toBe(1e6 - 1400);
+    expect(raiseCost(two.buildings.at(-1)!)).toEqual({ stone: 2800, wood: 1200 });
+  });
+
+  it('adds its own effect once more with each level', () => {
+    const tower = landmark('tower');
+    expect(caps(raise(tower.s, tower.at)).wood - caps(tower.s).wood).toBe(500);
+    const hall = landmark('long-hall');
+    expect(helpers(raise(hall.s, hall.at)).total - helpers(hall.s).total).toBe(8);
+    const light = landmark('lighthouse');
+    const up = raise(light.s, light.at);
+    const made = (s: State) => rates(s).supplies / ageBoost(s, 'lighthouse');
+    expect(made(up) - made(light.s)).toBeCloseTo(BUILDINGS.lighthouse.produces.supplies!);
+  });
+
+  it('is only for landmarks, and says what is short', () => {
+    const s = place(rich(), 'hut');
+    const hut = s.buildings[0]!;
+    expect(cannotRaise(s, hut.x, hut.y)).toBe('Only a landmark can be raised');
+    expect(cannotRaise(s, 40, 40)).toBe('Nothing is built here');
+    const { s: poor, at } = landmark('tower');
+    // This world's stores hold 650 stone, short of the 1,400 a raise costs: room comes first.
+    const broke = { ...poor, resources: { ...poor.resources, stone: 10 } };
+    expect(apply(broke, { type: 'raise', x: at.x, y: at.y })).toEqual({
+      ok: false,
+      reason: 'Needs room for 1400 stone',
+    });
+    const roomy = { ...broke, buildings: [...broke.buildings, ...stores(4)] };
+    expect(cannotRaise(roomy, at.x, at.y)).toBe('Not enough stone');
+  });
+
+  it('does not count as another building for insights', () => {
+    const { s, at } = landmark('tower');
+    let up = s;
+    for (let i = 0; i < 5; i++) up = raise(up, at);
+    expect(discover(up).insights).toEqual(discover(s).insights);
+  });
+});

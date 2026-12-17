@@ -5,7 +5,7 @@ import {
   PRODUCER_STORE_MINUTES,
   SURROUNDINGS,
 } from '../balance';
-import { RESOURCES, type Resource, type State } from './state';
+import { RESOURCES, type Placed, type Resource, type State } from './state';
 import { findHere } from './finds';
 import { unlocked } from './insights';
 import { AROUND, key, revealed, terrain, type Terrain } from './world';
@@ -151,14 +151,18 @@ export function surroundings(
   return 1 + SURROUNDINGS.step * Math.min(SURROUNDINGS.extra, Math.max(0, count - 1));
 }
 
+/** A landmark raised to level n does its table effect n times (homes, output, storage). */
+export const level = (b: Placed) => b.level ?? 1;
+
 /** The most of each resource the stores hold: the base cap plus every building's storage. */
 export function caps(state: State): Record<Resource, number> {
   const cap = { wood: BASE_CAP, stone: BASE_CAP, food: BASE_CAP, supplies: BASE_CAP };
   for (const b of state.buildings) {
     const def = BUILDINGS[b.type];
-    for (const [res, n] of Object.entries(def.storage) as [Resource, number][]) cap[res] += n;
+    for (const [res, n] of Object.entries(def.storage) as [Resource, number][])
+      cap[res] += n * level(b);
     for (const [res, n] of Object.entries(def.produces) as [Resource, number][])
-      if (res !== 'food') cap[res] += n * PRODUCER_STORE_MINUTES;
+      if (res !== 'food') cap[res] += n * level(b) * PRODUCER_STORE_MINUTES;
   }
   return cap;
 }
@@ -168,7 +172,7 @@ export function caps(state: State): Record<Resource, number> {
  * A resting building takes none, so they go to the next in line.
  */
 export function staffed(state: State): boolean[] {
-  let free = state.buildings.reduce((n, b) => n + BUILDINGS[b.type].homes, 0);
+  let free = state.buildings.reduce((n, b) => n + BUILDINGS[b.type].homes * level(b), 0);
   return state.buildings.map((b) => {
     const need = BUILDINGS[b.type].workers;
     if (b.resting || need > free) return false;

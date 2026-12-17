@@ -13,6 +13,8 @@ export interface Placed {
   y: number;
   /** Set by the player: it takes no helpers and makes nothing. Absent means working. */
   resting?: true;
+  /** A raised landmark's level, 2 or more. Absent means 1. */
+  level?: number;
 }
 
 /** The whole game state: one plain, serializable object. */
