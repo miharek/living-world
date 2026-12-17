@@ -8,7 +8,7 @@ Play it at https://miharek.github.io/living-world/
 
 ## What works so far
 
-Milestones M0 to M9:
+Milestones M0 to M9, and step R1 of the direction change (`docs/REWORK.md`):
 
 - A world generated from a seed: grass, sand, water, forest and rock, with a start area
   that always has room for a woodcutter, a quarry and a fishing dock. The first visit makes a new
@@ -27,7 +27,7 @@ Milestones M0 to M9:
   it back to work when you want it again.
 - The resource bar shows wood, stone, food and supplies with their caps and rates, and
   helpers in use. Production runs on a real clock: one day lasts 8 minutes.
-- Tap the faint tiles at the edge to explore with supplies: the land grows, and exploring
+- Tap the mist at the edge to explore with supplies: the land grows, and exploring
   further from the start costs more.
 - Your people learn as you play: two docks teach them to build on water, enough wood and
   stone bring the sawmill and the stone house, three farms dig channels for irrigation, the
@@ -76,16 +76,20 @@ Milestones M0 to M9:
   buildings beside it would lose.
 - The world saves itself on this device every few seconds and when you leave. Time keeps
   passing while you are away, up to 8 hours, and a report says what was made.
-- The start area floats in a soft sky as a slab with a grass lip, soil and stone on its
-  sides. Faint outlined tiles around it mark the frontier, the land you can explore later.
-- Drag to pan, pinch or use the mouse wheel to zoom, tap a tile to select it.
+- The island floats in a soft sky as smooth land, with no tile edges: a sea bed under the
+  water, low beaches, rolling grass and forest, rock rising in crags to snowy peaks, and a
+  curving coast with a grass lip, soil and stone on its sides. Water ripples and spills off
+  the edge in waterfalls. A bank of mist around it hides the land you can explore later.
+- Drag to pan, pinch or use the mouse wheel to zoom, twist two fingers or press Q and E to
+  turn the view, and tap the ground to select the cell there.
 - Day and night lighting: a sun that crosses the sky with shadows, warm dawn and dusk, a dim
   blue night, and a sky gradient that follows the time of day.
 - A title card shows the world's name, the day and the time of day.
 - Time belongs to the game: it can't be set or stopped. Only the test build that
   `npm run e2e` and `npm run shots` make has `?hour=20` (start at 20:00) and `?still` (stop
   time), for steady screenshots.
-- The scene is drawn on demand, not every frame.
+- The scene is drawn on demand, except moving water: at most 30 frames a second while the
+  page shows, and not at all with reduced motion.
 
 ## Run
 

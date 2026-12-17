@@ -4,13 +4,20 @@ const TAP_SLOP = 6;
 export interface InputHandlers {
   pan(dx: number, dy: number): void;
   zoomAt(factor: number, px: number, py: number): void;
+  /** Two fingers turning by `angle` radians, clockwise on screen. */
+  twist(angle: number): void;
+  /** The fingers lifted after a twist. */
+  twistEnd(): void;
   tap(px: number, py: number): void;
   /** A mouse moving with no button down, or leaving (null): for a hover highlight. */
   hover(px: number, py: number): void;
   leave(): void;
 }
 
-/** Drag to pan, pinch or wheel to zoom, tap to select. Positions are relative to `el`. */
+/**
+ * Drag to pan, pinch or wheel to zoom, twist two fingers to turn, tap to select. Positions are
+ * relative to `el`.
+ */
 export function attachInput(el: HTMLElement, on: InputHandlers): void {
   const pointers = new Map<number, { x: number; y: number }>();
   let start = { x: 0, y: 0 };
@@ -51,6 +58,10 @@ export function attachInput(el: HTMLElement, on: InputHandlers): void {
       const after = Math.hypot(next.x - other.x, next.y - other.y);
       on.pan((next.x - p.x) / 2, (next.y - p.y) / 2);
       if (before > 0) on.zoomAt(after / before, (next.x + other.x) / 2, (next.y + other.y) / 2);
+      const turn =
+        Math.atan2(next.y - other.y, next.x - other.x) - Math.atan2(p.y - other.y, p.x - other.x);
+      // Wrapped into a half turn either way, so crossing the ±π seam is not a full turn.
+      on.twist(Math.atan2(Math.sin(turn), Math.cos(turn)));
     }
     p.x = next.x;
     p.y = next.y;
@@ -59,6 +70,7 @@ export function attachInput(el: HTMLElement, on: InputHandlers): void {
   const end = (e: PointerEvent) => {
     if (!pointers.delete(e.pointerId)) return;
     el.style.cursor = '';
+    if (pointers.size === 1) on.twistEnd();
     if (e.type === 'pointerup' && pointers.size === 0 && !pinched && travel <= TAP_SLOP) {
       const p = local(e);
       on.tap(p.x, p.y);

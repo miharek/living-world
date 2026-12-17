@@ -1,13 +1,12 @@
 import { OrthographicCamera, Plane, Raycaster, Vector2, Vector3 } from 'three';
 
-const YAW = Math.PI / 4;
+/** The view's first turn: the classic isometric angle (SPEC section 18). */
+export const START_YAW = Math.PI / 4;
 const PITCH = (35 * Math.PI) / 180;
-/** From the look-at point towards the camera: the classic isometric angle (SPEC section 18). */
-const VIEW_DIR = new Vector3(
-  Math.sin(YAW) * Math.cos(PITCH),
-  Math.sin(PITCH),
-  Math.cos(YAW) * Math.cos(PITCH),
-);
+/** From the look-at point towards the camera, for a turn of `yaw` about the vertical. */
+export function viewDir(yaw: number, out = new Vector3()): Vector3 {
+  return out.set(Math.sin(yaw) * Math.cos(PITCH), Math.sin(PITCH), Math.cos(yaw) * Math.cos(PITCH));
+}
 const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 2.5;
 /** At zoom 1 the shorter side of the screen spans this many world units. */
@@ -29,10 +28,12 @@ export interface Bounds {
   maxY: number;
 }
 
-/** The orthographic camera with pan, zoom about a point, and picking on the ground plane. */
+/** The orthographic camera with pan, zoom about a point, turning, and rays for picking. */
 export function createCamera() {
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
   const target = new Vector3();
+  const back = new Vector3();
+  let yaw = START_YAW;
   const raycaster = new Raycaster();
   const ndc = new Vector2();
   let width = 1;
@@ -42,7 +43,7 @@ export function createCamera() {
   function place() {
     target.x = Math.min(Math.max(target.x, bounds.minX - PAN_MARGIN), bounds.maxX + PAN_MARGIN);
     target.z = Math.min(Math.max(target.z, bounds.minY - PAN_MARGIN), bounds.maxY + PAN_MARGIN);
-    camera.position.copy(target).addScaledVector(VIEW_DIR, 60);
+    camera.position.copy(target).addScaledVector(viewDir(yaw, back), 60);
     camera.lookAt(target);
     camera.updateMatrixWorld();
   }
@@ -89,14 +90,25 @@ export function createCamera() {
       target.add(a.sub(b));
       place();
     },
-    /** The tile under a pixel of the canvas. */
-    tileAt(px: number, py: number): { x: number; y: number } {
-      const p = groundAt(px, py, a);
-      return { x: Math.round(p.x), y: Math.round(p.z) };
+    /** The view's turn about the vertical, in radians. */
+    get yaw() {
+      return yaw;
     },
-    /** The pixel of the canvas where the middle of a tile's ground shows. */
-    screenOf(x: number, y: number): { x: number; y: number } {
-      const p = a.set(x, 0, y).project(camera);
+    /** Turns the view about the point at the middle of the screen. */
+    setYaw(next: number) {
+      groundAt(width / 2, height / 2, a);
+      yaw = next;
+      target.copy(a);
+      place();
+    },
+    /** The ray through a pixel of the canvas: where it starts and which way it points. */
+    rayAt(px: number, py: number) {
+      raycaster.setFromCamera(ndc.set((px / width) * 2 - 1, 1 - (py / height) * 2), camera);
+      return { from: raycaster.ray.origin.clone(), dir: raycaster.ray.direction.clone() };
+    },
+    /** The pixel of the canvas where a point of the world shows. */
+    screenOf(x: number, y: number, h = 0): { x: number; y: number } {
+      const p = a.set(x, h, y).project(camera);
       return { x: ((p.x + 1) / 2) * width, y: ((1 - p.y) / 2) * height };
     },
   };

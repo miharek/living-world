@@ -2,9 +2,48 @@
 
 A short log of decisions made while building. Newest milestone first.
 
+## R1, the land, 17 December 2026
+
+- **Height follows the class, not raw elevation.** Each cell's height comes from its class
+  at its centre (sea bed, beach, rolling grass and forest, rising rock), blended with its
+  neighbours, with the elevation noise rolling it within the class. Heights straight from
+  elevation would leave cleared rock on a peak; this way the drawing always agrees with the
+  rules, and cleared rock lies flat.
+- **The edge** is where revealed and hidden cells blend half and half, read at a point
+  shifted by two waves. Adding the waves to the blend moved the edge a tenth of a cell and
+  left straight tile edges; shifting where it is read moves it the full amount.
+- **"No straight tile edge" is measured**, over 33 islands: no stretch along a cell border
+  longer than 0.51 of a cell (the test allows 0.6), and no straight run anywhere longer
+  than 0.72 (0.8). A smooth curve is briefly straight where it turns from one bend to the
+  next, so the bar cannot be zero.
+- **One mesh each for ground, sides and water, built in 8 by 8 chunks.** Draw calls are
+  what a phone pays for, so the chunks are joined; each chunk is kept while the cells that
+  shape it stay the same. A full build of 2,000 cells takes about 145 ms here; adding a
+  building rebuilds in about 15 ms. A test checks a rebuild from kept chunks matches a
+  fresh one.
+- **Rock is faceted and darker**, with crags that only push up where rock is most of the
+  blend, so it reads as rising stone and stays above the grass beside it.
+- **Moving water draws up to 30 frames a second** while the page shows, never with
+  reduced motion; everything else still draws on demand. Shadows are drawn again only when
+  something changes, not for each water frame. Tests with time stopped stop the water too.
+- **The sun turns with the view**, so every eighth is lit alike. A sun fixed in the world
+  would be truer but leave some views dim.
+- **No hint dots on valid cells in R1.** The build row lists every building for the tapped
+  cell, so it is unclear which building dots would be for, and phones have no hover.
+  They are left for R2, with plans.
+- **Trees are lighter**: an 8 by 6 crown and open trunks, whose ends hide in the crown and
+  the ground. There are three or four trees to a forest cell instead of two or three, and
+  the scene stays inside the budget.
+- **Budget at 2,000 cells and 100 buildings:** 32 draw calls and 470,251 triangles, before
+  38 and 458,596; the bars are 40 and 600,000. Frame time in the test browser, which draws
+  in software and so only compares: 136 ms, before 122 to 126 ms. Not measured on a phone.
+- **The touch target test measures on level mist.** It guarded the camera's scale with
+  two cells at the start, which now sit on a slope; the scale is the same, the rise
+  between them is not.
+
 ## Direction change, 17 December 2026
 
-The owner looked at the game after M9 and said it is not the game he had in mind: it is a
+The owner looked at the game after M9 and said it is not the game they had in mind: it is a
 numbers game, the land is square tiles, there is nothing to discover, and building is
 picking from a menu. `docs/REWORK.md` sets the new direction.
 

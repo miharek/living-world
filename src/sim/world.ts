@@ -23,7 +23,7 @@ export interface Land {
   cleared?: string[];
 }
 
-const MOISTURE_SALT = 0x5bd1e995;
+export const MOISTURE_SALT = 0x5bd1e995;
 /** How far from the noise origin the start search looks before giving up. */
 const SEARCH_LIMIT = 300;
 

@@ -8,8 +8,6 @@ import {
   CylinderGeometry,
   DodecahedronGeometry,
   OctahedronGeometry,
-  PlaneGeometry,
-  RingGeometry,
   SphereGeometry,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -34,71 +32,21 @@ function merge(...parts: BufferGeometry[]): BufferGeometry {
 }
 
 /**
- * The top of a tile, a flat white square at y = 0 coloured per instance. Tiles have no hidden
- * sides: those leak through as dotted seams at tile edges.
+ * A tapering stone root that hangs below the island's edge, one unit tall, top at y = 0. Open
+ * at the top: where the curving edge runs close, its rim tucks under the wall unseen.
  */
-export function top(): BufferGeometry {
-  return paint(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), '#ffffff');
+export function root(): BufferGeometry {
+  return paint(new CylinderGeometry(0.4, 0.14, 1, 7, 1, true).translate(0, -0.5, 0), P.stone[0]);
 }
 
-/** One vertical band on the +z side of a tile, from `upper` down to `lower`. */
-function band(upper: number, lower: number, color: string): BufferGeometry {
-  return paint(new PlaneGeometry(1, upper - lower).translate(0, (upper + lower) / 2, 0.5), color);
-}
-
-/** The lip on the +z side of a tile: white, coloured per instance. */
-export function lip(): BufferGeometry {
-  return band(0, -0.12, '#ffffff');
-}
-
-/** The slab side below the lip on the +z side of a tile: two soil bands and a stone band. */
-export function cliff(): BufferGeometry {
-  return merge(
-    band(-0.12, -0.4, P.soil[0]),
-    band(-0.4, -0.64, P.soil[1]),
-    band(-0.64, -0.98, P.stone[0]),
-  );
-}
-
-/**
- * Water spilling over the slab edge on the +z side of a tile: stripes of water and highlight
- * that thin into foam at the bottom (SPEC section 18).
- */
-export function waterfall(): BufferGeometry {
-  const rows = 8;
-  const geo = new PlaneGeometry(0.84, 1.05, 1, rows).translate(0, -0.525, 0.512).toNonIndexed();
-  const pos = geo.getAttribute('position');
-  const colors = new Float32Array(pos.count * 3);
-  const water = new Color(P.water);
-  const light = new Color(P.waterHighlight);
-  const c = new Color();
-  for (let i = 0; i < pos.count; i++) {
-    const t = -pos.getY(i) / 1.05;
-    const stripe = Math.floor(t * rows + pos.getX(i) * 3) % 2 ? 0.35 : 0;
-    c.copy(water)
-      .lerp(light, Math.min(1, stripe + t * t * 0.8))
-      .toArray(colors, i * 3);
-  }
-  geo.setAttribute('color', new BufferAttribute(colors, 3));
-  return geo;
-}
-
-/** A tapering stone root that hangs below the slab, one unit tall, top at y = 0. */
-export function underside(): BufferGeometry {
-  return paint(
-    new CylinderGeometry(Math.SQRT1_2, 0.18, 1, 4, 1).rotateY(Math.PI / 4).translate(0, -0.5, 0),
-    P.stone[0],
-  );
-}
-
-/** A tree trunk, shared by round trees and pines. */
+/** A tree trunk, shared by round trees and pines. Open: its ends hide in the crown and ground. */
 export function trunk(): BufferGeometry {
-  return paint(new CylinderGeometry(0.045, 0.06, 0.24, 6).translate(0, 0.12, 0), P.trunk);
+  return paint(new CylinderGeometry(0.045, 0.06, 0.24, 6, 1, true).translate(0, 0.12, 0), P.trunk);
 }
 
 /** A round tree's crown: white on top, shaded below, coloured per instance by the season. */
 export function crown(): BufferGeometry {
-  return paint(new SphereGeometry(0.21, 10, 7).translate(0, 0.42, 0), '#ffffff', '#B4B4B4');
+  return paint(new SphereGeometry(0.21, 8, 6).translate(0, 0.42, 0), '#ffffff', '#B4B4B4');
 }
 
 /** A pine's two cones, white, coloured per instance by the season. */
@@ -137,13 +85,6 @@ export function glint(): BufferGeometry {
     new CircleGeometry(0.06, 12).rotateX(-Math.PI / 2).scale(2.6, 1, 1),
     P.waterHighlight,
   );
-}
-
-/** A square frame lying on a tile, `width` thick, inset a little from the tile's edge. */
-export function frame(width: number, inset = 0.04): BufferGeometry {
-  const outer = (0.5 - inset) * Math.SQRT2;
-  const ring = new RingGeometry(outer - width * Math.SQRT2, outer, 4, 1, Math.PI / 4);
-  return paint(ring.rotateX(-Math.PI / 2), '#ffffff');
 }
 
 // Buildings (SPEC section 18). Each is built facing +z, the side the camera sees, on a tile

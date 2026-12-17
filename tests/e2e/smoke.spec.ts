@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { Action } from '../../src/sim/actions';
 import { findHere } from '../../src/sim/finds';
 import { INSIGHTS } from '../../src/sim/insights';
-import { AROUND, disc, revealed, terrain } from '../../src/sim/world';
+import { AROUND, disc, revealed, revealedTiles, terrain } from '../../src/sim/world';
 import { apply } from '../../src/sim/actions';
 import { canBuild } from '../../src/sim/buildings';
 import { newWorld, type State } from '../../src/sim/state';
@@ -238,7 +238,9 @@ test.describe('on a phone', () => {
       const { screenOf } = window as unknown as {
         screenOf: (x: number, y: number) => { x: number; y: number };
       };
-      return screenOf(1, 1).y - screenOf(0, 0).y;
+      // Measured out in the mist, where the ground is level: the slopes of the land would
+      // add their rise to the camera's scale, which is what this guards.
+      return screenOf(21, 21).y - screenOf(20, 20).y;
     });
     expect(tall).toBeGreaterThanOrEqual(44);
   });
@@ -274,12 +276,95 @@ test.describe('on a phone', () => {
     await expect.poll(async () => (await canvas.screenshot()).equals(before)).toBe(false);
     await expect(sheet(page)).toHaveCount(0);
   });
+
+  test('a two-finger twist turns the view and settles on an eighth', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'two-finger touches are sent through Chrome only');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page);
+    const at = () =>
+      page.evaluate(() =>
+        (
+          window as unknown as { screenOf: (x: number, y: number) => { x: number; y: number } }
+        ).screenOf(2, 0),
+      );
+    const start = await at();
+    const c = centre(page);
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', turn: number) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints:
+          type === 'touchEnd'
+            ? []
+            : [
+                { x: c.x - 80 * Math.cos(turn), y: c.y - 80 * Math.sin(turn), id: 1 },
+                { x: c.x + 80 * Math.cos(turn), y: c.y + 80 * Math.sin(turn), id: 2 },
+              ],
+      });
+    // Half a radian clockwise: past half an eighth, so it settles a whole eighth on.
+    await touch('touchStart', 0);
+    for (const turn of [0.1, 0.2, 0.3, 0.4, 0.5]) await touch('touchMove', turn);
+    await touch('touchEnd', 0);
+    await expect(sheet(page)).toHaveCount(0);
+    const twisted = await at();
+    expect(twisted.y).toBeGreaterThan(start.y + 10);
+    // Q turns back an eighth, to the start, and E turns on to where the twist settled.
+    await page.keyboard.press('q');
+    expect((await at()).y).toBeCloseTo(start.y, 0);
+    await page.keyboard.press('e');
+    expect((await at()).y).toBeCloseTo(twisted.y, 0);
+  });
 });
 
 type Hooks = {
   act: (a: Action) => void;
   screenOf: (x: number, y: number) => { x: number; y: number };
 };
+
+test('a click on rock picks that cell, though the rock rises above the ground', async ({
+  page,
+}) => {
+  await open(page);
+  const rock = revealedTiles(newWorld(1)).filter((t) => t.terrain === 'rock');
+  expect(rock.length).toBeGreaterThan(0);
+  for (const r of rock) {
+    const at = await page.evaluate(([x, y]) => (window as unknown as Hooks).screenOf(x, y), [
+      r.x,
+      r.y,
+    ] as const);
+    await page.mouse.click(at.x, at.y);
+    await expect(sheet(page)).toHaveAttribute('data-tile', `${r.x},${r.y}`);
+    await page.keyboard.press('Escape');
+  }
+});
+
+test.describe('turning the view', () => {
+  // Turns glide over a dozen frames; with less motion they are instant, so a cell's place on
+  // screen can be read straight after.
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page);
+  });
+  const at = (page: Page) => page.evaluate(() => (window as unknown as Hooks).screenOf(2, 0));
+
+  test('E and Q turn it an eighth each way, and a click still finds its cell', async ({ page }) => {
+    const start = await at(page);
+    await page.keyboard.press('e');
+    const turned = await at(page);
+    // An eighth clockwise: a cell right of the middle swings down the screen.
+    expect(turned.y).toBeGreaterThan(start.y + 10);
+    await page.mouse.click(turned.x, turned.y);
+    await expect(sheet(page)).toHaveAttribute('data-tile', '2,0');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('q');
+    const back = await at(page);
+    expect(back.x).toBeCloseTo(start.x, 0);
+    expect(back.y).toBeCloseTo(start.y, 0);
+  });
+});
 
 test('exploring a frontier tile grows the land', async ({ page }) => {
   await open(page);

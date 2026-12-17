@@ -1,11 +1,11 @@
 import {
   AdditiveBlending,
-  type BufferGeometry,
+  BufferAttribute,
+  BufferGeometry,
   CanvasTexture,
-  OctahedronGeometry,
-  PlaneGeometry,
   Color,
   DirectionalLight,
+  DoubleSide,
   HemisphereLight,
   InstancedMesh,
   type Material,
@@ -15,8 +15,10 @@ import {
   MeshLambertMaterial,
   NotEqualStencilFunc,
   Object3D,
-  ReplaceStencilOp,
+  OctahedronGeometry,
   PCFSoftShadowMap,
+  PlaneGeometry,
+  ReplaceStencilOp,
   Scene,
   Vector3,
   WebGLRenderer,
@@ -26,17 +28,19 @@ import { hash2 } from '../sim/hash';
 import type { Placed } from '../sim/state';
 import type { Season } from '../sim/time';
 import { key, type Terrain, type Tile } from '../sim/world';
-import { createCamera } from './camera';
+import { createCamera, START_YAW } from './camera';
 import { attachInput } from './input';
+import { createLand, WATER_LEVEL, type Land } from './land';
 import { glowAt, lightDirection, lightingAt } from './lighting';
 import * as models from './models';
 import { PALETTE as P, SEASON_COLORS } from './palette';
+import { pick } from './pick';
+import { buildTerrain, type TerrainCache } from './terrain';
 
-const WATER_DEPTH = -0.06;
-/** Where a building's light sits at night, from the tile centre: x, height, z. */
 /** A raised landmark stands this much taller per level, up to five levels' worth. */
 const tall = (b: Placed) => 1 + 0.12 * Math.min((b.level ?? 1) - 1, 5);
 
+/** Where a building's light sits at night, from its centre: x, height, z. */
 const LIGHTS: Partial<Record<Placed['type'], [number, number, number]>> = {
   hut: [0.12, 0.13, 0.22],
   'stilt-house': [0.1, 0.32, 0.2],
@@ -58,8 +62,22 @@ const WORK_SPOTS: Partial<Record<Placed['type'], [number, number, number][]>> = 
   ],
 };
 const WORK_SPOT: [number, number, number] = [0.34, 0, 0.32];
+/** Buildings turn by a seeded quarter turn and up to this much more either way, in radians. */
+const TURN_WOBBLE = 0.08;
+/** The view turns in eighths, gliding over this many frames. */
+const EIGHTH = Math.PI / 4;
+const TURN_FRAMES = 12;
+/** Moving water draws at most this many frames a second. */
+const FPS = 30;
+/** The selection ring: where it fades in, is brightest and fades out, from a cell's centre. */
+const RING_RADII = [0.31, 0.4, 0.47] as const;
+const RING_SEGMENTS = 32;
+/** Mist this far from a frontier cell's centre still selects it. */
+const MIST_REACH = 1;
 
-/** A white disc fading out to its edge, for glows. */
+type Find = { x: number; y: number; kind: keyof typeof models.findModels; searched?: boolean };
+
+/** A white disc fading out to its edge, for glows and mist. */
 let radial: CanvasTexture | null = null;
 function radialTexture(): CanvasTexture {
   if (radial) return radial;
@@ -74,22 +92,68 @@ function radialTexture(): CanvasTexture {
   ctx.fillRect(0, 0, 64, 64);
   return (radial = new CanvasTexture(c));
 }
-/** Frontier tiles sit a little below the land, faint, so they read as not yet known. */
-const FRONTIER_DEPTH = -0.03;
-/** The four sides of a tile: step to the neighbour, and the turn that faces a +z wall that way. */
-const SIDES = [
-  [0, 1, 0],
-  [1, 0, Math.PI / 2],
-  [0, -1, Math.PI],
-  [-1, 0, -Math.PI / 2],
-] as const;
-const LIP: Record<Terrain, string> = {
-  grass: P.grassLip,
-  forest: P.grassLip,
-  sand: P.sand,
-  rock: P.rockShade,
-  water: P.water,
-};
+
+/** Marks the pixels a material draws as land, for the mist to leave alone. */
+function solid<M extends Material>(material: M): M {
+  material.stencilWrite = true;
+  material.stencilRef = 1;
+  material.stencilZPass = ReplaceStencilOp;
+  return material;
+}
+
+/**
+ * Water that moves: ripples drift over the surface and stripes run down the falls. `time` is
+ * the shader's clock, in seconds.
+ */
+function waterMaterial(time: { value: number }): MeshLambertMaterial {
+  const m = solid(new MeshLambertMaterial({ vertexColors: true }));
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = time;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vSpot;\nvarying float vUp;')
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvSpot = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvUp = normal.y;',
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nuniform float uTime;\nvarying vec3 vSpot;\nvarying float vUp;',
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        float ripple = sin(vSpot.x * 2.1 + uTime * 0.8) * sin(vSpot.z * 2.7 - uTime * 0.6);
+        float band = fract(vSpot.y * 3.0 + uTime * 0.9);
+        float fall = smoothstep(0.3, 0.5, band) * (1.0 - smoothstep(0.5, 0.7, band));
+        diffuseColor.rgb += mix(0.12 * fall, 0.035 * ripple, step(0.5, vUp));`,
+      );
+  };
+  return m;
+}
+
+/** A soft ring lying on the ground: white, fading out to both sides. */
+function ringGeometry(): BufferGeometry {
+  const n = RING_SEGMENTS * RING_RADII.length;
+  const geo = new BufferGeometry();
+  geo.setAttribute('position', new BufferAttribute(new Float32Array(n * 3), 3));
+  const colors = new Float32Array(n * 4).fill(1);
+  for (let i = 0; i < RING_SEGMENTS; i++) {
+    colors[i * 3 * 4 + 3] = 0;
+    colors[(i * 3 + 2) * 4 + 3] = 0;
+  }
+  geo.setAttribute('color', new BufferAttribute(colors, 4));
+  const index: number[] = [];
+  for (let i = 0; i < RING_SEGMENTS; i++) {
+    const j = (i + 1) % RING_SEGMENTS;
+    for (let k = 0; k < RING_RADII.length - 1; k++) {
+      const [a, b] = [i * 3 + k, j * 3 + k];
+      index.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  geo.setIndex(index);
+  return geo;
+}
 
 interface Batch {
   geometry: BufferGeometry;
@@ -107,12 +171,10 @@ export interface WorldView {
   setBuildings(buildings: Placed[], idle: boolean[]): void;
   setShadows(on: boolean): void;
   /** Draws the finds not yet searched on explored land. */
-  setFinds(
-    finds: { x: number; y: number; kind: keyof typeof models.findModels; searched?: boolean }[],
-  ): void;
+  setFinds(finds: Find[]): void;
   /** Highlights a tile, or nothing. */
   select(tile: { x: number; y: number } | null): void;
-  /** Where a tile shows on the canvas, in CSS pixels. */
+  /** Where the ground at a tile's centre shows on the canvas, in CSS pixels. */
   screenOf(x: number, y: number): { x: number; y: number };
   /** Pans, gently and only as far as needed, so a tile shows inside a box of the screen. */
   keepInView(
@@ -124,25 +186,30 @@ export interface WorldView {
 }
 
 /**
- * Draws the world into `container`, redrawing only when something changes. `onTap` gets the
- * revealed or frontier tile that was tapped, or null for empty sky.
+ * Draws the world into `container`. It redraws when something changes and, while `moving` and
+ * motion is not reduced, up to FPS times a second for the water. `onTap` gets the revealed or
+ * frontier tile that was tapped, or null for empty sky.
  */
 export function createScene(
   container: HTMLElement,
   seed: number,
+  origin: { x: number; y: number },
   onTap: (tile: { x: number; y: number } | null) => void,
+  moving = true,
 ): WorldView {
-  // The stencil lets frontier panes draw only where no land was drawn (see `ghost`).
+  // The stencil lets the mist draw only where no land was drawn.
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, stencil: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setClearColor(0x000000, 0);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFSoftShadowMap;
+  // Shadows are redrawn when something changes, not for each frame of moving water.
+  renderer.shadowMap.autoUpdate = false;
   container.append(renderer.domElement);
   renderer.domElement.setAttribute('role', 'img');
   renderer.domElement.setAttribute(
     'aria-label',
-    'Your island. Tap a tile to select it, or use the arrow keys and Enter.',
+    'Your island. Tap a tile to select it, or use the arrow keys and Enter. Q and E turn the view.',
   );
   renderer.domElement.tabIndex = 0;
 
@@ -161,24 +228,131 @@ export function createScene(
   shadowCam.near = 0.5;
   shadowCam.far = 120;
 
-  const highlight = new Mesh(models.frame(0.08), new MeshBasicMaterial({ color: 0xffffff }));
+  const ringMaterial = (opacity: number) =>
+    new MeshBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity,
+      depthWrite: false,
+      side: DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
+  const highlight = new Mesh(ringGeometry(), ringMaterial(0.95));
   highlight.visible = false;
-  scene.add(highlight);
-  // A fainter frame under the mouse, so a click's tile is known before it is made.
-  const hovered = new Mesh(
-    highlight.geometry,
-    new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45 }),
-  );
+  // A fainter ring under the mouse, so a click's tile is known before it is made.
+  const hovered = new Mesh(ringGeometry(), ringMaterial(0.45));
   hovered.visible = false;
-  scene.add(hovered);
-  let hoverKey = '';
+  scene.add(highlight, hovered);
+
+  const time = { value: 0 };
+  const terrainCache: TerrainCache = new Map();
+  let land: Land | null = null;
+  let tilesNow: Tile[] = [];
+  let frontierNow: [number, number][] = [];
+  let seasonNow: Season = 'summer';
+  let frontierSet = new Set<string>();
+  let terrainOf = new Map<string, Terrain>();
+  let landMeshes: (Mesh | InstancedMesh)[] = [];
+  let padKey = '';
+  let placed: Placed[] = [];
+  let idleNow: boolean[] = [];
+  let findsNow: Find[] = [];
+  let chosen: { x: number; y: number } | null = null;
+  let hoverTile: { x: number; y: number } | null = null;
+  let center = new Vector3();
+  let hour = 8;
+
+  /** Height of the ground or water a ring or marker sits on; the mist lies at 0. */
+  const groundAt = (x: number, z: number) =>
+    land && land.inside(x, z) >= 0.5 ? land.surface(x, z) : 0;
+  const screenOf = (x: number, y: number) => view.screenOf(x, y, groundAt(x, y));
+
+  /** Lays a ring on the ground around a cell's centre. */
+  function shapeRing(mesh: Mesh, tile: { x: number; y: number }) {
+    const pos = mesh.geometry.getAttribute('position') as BufferAttribute;
+    const onLand = !!land?.revealed(tile.x, tile.y);
+    for (let i = 0; i < RING_SEGMENTS; i++) {
+      const a = (i / RING_SEGMENTS) * Math.PI * 2;
+      RING_RADII.forEach((r, k) => {
+        const x = tile.x + Math.cos(a) * r;
+        const z = tile.y + Math.sin(a) * r;
+        pos.setXYZ(i * 3 + k, x, (onLand ? groundAt(x, z) : 0) + 0.02, z);
+      });
+    }
+    pos.needsUpdate = true;
+    mesh.geometry.computeBoundingSphere();
+  }
+
+  // Drawing: on request, and for moving water while the page shows and motion is allowed.
+  let frames = 0;
+  let queued = false;
+  let dirty = false;
+  let lastDraw = 0;
+  const flowing = () =>
+    moving && !document.hidden && !document.documentElement.classList.contains('reduce-motion');
+  function frame(t: number) {
+    queued = false;
+    if (dirty || (flowing() && t - lastDraw >= 1000 / FPS - 2)) {
+      lastDraw = t;
+      time.value = t / 1000;
+      renderer.render(scene, camera);
+      // Lets end-to-end tests wait for a fresh frame.
+      renderer.domElement.dataset.frames = String(++frames);
+      if (dirty)
+        renderer.domElement.dataset.calls = `${renderer.info.render.calls} ${renderer.info.render.triangles}`;
+      dirty = false;
+    }
+    if (flowing()) schedule();
+  }
+  function schedule() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(frame);
+  }
+  function requestRender() {
+    dirty = true;
+    renderer.shadowMap.needsUpdate = true;
+    schedule();
+  }
+
+  function resize() {
+    const w = container.clientWidth;
+    const h = container.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h);
+    view.resize(w, h);
+    requestRender();
+  }
+  new ResizeObserver(resize).observe(container);
+  resize();
+
+  /** The revealed or frontier cell under a pixel, or null. */
+  function cellAt(px: number, py: number): { x: number; y: number } | null {
+    if (!land) return null;
+    const { from, dir } = view.rayAt(px, py);
+    const hit = pick(land, from, dir);
+    const ok = hit.land
+      ? (x: number, y: number) => land!.revealed(x, y)
+      : (x: number, y: number) => frontierSet.has(key(x, y));
+    let best: { x: number; y: number } | null = null;
+    let near = hit.land ? Infinity : MIST_REACH;
+    const [rx, rz] = [Math.round(hit.x), Math.round(hit.z)];
+    for (let y = rz - 1; y <= rz + 1; y++)
+      for (let x = rx - 1; x <= rx + 1; x++) {
+        const d = Math.hypot(x - hit.x, y - hit.z);
+        if (d < near && ok(x, y)) [best, near] = [{ x, y }, d];
+      }
+    return best;
+  }
+
   const hoverAt = (tile: { x: number; y: number } | null) => {
-    const k = tile ? key(tile.x, tile.y) : '';
     renderer.domElement.style.cursor = tile ? 'pointer' : '';
-    if (k === hoverKey) return;
-    hoverKey = k;
+    if (tile?.x === hoverTile?.x && tile?.y === hoverTile?.y) return;
+    hoverTile = tile;
     hovered.visible = tile !== null;
-    if (tile) hovered.position.set(tile.x, (height.get(k) ?? 0) + 0.01, tile.y);
+    if (tile) shapeRing(hovered, tile);
     requestRender();
   };
 
@@ -201,42 +375,33 @@ export function createScene(
     tile: { x: number; y: number },
     { top, bottom, left, right }: { top: number; bottom: number; left: number; right: number },
   ) {
-    const { x, y } = view.screenOf(tile.x, tile.y);
+    const { x, y } = screenOf(tile.x, tile.y);
     const shift = y > bottom ? y - bottom : y < top ? y - top : 0;
     const across = x > right ? x - right : x < left ? x - left : 0;
     glide(across, shift);
   }
 
-  let frames = 0;
-  let queued = false;
-  function requestRender() {
-    if (queued) return;
-    queued = true;
-    requestAnimationFrame(() => {
-      queued = false;
-      renderer.render(scene, camera);
-      // Lets end-to-end tests wait for a fresh frame.
-      renderer.domElement.dataset.frames = String(++frames);
-      renderer.domElement.dataset.calls = `${renderer.info.render.calls} ${renderer.info.render.triangles}`;
-    });
-  }
-
-  function resize() {
-    const w = container.clientWidth;
-    const h = container.clientHeight;
-    if (!w || !h) return;
-    renderer.setSize(w, h);
-    view.resize(w, h);
+  /** Turns the view to `yaw` now; the sun turns with it, so every view is lit alike. */
+  function setYaw(yaw: number) {
+    view.setYaw(yaw);
+    placeSun();
+    faceBulbs();
     requestRender();
   }
-  new ResizeObserver(resize).observe(container);
-  resize();
+  /** Turns the view by `by` and on to the nearest eighth, gliding unless motion is reduced. */
+  function turn(by: number) {
+    const from = view.yaw;
+    const to = Math.round((from + by) / EIGHTH) * EIGHTH;
+    const steps = document.documentElement.classList.contains('reduce-motion') ? 1 : TURN_FRAMES;
+    let done = 0;
+    const step = () => {
+      const k = ++done / steps;
+      setYaw(from + (to - from) * (1 - (1 - k) ** 2));
+      if (done < steps) requestAnimationFrame(step);
+    };
+    step();
+  }
 
-  let center = new Vector3();
-  let hour = 8;
-  let height = new Map<string, number>();
-  let terrainOf = new Map<string, Terrain>();
-  let landMeshes: InstancedMesh[] = [];
   attachInput(renderer.domElement, {
     pan(dx, dy) {
       view.pan(dx, dy);
@@ -246,14 +411,12 @@ export function createScene(
       view.zoomAt(factor, px, py);
       requestRender();
     },
-    tap(px, py) {
-      const tile = view.tileAt(px, py);
-      onTap(height.has(key(tile.x, tile.y)) ? tile : null);
-    },
+    twist: (angle) => setYaw(view.yaw + angle),
+    twistEnd: () => turn(0),
+    tap: (px, py) => onTap(cellAt(px, py)),
     hover(px, py) {
       keyed = false;
-      const tile = view.tileAt(px, py);
-      hoverAt(height.has(key(tile.x, tile.y)) ? tile : null);
+      hoverAt(cellAt(px, py));
     },
     leave: () => hoverAt(null),
   });
@@ -268,7 +431,7 @@ export function createScene(
     ArrowDown: [0, 1],
     s: [0, 1],
   };
-  // With the map focused, the arrows move the hover frame a tile at a time and Enter opens
+  // With the map focused, the arrows move the hover ring a tile at a time and Enter opens
   // it. The step is the neighbour that shows most nearly in the arrow's direction.
   const canvas = renderer.domElement;
   let cursor = { x: 0, y: 0 };
@@ -279,13 +442,13 @@ export function createScene(
     ArrowDown: [0, 1],
   };
   const NEIGHBOURS = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => [dx, dy] as const));
-  const land = (t: { x: number; y: number }) => height.has(key(t.x, t.y));
-  // The frame shows for keyboard focus only: a tap or click also focuses the canvas.
+  const onLand = (t: { x: number; y: number }) =>
+    !!land?.revealed(t.x, t.y) || frontierSet.has(key(t.x, t.y));
+  // The ring shows for keyboard focus only: a tap or click also focuses the canvas.
   let keyed = false;
-  let chosen: { x: number; y: number } | null = null;
   const showCursor = () => {
-    const middle = view.tileAt(container.clientWidth / 2, container.clientHeight / 2);
-    cursor = chosen ?? (land(middle) ? middle : { x: 0, y: 0 });
+    const middle = cellAt(container.clientWidth / 2, container.clientHeight / 2);
+    cursor = chosen ?? middle ?? { x: 0, y: 0 };
     keyed = true;
     hoverAt(cursor);
   };
@@ -299,14 +462,14 @@ export function createScene(
     if (!keyed && (arrow || e.key === 'Enter' || e.key === ' ')) showCursor();
     else if (e.key === 'Enter' || e.key === ' ') onTap(cursor);
     else if (arrow) {
-      const at = view.screenOf(cursor.x, cursor.y);
+      const at = screenOf(cursor.x, cursor.y);
       const score = ([dx, dy]: readonly [number, number]) => {
-        const p = view.screenOf(cursor.x + dx, cursor.y + dy);
+        const p = screenOf(cursor.x + dx, cursor.y + dy);
         const [sx, sy] = [p.x - at.x, p.y - at.y];
         return (sx * arrow[0] + sy * arrow[1]) / (Math.hypot(sx, sy) || 1);
       };
       const [dx, dy] = NEIGHBOURS.filter(([dx, dy]) =>
-        land({ x: cursor.x + dx, y: cursor.y + dy }),
+        onLand({ x: cursor.x + dx, y: cursor.y + dy }),
       ).reduce((a, b) => (score(b) > score(a) ? b : a), [0, 0] as const);
       cursor = { x: cursor.x + dx, y: cursor.y + dy };
       hoverAt(cursor);
@@ -320,9 +483,11 @@ export function createScene(
     e.preventDefault();
   });
   addEventListener('keydown', (e) => {
-    if (e.target !== document.body || e.metaKey || e.ctrlKey || e.altKey) return;
-    const way = KEY_PAN[e.key];
-    if (way) glide(way[0] * 120, way[1] * 120);
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target !== document.body && e.target !== canvas) return;
+    if (e.key === 'q' || e.key === 'e') turn(e.key === 'e' ? EIGHTH : -EIGHTH);
+    else if (e.target !== document.body) return;
+    else if (KEY_PAN[e.key]) glide(KEY_PAN[e.key]![0] * 120, KEY_PAN[e.key]![1] * 120);
     else if (e.key === '+' || e.key === '=' || e.key === '-') {
       view.zoomAt(
         e.key === '-' ? 0.8 : 1.25,
@@ -336,10 +501,35 @@ export function createScene(
 
   /** The turn that points a +z-facing model at a neighbouring water tile, sides first. */
   const towardWater = (x: number, y: number) => {
-    const ways = [...SIDES.map(([dx, dy]) => [dx, dy]), [1, 1], [-1, 1], [1, -1], [-1, -1]];
+    const ways = [
+      [0, 1],
+      [1, 0],
+      [0, -1],
+      [-1, 0],
+      [1, 1],
+      [-1, 1],
+      [1, -1],
+      [-1, -1],
+    ];
     const way = ways.find(([dx, dy]) => terrainOf.get(key(x + dx!, y + dy!)) === 'water');
     return way ? Math.atan2(way[0]!, way[1]!) : 0;
   };
+  /** A building's turn: docks face the water, the rest a seeded quarter turn and a little. */
+  const turnOf = (b: Placed) =>
+    b.type === 'dock'
+      ? towardWater(b.x, b.y)
+      : Math.floor(hash2(seed + 101, b.x, b.y) * 4) * (Math.PI / 2) +
+        (hash2(seed + 102, b.x, b.y) - 0.5) * 2 * TURN_WOBBLE;
+  /** Where a building stands: on its pad, or at the old waterline for one on water. */
+  const baseOf = (b: Placed) =>
+    terrainOf.get(key(b.x, b.y)) === 'water' || !land ? 0 : land.ground(b.x, b.y);
+  /** A point at (dx, h, dz) from a building's centre, turned with it. */
+  const around = (b: Placed, [dx, h, dz]: readonly [number, number, number], turn: number) => ({
+    x: b.x + dx * Math.cos(turn) + dz * Math.sin(turn),
+    y: h,
+    z: b.y - dx * Math.sin(turn) + dz * Math.cos(turn),
+  });
+
   const buildingMaterial = solid(new MeshLambertMaterial({ vertexColors: true }));
   /** Replaces an instanced mesh with a larger one of the same kind. */
   const grow = (mesh: InstancedMesh, size: number) => {
@@ -383,89 +573,204 @@ export function createScene(
     });
   let pools = empty(new PlaneGeometry(1.5, 1.5).rotateX(-Math.PI / 2), glow(0));
   let bulbs = empty(new PlaneGeometry(0.42, 0.42), glow(0));
+  let lit: { x: number; y: number; z: number }[] = [];
   const buildingGeometry = new Map<Placed['type'], BufferGeometry>();
   let buildingMeshes: InstancedMesh[] = [];
   let findMeshes: InstancedMesh[] = [];
   const findGeometry = new Map<keyof typeof models.findModels, BufferGeometry>();
   const dummy = new Object3D();
+  const up = new Vector3(0, 1, 0);
 
   function placeSun() {
-    lightDirection(hour, sun.position).multiplyScalar(40).add(center);
+    lightDirection(hour, sun.position)
+      .applyAxisAngle(up, view.yaw - START_YAW)
+      .multiplyScalar(40)
+      .add(center);
     sun.target.position.copy(center);
   }
 
+  /** Turns each window's glow to face the camera. */
+  function faceBulbs() {
+    lit.forEach((p, i) => {
+      dummy.position.set(p.x, p.y, p.z);
+      dummy.rotation.copy(camera.rotation);
+      dummy.updateMatrix();
+      bulbs.setMatrixAt(i, dummy.matrix);
+    });
+    bulbs.instanceMatrix.needsUpdate = true;
+  }
+
+  function buildLand() {
+    for (const mesh of landMeshes) {
+      scene.remove(mesh);
+      mesh.geometry.dispose();
+      if (mesh instanceof InstancedMesh) mesh.dispose();
+    }
+    terrainOf = new Map(tilesNow.map((t) => [key(t.x, t.y), t.terrain]));
+    frontierSet = new Set(frontierNow.map(([x, y]) => key(x, y)));
+    const pads = placed.filter(
+      (b) => terrainOf.has(key(b.x, b.y)) && terrainOf.get(key(b.x, b.y)) !== 'water',
+    );
+    padKey = pads
+      .map((b) => key(b.x, b.y))
+      .sort()
+      .join(' ');
+    land = createLand({ seed, origin, tiles: tilesNow, pads, season: seasonNow });
+    const meshes = buildTerrain(land, seasonNow, terrainCache);
+    const ground = new Mesh(meshes.ground, solid(new MeshLambertMaterial({ vertexColors: true })));
+    ground.receiveShadow = true;
+    const walls = new Mesh(meshes.walls, solid(new MeshLambertMaterial({ vertexColors: true })));
+    const water = new Mesh(meshes.water, waterMaterial(time));
+    water.receiveShadow = true;
+    const props = layout(seed, land, tilesNow, frontierNow, seasonNow);
+    landMeshes = [ground, walls, water, ...props.batches.map(instanced)];
+    scene.add(...landMeshes);
+
+    center = props.center;
+    shadowCam.left = shadowCam.bottom = -props.radius;
+    shadowCam.right = shadowCam.top = props.radius;
+    shadowCam.updateProjectionMatrix();
+    placeSun();
+    view.setBounds(land.bounds);
+    placeBuildings();
+    placeFinds();
+    if (chosen) shapeRing(highlight, chosen);
+    if (hoverTile) shapeRing(hovered, hoverTile);
+  }
+
+  function placeFinds() {
+    for (const mesh of findMeshes) {
+      scene.remove(mesh);
+      mesh.dispose();
+    }
+    const byKind = new Map<string, Find[]>();
+    for (const f of findsNow) byKind.set(f.kind, [...(byKind.get(f.kind) ?? []), f]);
+    const spots: [number, number, number][] = [];
+    findMeshes = [...byKind].map(([kind, list]) => {
+      const type = kind as keyof typeof models.findModels;
+      let geometry = findGeometry.get(type);
+      if (!geometry) findGeometry.set(type, (geometry = models.findModels[type]()));
+      const mesh = new InstancedMesh(geometry, buildingMaterial, list.length);
+      // Trees and peaks fill a tile's middle, so a find there sits at the front corner.
+      const aside = type === 'berries' || type === 'cairn' ? 0.26 : 0;
+      list.forEach((f, i) => {
+        const [x, z] = [f.x + aside, f.y + aside];
+        const y = groundAt(x, z);
+        // A searched site stays drawn, without the marker that asks to be searched.
+        if (!f.searched) spots.push([x, y, z]);
+        dummy.position.set(x, y, z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+      });
+      // Small props: a shadow barely shows and would cost a draw call per kind.
+      mesh.receiveShadow = true;
+      return mesh;
+    });
+    if (findMeshes.length) scene.add(...findMeshes);
+    if (spots.length > marks.instanceMatrix.count) marks = grow(marks, spots.length * 2);
+    spots.forEach(([x, y, z], i) => {
+      dummy.position.set(x, y, z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      marks.setMatrixAt(i, dummy.matrix);
+    });
+    marks.count = spots.length;
+    marks.instanceMatrix.needsUpdate = true;
+  }
+
+  function placeBuildings() {
+    for (const mesh of buildingMeshes) {
+      scene.remove(mesh);
+      mesh.dispose();
+    }
+    const marked = placed.filter((_, i) => idleNow[i]);
+    if (marked.length > markers.instanceMatrix.count) markers = grow(markers, marked.length * 2);
+    marked.forEach((b, i) => {
+      dummy.position.set(b.x, baseOf(b) + 0.78, b.y);
+      dummy.rotation.set(0, Math.PI / 4, 0);
+      dummy.updateMatrix();
+      markers.setMatrixAt(i, dummy.matrix);
+    });
+    markers.count = marked.length;
+    markers.instanceMatrix.needsUpdate = true;
+    // Helpers stand at the buildings they staff, on the ground there.
+    const spots = placed.flatMap((b, i) => {
+      const need = BUILDINGS[b.type].workers;
+      if (!need || idleNow[i]) return [];
+      const t = turnOf(b);
+      const water = terrainOf.get(key(b.x, b.y)) === 'water';
+      return (WORK_SPOTS[b.type] ?? [WORK_SPOT]).slice(0, need).map((spot) => {
+        const p = around(b, spot, t);
+        return { ...p, y: p.y + (water ? 0 : groundAt(p.x, p.z)) };
+      });
+    });
+    if (spots.length > workers.instanceMatrix.count) workers = grow(workers, spots.length * 2);
+    spots.forEach((p, i) => {
+      dummy.position.set(p.x, p.y, p.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      workers.setMatrixAt(i, dummy.matrix);
+    });
+    workers.count = spots.length;
+    workers.instanceMatrix.needsUpdate = true;
+    lit = placed.flatMap((b) => {
+      const l = LIGHTS[b.type];
+      if (!l) return [];
+      const p = around(b, l, turnOf(b));
+      return [{ ...p, y: baseOf(b) + l[1] * tall(b) }];
+    });
+    if (lit.length > pools.instanceMatrix.count) {
+      pools = grow(pools, lit.length * 2);
+      bulbs = grow(bulbs, lit.length * 2);
+    }
+    lit.forEach((p, i) => {
+      dummy.rotation.set(0, 0, 0);
+      dummy.position.set(p.x, groundAt(p.x, p.z) + 0.012, p.z);
+      dummy.updateMatrix();
+      pools.setMatrixAt(i, dummy.matrix);
+    });
+    faceBulbs();
+    pools.count = bulbs.count = lit.length;
+    pools.instanceMatrix.needsUpdate = true;
+    const byType = new Map<Placed['type'], Placed[]>();
+    for (const b of placed) byType.set(b.type, [...(byType.get(b.type) ?? []), b]);
+    buildingMeshes = [...byType].map(([type, list]) => {
+      let geometry = buildingGeometry.get(type);
+      if (!geometry) buildingGeometry.set(type, (geometry = models.buildingModels[type]()));
+      const mesh = new InstancedMesh(geometry, buildingMaterial, list.length);
+      list.forEach((b, i) => {
+        dummy.position.set(b.x, baseOf(b), b.y);
+        dummy.rotation.set(0, turnOf(b), 0);
+        dummy.scale.set(1, tall(b), 1);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+      });
+      // The helper object is shared, and nothing else is ever stretched.
+      dummy.scale.set(1, 1, 1);
+      mesh.castShadow = mesh.receiveShadow = true;
+      return mesh;
+    });
+    if (buildingMeshes.length) scene.add(...buildingMeshes);
+  }
+
   return {
-    screenOf: (x, y) => view.screenOf(x, y),
+    screenOf,
     keepInView,
     centerOn(tile, instant) {
-      const { x, y } = view.screenOf(tile.x, tile.y);
+      const { x, y } = screenOf(tile.x, tile.y);
       glide(x - container.clientWidth / 2, y - container.clientHeight / 2, instant);
     },
     setLand(tiles, frontier, season) {
-      const old = new Set<{ dispose(): void }>();
-      for (const mesh of landMeshes) {
-        scene.remove(mesh);
-        old.add(mesh.geometry).add(mesh.material as Material);
-        mesh.dispose();
-      }
-      for (const thing of old) thing.dispose();
-      const land = layout(seed, tiles, frontier, season);
-      landMeshes = land.batches.map(instanced);
-      scene.add(...landMeshes);
-
-      center = land.center;
-      shadowCam.left = shadowCam.bottom = -land.radius;
-      shadowCam.right = shadowCam.top = land.radius;
-      shadowCam.updateProjectionMatrix();
-      placeSun();
-      view.setBounds({
-        minX: Math.min(...tiles.map((t) => t.x)),
-        maxX: Math.max(...tiles.map((t) => t.x)),
-        minY: Math.min(...tiles.map((t) => t.y)),
-        maxY: Math.max(...tiles.map((t) => t.y)),
-      });
-      terrainOf = new Map(tiles.map((t) => [key(t.x, t.y), t.terrain]));
-      height = new Map(tiles.map((t) => [key(t.x, t.y), t.terrain === 'water' ? WATER_DEPTH : 0]));
-      for (const [x, y] of frontier) height.set(key(x, y), FRONTIER_DEPTH);
+      tilesNow = tiles;
+      frontierNow = frontier;
+      seasonNow = season;
+      buildLand();
       requestRender();
     },
     setFinds(finds) {
-      for (const mesh of findMeshes) {
-        scene.remove(mesh);
-        mesh.dispose();
-      }
-      const byKind = new Map<string, typeof finds>();
-      for (const f of finds) byKind.set(f.kind, [...(byKind.get(f.kind) ?? []), f]);
-      const spots: [number, number][] = [];
-      findMeshes = [...byKind].map(([kind, list]) => {
-        const type = kind as keyof typeof models.findModels;
-        let geometry = findGeometry.get(type);
-        if (!geometry) findGeometry.set(type, (geometry = models.findModels[type]()));
-        const mesh = new InstancedMesh(geometry, buildingMaterial, list.length);
-        // Trees and peaks fill a tile's middle, so a find there sits at the front corner.
-        const aside = type === 'berries' || type === 'cairn' ? 0.26 : 0;
-        // A searched site stays drawn, without the marker that asks to be searched.
-        list.forEach((f) => f.searched || spots.push([f.x + aside, f.y + aside]));
-        list.forEach((f, i) => {
-          dummy.position.set(f.x + aside, 0, f.y + aside);
-          dummy.rotation.set(0, 0, 0);
-          dummy.updateMatrix();
-          mesh.setMatrixAt(i, dummy.matrix);
-        });
-        // Small props: a shadow barely shows and would cost a draw call per kind.
-        mesh.receiveShadow = true;
-        return mesh;
-      });
-      if (findMeshes.length) scene.add(...findMeshes);
-      if (spots.length > marks.instanceMatrix.count) marks = grow(marks, spots.length * 2);
-      spots.forEach(([x, z], i) => {
-        dummy.position.set(x, 0, z);
-        dummy.rotation.set(0, 0, 0);
-        dummy.updateMatrix();
-        marks.setMatrixAt(i, dummy.matrix);
-      });
-      marks.count = spots.length;
-      marks.instanceMatrix.needsUpdate = true;
+      findsNow = finds;
+      if (land) placeFinds();
       requestRender();
     },
     setShadows(on) {
@@ -473,81 +778,15 @@ export function createScene(
       requestRender();
     },
     setBuildings(buildings, idle) {
-      for (const mesh of buildingMeshes) {
-        scene.remove(mesh);
-        mesh.dispose();
-      }
-      const marked = buildings.filter((_, i) => idle[i]);
-      markers.count = 0;
-      markers.instanceMatrix.needsUpdate = true;
-      if (marked.length > markers.instanceMatrix.count) markers = grow(markers, marked.length * 2);
-      marked.forEach((b, i) => {
-        dummy.position.set(b.x, 0.78, b.y);
-        dummy.rotation.set(0, Math.PI / 4, 0);
-        dummy.updateMatrix();
-        markers.setMatrixAt(i, dummy.matrix);
-      });
-      markers.count = marked.length;
-      // Helpers stand at the buildings they staff; the dock's spot turns with the dock.
-      const spots = buildings.flatMap((b, i) => {
-        const need = BUILDINGS[b.type].workers;
-        if (!need || idle[i]) return [];
-        const turn = b.type === 'dock' ? towardWater(b.x, b.y) : 0;
-        const list = WORK_SPOTS[b.type] ?? [WORK_SPOT];
-        return list.slice(0, need).map(([dx, h, dz]) => ({
-          x: b.x + dx * Math.cos(turn) + dz * Math.sin(turn),
-          y: h,
-          z: b.y - dx * Math.sin(turn) + dz * Math.cos(turn),
-        }));
-      });
-      if (spots.length > workers.instanceMatrix.count) workers = grow(workers, spots.length * 2);
-      spots.forEach((p, i) => {
-        dummy.position.set(p.x, p.y, p.z);
-        dummy.rotation.set(0, 0, 0);
-        dummy.updateMatrix();
-        workers.setMatrixAt(i, dummy.matrix);
-      });
-      workers.count = spots.length;
-      workers.instanceMatrix.needsUpdate = true;
-      const lit = buildings.flatMap((b) => {
-        const l = LIGHTS[b.type];
-        return l ? [{ x: b.x + l[0], y: l[1] * tall(b), z: b.y + l[2] }] : [];
-      });
-      if (lit.length > pools.instanceMatrix.count) {
-        pools = grow(pools, lit.length * 2);
-        bulbs = grow(bulbs, lit.length * 2);
-      }
-      lit.forEach((p, i) => {
-        dummy.rotation.set(0, 0, 0);
-        dummy.position.set(p.x, 0.012, p.z);
-        dummy.updateMatrix();
-        pools.setMatrixAt(i, dummy.matrix);
-        dummy.position.set(p.x, p.y, p.z);
-        dummy.rotation.copy(camera.rotation);
-        dummy.updateMatrix();
-        bulbs.setMatrixAt(i, dummy.matrix);
-      });
-      pools.count = bulbs.count = lit.length;
-      pools.instanceMatrix.needsUpdate = bulbs.instanceMatrix.needsUpdate = true;
-      const byType = new Map<Placed['type'], Placed[]>();
-      for (const b of buildings) byType.set(b.type, [...(byType.get(b.type) ?? []), b]);
-      buildingMeshes = [...byType].map(([type, list]) => {
-        let geometry = buildingGeometry.get(type);
-        if (!geometry) buildingGeometry.set(type, (geometry = models.buildingModels[type]()));
-        const mesh = new InstancedMesh(geometry, buildingMaterial, list.length);
-        list.forEach((b, i) => {
-          dummy.position.set(b.x, 0, b.y);
-          dummy.rotation.set(0, type === 'dock' ? towardWater(b.x, b.y) : 0, 0);
-          dummy.scale.set(1, tall(b), 1);
-          dummy.updateMatrix();
-          mesh.setMatrixAt(i, dummy.matrix);
-        });
-        // The helper object is shared, and nothing else is ever stretched.
-        dummy.scale.set(1, 1, 1);
-        mesh.castShadow = mesh.receiveShadow = true;
-        return mesh;
-      });
-      if (buildingMeshes.length) scene.add(...buildingMeshes);
+      placed = buildings;
+      idleNow = idle;
+      if (!land) return;
+      // Building on new ground flattens a pad there, so the land is drawn again.
+      const pads = buildings
+        .filter((b) => terrainOf.has(key(b.x, b.y)) && terrainOf.get(key(b.x, b.y)) !== 'water')
+        .map((b) => key(b.x, b.y));
+      if (pads.sort().join(' ') !== padKey) buildLand();
+      else placeBuildings();
       requestRender();
     },
     setHour(h) {
@@ -571,8 +810,7 @@ export function createScene(
     select(tile) {
       chosen = tile;
       highlight.visible = tile !== null;
-      if (tile)
-        highlight.position.set(tile.x, (height.get(key(tile.x, tile.y)) ?? 0) + 0.01, tile.y);
+      if (tile) shapeRing(highlight, tile);
       requestRender();
     },
   };
@@ -587,18 +825,15 @@ function instanced({ geometry, material, matrices, colors, castShadow }: Batch):
   return mesh;
 }
 
-/** Turns tiles into instance batches: one per terrain type and one per prop type. */
-/** Marks the pixels a material draws as land, for the frontier panes to leave alone. */
-function solid<M extends Material>(material: M): M {
-  material.stencilWrite = true;
-  material.stencilRef = 1;
-  material.stencilZPass = ReplaceStencilOp;
-  return material;
-}
-
-function layout(seed: number, tiles: Tile[], frontier: [number, number][], season: Season) {
+/** The props on the land, as instance batches: trees, rocks, glints, roots and the mist. */
+function layout(
+  seed: number,
+  land: Land,
+  tiles: Tile[],
+  frontier: [number, number][],
+  season: Season,
+) {
   const C = SEASON_COLORS[season];
-  const lipOf = { ...LIP, grass: C.grassLip, forest: C.grassLip, sand: C.sand, water: C.water };
   const smooth = solid(new MeshLambertMaterial({ vertexColors: true }));
   const faceted = solid(new MeshLambertMaterial({ vertexColors: true, flatShading: true }));
   const batch = (geometry: BufferGeometry, material = smooth, castShadow = false): Batch => ({
@@ -608,57 +843,73 @@ function layout(seed: number, tiles: Tile[], frontier: [number, number][], seaso
     colors: [],
     castShadow,
   });
-
-  const top = models.top();
-  const terrain: Record<Terrain, Batch> = {
-    grass: batch(top),
-    forest: batch(top),
-    sand: batch(top),
-    rock: batch(top),
-    water: batch(top),
-  };
-  const lip = batch(models.lip());
-  const cliff = batch(models.cliff());
-  const under = batch(models.underside());
   const trunks = batch(models.trunk(), smooth, true);
   const round = batch(models.crown(), smooth, true);
   const pines = batch(models.pineCrown(), smooth, true);
   const peaks = batch(models.peak(), faceted, true);
   const stones = batch(models.rocks(), faceted, true);
   const glints = batch(models.glint());
-  const falls = batch(models.waterfall());
-  // Frontier tiles: a faint mist with a fine outline, so they read as tappable but unknown.
-  // The outline is tinted blue-grey: plain white vanished against the pale day sky. The mist
-  // draws only where no land was drawn, so a tile in front of the island never veils its
-  // cliffs; the outline still shows there, so those tiles can be found.
-  const ghost = (opacity: number, color = '#ffffff', overLand = true) =>
+  const roots = batch(models.root());
+  // A soft bank of mist over the frontier, lit like the land so it dims at night. It draws
+  // only where no land was drawn, so mist in front of the island never veils its cliffs.
+  const mist = batch(
+    new PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
     new MeshLambertMaterial({
-      vertexColors: true,
+      map: radialTexture(),
+      color: '#FFFFFF',
+      emissive: '#DDE7EE',
+      emissiveIntensity: 0.35,
       transparent: true,
-      opacity,
+      opacity: 0.95,
       depthWrite: false,
-      color,
-      stencilWrite: !overLand,
+      stencilWrite: true,
       stencilRef: 1,
       stencilFunc: NotEqualStencilFunc,
-    });
-  const unknown = batch(top, ghost(0.3, '#ffffff', false));
-  const unknownEdge = batch(models.frame(0.03, 0.02), ghost(0.85, P.frontier));
+    }),
+  );
 
   const dummy = new Object3D();
-  const put = (b: Batch, x: number, y: number, z: number, rot = 0, s = 1, sy = s) => {
+  const put = (
+    b: Batch,
+    x: number,
+    y: number,
+    z: number,
+    rot = 0,
+    s = 1,
+    sy = s,
+    lean = 0,
+    way = 0,
+  ) => {
     dummy.position.set(x, y, z);
-    dummy.rotation.set(0, rot, 0);
+    dummy.rotation.set(lean * Math.cos(way), rot, lean * Math.sin(way));
     dummy.scale.set(s, sy, s);
     dummy.updateMatrix();
     b.matrices.push(dummy.matrix.clone());
   };
 
   for (const [x, y] of frontier) {
-    put(unknown, x, FRONTIER_DEPTH, y);
-    put(unknownEdge, x, FRONTIER_DEPTH + 0.002, y);
+    const r = (n: number) => hash2(seed + 300 + n, x, y);
+    // A broad low puff and a smaller one above it, so the bank has some depth.
+    put(
+      mist,
+      x + (r(0) - 0.5) * 0.5,
+      0.01 + 0.03 * r(1),
+      y + (r(2) - 0.5) * 0.5,
+      r(3) * 6.28,
+      2.2 + 0.6 * r(4),
+      1,
+    );
+    put(
+      mist,
+      x + (r(5) - 0.5) * 0.6,
+      0.12 + 0.06 * r(6),
+      y + (r(7) - 0.5) * 0.6,
+      r(8) * 6.28,
+      1.3 + 0.5 * r(9),
+      1,
+    );
   }
-  const at = new Map(tiles.map((t) => [`${t.x},${t.y}`, t.terrain]));
+  const open = new Set(tiles.map((t) => `${t.x},${t.y}`));
   const center = new Vector3();
   const plain = new Color(1, 1, 1);
 
@@ -666,79 +917,69 @@ function layout(seed: number, tiles: Tile[], frontier: [number, number][], seaso
     const r = (n: number) => hash2(seed + n, x, y);
     center.x += x / tiles.length;
     center.z += y / tiles.length;
+    const h = land.ground(x, y);
 
-    const tile = terrain[kind];
-    put(tile, x, kind === 'water' ? WATER_DEPTH : 0, y);
-    const v = r(0);
-    const grassShade = v < 0.6 ? C.grass[0] : v < 0.8 ? C.grass[1] : C.grass[2];
-    const color = {
-      grass: grassShade,
-      forest: C.grass[1],
-      sand: C.sand,
-      rock: P.rock,
-      water: C.water,
-    };
-    tile.colors.push(new Color(color[kind]));
-
-    // Walls only where a side shows: the slab border, and banks down to sunken water.
-    let edge = false;
-    for (const [dx, dy, rot] of SIDES) {
-      const next = at.get(`${x + dx},${y + dy}`);
-      if (!next) {
-        edge = true;
-        // Water's lip starts at its surface; the cliff below starts at the same depth for all.
-        if (kind === 'water') {
-          put(lip, x, WATER_DEPTH, y, rot, 1, 0.5);
-          put(falls, x, WATER_DEPTH, y, rot);
-        } else put(lip, x, 0, y, rot);
-        lip.colors.push(new Color(lipOf[kind]));
-        put(cliff, x, 0, y, rot);
-      } else if (next === 'water' && kind !== 'water') {
-        put(lip, x, 0, y, rot, 1, -WATER_DEPTH / 0.12);
-        lip.colors.push(new Color(lipOf[kind]));
-      }
-    }
-    if (edge) put(under, x, -0.98, y, 0, 1, 0.35 + 0.75 * r(1));
+    const edge = [
+      [0, 1],
+      [1, 0],
+      [0, -1],
+      [-1, 0],
+    ].some(([dx, dy]) => !open.has(`${x + dx!},${y + dy!}`));
+    if (edge) put(roots, x, -0.96, y, r(1) * 6.28, 1, 0.35 + 0.75 * r(1));
 
     if (kind === 'forest') {
-      const spots = [
-        [-0.22, -0.2],
-        [0.22, -0.08],
-        [-0.04, 0.24],
-      ] as const;
-      spots.forEach(([dx, dz], i) => {
-        if (i === 2 && r(2) < 0.35) return;
-        const jx = dx + (r(3 + i) - 0.5) * 0.12;
-        const jz = dz + (r(6 + i) - 0.5) * 0.12;
-        const s = 0.85 + 0.3 * r(9 + i);
-        const pine = r(12 + i) < 0.45;
-        put(trunks, x + jx, 0, y + jz, 0, s * (pine ? 0.8 : 1));
-        put(pine ? pines : round, x + jx, 0, y + jz, r(15 + i) * 6.28, s);
-        const hue = pine ? C.pine : C.crowns[Math.floor(r(18 + i) * C.crowns.length)]!;
-        (pine ? pines : round).colors.push(new Color(hue).multiplyScalar(0.94 + 0.12 * r(21 + i)));
+      // Three or four trees, one to a quarter of the cell, jittered so some lean past its edge.
+      const skip = r(2) < 0.45 ? -1 : Math.floor(r(3) * 4);
+      [
+        [-1, -1],
+        [1, -1],
+        [-1, 1],
+        [1, 1],
+      ].forEach(([qx, qz], i) => {
+        if (i === skip) return;
+        const tx = x + qx! * 0.22 + (r(4 + i) - 0.5) * 0.36;
+        const tz = y + qz! * 0.22 + (r(8 + i) - 0.5) * 0.36;
+        const gy = land.ground(tx, tz);
+        if (land.inside(tx, tz) < 0.56 || gy < WATER_LEVEL + 0.03) return;
+        const s = 0.8 + 0.35 * r(12 + i);
+        const pine = r(16 + i) < 0.45;
+        const lean = r(20 + i) < 0.25 ? 0.14 : 0.03;
+        const way = r(24 + i) * 6.28;
+        put(trunks, tx, gy - 0.02, tz, 0, s * (pine ? 0.8 : 1), s * (pine ? 0.8 : 1), lean, way);
+        put(pine ? pines : round, tx, gy - 0.02, tz, r(28 + i) * 6.28, s, s, lean, way);
+        const hue = pine ? C.pine : C.crowns[Math.floor(r(32 + i) * C.crowns.length)]!;
+        (pine ? pines : round).colors.push(new Color(hue).multiplyScalar(0.94 + 0.12 * r(36 + i)));
       });
     } else if (kind === 'rock') {
-      put(r(2) < 0.45 ? peaks : stones, x, 0, y, r(3) * 6.28, 0.9 + 0.2 * r(4));
+      // Peaks crown the summits of the rock in sight, even where hidden rock beyond rises
+      // higher; lower rock gets a few boulders or stays bare.
+      const summit = [
+        [0, 1],
+        [1, 0],
+        [0, -1],
+        [-1, 0],
+      ].every(
+        ([dx, dy]) =>
+          !open.has(`${x + dx!},${y + dy!}`) || land.ground(x + dx!, y + dy!) <= h + 0.01,
+      );
+      if (summit) put(peaks, x, h - 0.04, y, r(3) * 6.28, 0.62 + 0.15 * r(4));
+      else if (r(2) < 0.5)
+        put(
+          stones,
+          x + (r(5) - 0.5) * 0.3,
+          land.ground(x, y) - 0.02,
+          y + (r(6) - 0.5) * 0.3,
+          r(3) * 6.28,
+          0.8 + 0.3 * r(4),
+        );
     } else if (kind === 'water' && r(2) < 0.7) {
-      put(glints, x + (r(3) - 0.5) * 0.5, -0.055, y + (r(4) - 0.5) * 0.5, 0.3, 0.8 + 0.4 * r(5));
+      const [gx, gz] = [x + (r(3) - 0.5) * 0.5, y + (r(4) - 0.5) * 0.5];
+      if (land.ground(gx, gz) < WATER_LEVEL - 0.04 && land.inside(gx, gz) > 0.6)
+        put(glints, gx, WATER_LEVEL + 0.004, gz, 0.3, 0.8 + 0.4 * r(5));
     }
   }
 
-  const all = [
-    ...Object.values(terrain),
-    unknown,
-    unknownEdge,
-    lip,
-    cliff,
-    under,
-    trunks,
-    round,
-    pines,
-    peaks,
-    stones,
-    glints,
-    falls,
-  ];
+  const all = [mist, roots, trunks, round, pines, peaks, stones, glints];
   // Every batch gets instance colours so all share one material setup; props stay as painted.
   for (const b of all) while (b.colors.length < b.matrices.length) b.colors.push(plain);
   const radius = Math.max(...tiles.map((t) => Math.hypot(t.x - center.x, t.y - center.z))) + 1.5;

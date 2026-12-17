@@ -100,7 +100,9 @@ Create these scripts in milestone M0 and keep them working.
   The UI never changes game state another way.
 - Buildings and insights are data tables. Adding one must not need new
   branches elsewhere.
-- Rendering uses instanced meshes and redraws on demand, not every frame.
+- Rendering uses instanced meshes and redraws on demand. The one exception is
+  moving water: at most 30 frames a second while the page shows, never with
+  reduced motion.
 - UI text is sentence case, plain and short. No `alert`, `confirm` or `prompt`.
 - Touch targets are at least 44 px. Test at 390 px wide.
 

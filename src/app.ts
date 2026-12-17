@@ -149,10 +149,17 @@ async function replace(next: { state: State; savedAt: number } | 'new') {
   location.replace(location.pathname);
 }
 
-const view = createScene(document.getElementById('scene')!, state.value.seed, (tile) => {
-  selected.value = tile;
-  notice.value = null;
-});
+const view = createScene(
+  document.getElementById('scene')!,
+  state.value.seed,
+  state.value.origin,
+  (tile) => {
+    selected.value = tile;
+    notice.value = null;
+  },
+  // Stopped time in tests stops the water too, so frames come only when something changes.
+  !still,
+);
 // Escape closes the tile sheet; an open dialog handles its own Escape.
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !document.querySelector('[role="dialog"]')) selected.value = null;
@@ -243,6 +250,11 @@ effect(() => {
 const reveals = computed(() => state.value.reveals);
 const cleared = computed(() => state.value.cleared);
 const buildings = computed(() => state.value.buildings);
+// Idle depends only on the buildings, so this runs when they change, not on every tick. Before
+// the land, so the land's first drawing already has the buildings' pads.
+effect(() => {
+  view.setBuildings(buildings.value, idle(state.peek()));
+});
 effect(() => {
   const { seed, origin } = state.peek();
   const land = { seed, origin, reveals: reveals.value, cleared: cleared.value };
@@ -266,10 +278,6 @@ effect(() => {
     return site ? [{ x: t.x, y: t.y, kind: site.kind, searched: true }] : [];
   });
   view.setFinds(list);
-});
-// Idle depends only on the buildings, so this runs when they change, not on every tick.
-effect(() => {
-  view.setBuildings(buildings.value, idle(state.peek()));
 });
 // A returning player sees their town, not the empty start tile. After the land is drawn,
 // which places the camera.

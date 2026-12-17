@@ -601,12 +601,16 @@ of tools.
 Controls:
 
 - Drag to pan. Pinch or mouse wheel to zoom between 0.5 and 2.5.
-- Tap a tile to select it. A drag longer than 6 px is not a tap.
+- Turn the view with a two-finger twist, or Q and E, about the middle of the
+  screen. It turns in eighths of a full turn: a twist settles on the nearest
+  eighth when the fingers lift.
+- Tap a cell to select it: the cell under the tap on the ground as drawn,
+  hills included. A tap on the mist selects the nearest frontier cell. A drag
+  longer than 6 px is not a tap.
 - A world with buildings opens with the middle of its buildings in the middle
   of the screen.
 - After exploring, the tile sheet closes and the view moves only as far as
   needed to put the new land well inside the screen.
-- No camera rotation in 0.1.
 
 Components:
 
@@ -638,27 +642,43 @@ Components:
 Text is sentence case, plain and short. The browser's alert, confirm and prompt
 are never used. Respect the reduced-motion setting.
 
-With a mouse, the tile under the pointer shows a faint frame and a pointer
+With a mouse, the cell under the pointer shows a faint ring and a pointer
 cursor, buttons show a hover state, and only the main button selects. The
 second click of a double click never confirms a removal. With a keyboard, the
-arrow keys or WASD look around, + and - zoom, Enter and Escape close dialogs,
-and Escape closes the tile sheet. Tab gives the map focus; then the arrows move
-a frame from tile to tile and Enter opens the framed tile.
+arrow keys or WASD look around, + and - zoom, Q and E turn the view, Enter
+and Escape close dialogs, and Escape closes the tile sheet. Tab gives the map
+focus; then the arrows move a ring from cell to cell and Enter opens the
+ringed cell.
 
 ## 18. Art direction
 
-The look is a clean miniature: a floating slab of land in a soft sky, simple
-rounded shapes, real lighting.
+The look is a clean miniature: a floating island of smooth land in a soft sky,
+simple rounded shapes, real lighting. The grid is in the rules, never on the
+screen.
 
 Camera and scene:
 
-- Orthographic camera at the classic isometric angle, yaw 45 degrees, pitch
-  about 35 degrees.
-- One tile is one unit. The slab is drawn with side faces wherever revealed
-  land borders unrevealed land: a grass lip, a soil band and a stone band.
-- Water tiles on the edge spill over as a simple waterfall.
-- Frontier tiles are drawn as faint, translucent tiles so the player can see
-  where to tap.
+- Orthographic camera, pitch about 35 degrees. It opens at the classic
+  isometric yaw of 45 degrees and turns in eighths. The sun turns with the
+  view, so every view is lit alike.
+- One cell is one unit. The ground is one smooth surface, sampled four times
+  along each side of a cell. Each cell keeps the class the rules give it at its
+  centre; heights and colours blend between centres. Water lies on a sea bed,
+  sand is a low beach, grass and forest roll gently, and rock rises in faceted
+  crags. Cleared rock lies at grass height. Hills stay low enough to hide no
+  building.
+- The island's edge is a smooth, irregular outline with no straight tile
+  edge: a grass lip, a soil band and a stone band, with stone roots below.
+- One water surface at sea level, pale where shallow, with ripples that drift.
+  Water at the island's edge spills over as a waterfall with running stripes.
+- The frontier is a soft bank of mist with no outlined tiles.
+- Three or four trees to a forest cell at jittered places and sizes, a few
+  leaning past the cell's edge. Peaks stand on the summits of rock, boulders
+  lower down.
+- A building stands at its cell's centre on a flattened pad, turned by a
+  seeded quarter turn and a few degrees; a dock faces the water. A building on
+  water stands at the old waterline.
+- The selected cell shows a soft ring on the ground.
 
 Models, all built in code from simple geometry:
 
@@ -703,9 +723,13 @@ text, outlined secondary buttons.
 
 Performance of the scene:
 
-- Use instanced meshes: one per terrain type and one per prop type.
-- Pick tiles by intersecting the tap ray with the ground plane and converting
-  to grid coordinates. Do not raycast against meshes.
+- Instanced meshes, one per prop type. The ground, the island's sides and the
+  water are one mesh each, built in chunks of 8 by 8 cells; a change rebuilds
+  only the chunks whose cells changed.
+- Pick cells by walking the tap ray down over the land's height, as drawn, to
+  the first point under the ground or water inside the island. A ray that
+  misses the island meets the mist at height 0. Do not raycast against
+  meshes.
 
 ## 19. Saving
 
@@ -727,7 +751,10 @@ Performance of the scene:
   tiles and 100 buildings.
 - First load under 3 seconds on a fast connection. JavaScript under 350 kB
   gzipped.
-- An idle game must be light on battery: draw on demand, stop when hidden.
+- An idle game must be light on battery: draw on demand, and for moving
+  water at most 30 frames a second while the page shows; with reduced motion,
+  only on demand. Shadows are drawn again only when something changes. Stop
+  when hidden.
 - Works in current Chrome, Safari, Firefox and Edge, including Safari on iOS.
 
 ## 21. Testing
