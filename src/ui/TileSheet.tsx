@@ -21,16 +21,18 @@ import {
 } from '../sim/buildings';
 import { blocked, needOf, nextCost, planAt, planCost, planReady, readyIn } from '../sim/plans';
 import { Cost } from './Cost';
-import { cannotExplore, exploreCost } from '../sim/explore';
+import { exploreCost } from '../sim/explore';
+import { cannotSend, scoutFor, tripTo } from '../sim/scouts';
+import { personAt, placeLine, placeName } from '../sim/names';
 import { boost, unlocked } from '../sim/insights';
 import { AGE_NAMES, ageBoost, type Age } from '../sim/lean';
 import { caps, helpers, hunger, rates, seasonFactor, warmth, wellFed } from '../sim/economy';
 import {
-  FIND_NAMES,
   findAt,
   findBonus,
   findGifts,
   findHere,
+  placeAt,
   siteBoost,
   siteOf,
   type Site,
@@ -76,23 +78,56 @@ export function TileSheet({ state, tile, notice, act, close, ledger }: Props) {
   let body;
   if (!land.has(key(t.x, t.y))) {
     title = 'Unknown land';
-    const why = cannotExplore(s, t.x, t.y);
     const cost = { supplies: exploreCost(t.x, t.y) };
     // Short of supplies is said as when it will be ready, never as a refusal (REWORK R2).
-    const wait =
-      why === 'Waiting for supplies' ? readyText(readyIn(s, cost), blocked(s, cost)) : null;
-    body = (
-      <>
-        <button
-          class="primary"
-          disabled={why !== null}
-          onClick={() => act({ type: 'explore', ...t })}
-        >
-          Explore here <Cost cost={cost} />
-        </button>
-        {why && <p class="why">{wait ?? why}</p>}
-      </>
-    );
+    const short = s.resources.supplies < cost.supplies;
+    const wait = short ? readyText(readyIn(s, cost), blocked(s, cost)) : null;
+    const trip = s.trips[tripTo(s, t.x, t.y)];
+    if (trip) {
+      const who = personAt(s.seed, ...trip.home);
+      // Behind another trip of the same scout, or waiting for supplies.
+      const behind = s.trips.some(
+        (o) =>
+          o !== trip &&
+          o.home.join() === trip.home.join() &&
+          s.trips.indexOf(o) < s.trips.indexOf(trip),
+      );
+      body =
+        trip.left !== undefined ? (
+          <p class="status">{who} is on the way. The mist rolls back as they walk.</p>
+        ) : (
+          <>
+            <p class="status">
+              {who} will go here{behind ? ' after the trip before it' : ''}. {!behind && wait}
+            </p>
+            <button class="secondary" onClick={() => act({ type: 'cancel', ...t })}>
+              Call off
+            </button>
+          </>
+        );
+    } else {
+      const why = cannotSend(s, t.x, t.y);
+      const home = scoutFor(s, t.x, t.y);
+      body = (
+        <>
+          <p class="status">
+            Mist. {home ? `${personAt(s.seed, ...home)} can walk out and see what lies here.` : ''}
+          </p>
+          <button
+            class="primary"
+            disabled={why !== null}
+            onClick={() => act({ type: 'explore', ...t })}
+          >
+            Send a scout <Cost cost={cost} />
+          </button>
+          {why ? (
+            <p class="why">{why}</p>
+          ) : (
+            wait && <p class="note">{wait} The trip waits until then.</p>
+          )}
+        </>
+      );
+    }
   } else if (planned >= 0) {
     const plan = s.plans[planned]!;
     title = `${BUILDINGS[plan.type].name}, planned`;
@@ -178,7 +213,8 @@ export function TileSheet({ state, tile, notice, act, close, ledger }: Props) {
     );
   } else if (findHere(s, t.x, t.y)) {
     const find = findHere(s, t.x, t.y)!;
-    title = FIND_NAMES[find];
+    // A name and a sentence before any number (screen rule 4).
+    title = placeName(s, find, t.x, t.y);
     // A full store does not block searching; the sheet says first what it would leave behind.
     const full = leftBehind(s, t.x, t.y);
     // Each find adds a little less than the last, so say what this one would add.
@@ -190,34 +226,37 @@ export function TileSheet({ state, tile, notice, act, close, ledger }: Props) {
     }));
     body = (
       <>
-        <p class="status">
-          Something lies here on the {terrain(s, t.x, t.y)}. Search it before you build.
-          {siteOf(find) && ` ${siteText(siteOf(find)!)}`}
-        </p>
+        <p class="status">{placeLine(s, find, t.x, t.y)} Look closer before you build.</p>
         <button
           class="primary"
           disabled={cannotSearch(s, t.x, t.y) !== null}
           onClick={() => act({ type: 'search', ...t })}
         >
-          Search · {gains(findGifts(find, t.x, t.y))}
+          Look closer
         </button>
         {full.length > 0 && (
           <p class="why">
-            The {listOf(full)} {full.length > 1 ? 'stores are' : 'store is'} full, so that part
-            would be left behind.
+            The {listOf(full)} {full.length > 1 ? 'stores are' : 'store is'} full, so part of what
+            lies here would be left behind.
           </p>
         )}
-        <p class="note">
-          And for good:{' '}
-          {new Set(more.map((m) => m.pct)).size === 1
-            ? `${listOf(more.map((m) => m.res))} made ${more[0]!.pct}% faster.`
-            : `${listOf(more.map((m) => `${m.res} ${m.pct}%`))} faster.`}
-        </p>
+        <details class="details">
+          <summary>Details</summary>
+          <p class="note">
+            Gives {gains(findGifts(find, t.x, t.y))}. And for good:{' '}
+            {new Set(more.map((m) => m.pct)).size === 1
+              ? `${listOf(more.map((m) => m.res))} made ${more[0]!.pct}% faster.`
+              : `${listOf(more.map((m) => `${m.res} ${m.pct}%`))} faster.`}
+            {siteOf(find) && ` ${siteText(siteOf(find)!)}`}
+          </p>
+        </details>
       </>
     );
   } else {
     const kind = terrain(s, t.x, t.y);
-    title = capital(kind);
+    // A sight, or a find already looked at, keeps its name and its story.
+    const place = placeAt(s, t.x, t.y);
+    title = place ? placeName(s, place, t.x, t.y) : capital(kind);
     const gives: Partial<Record<Resource, number>> | undefined =
       GATHER[kind as keyof typeof GATHER];
     // A rested tile or a full store disables the button, with the reason under it.
@@ -239,7 +278,12 @@ export function TileSheet({ state, tile, notice, act, close, ledger }: Props) {
     const site = s.found.includes(key(t.x, t.y)) ? siteOf(findAt(s, t.x, t.y)) : undefined;
     body = (
       <>
-        {site && <p class="note">{`${FIND_NAMES[site.kind]}. ${siteText(site)}`}</p>}
+        {place && (
+          <p class="note">
+            {placeLine(s, place, t.x, t.y)}
+            {site && ` ${siteText(site)}`}
+          </p>
+        )}
         {gives && (
           <>
             {/* A small, steady extra, not the main thing to do: buildings are. */}

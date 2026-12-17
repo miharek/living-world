@@ -23,6 +23,8 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { SCOUT, SIGHTS } from '../balance';
 import { BUILDINGS } from '../sim/buildings';
 import { hash2 } from '../sim/hash';
 import { RESOURCES, type Placed, type Resource } from '../sim/state';
@@ -75,7 +77,18 @@ const RING_SEGMENTS = 32;
 /** Mist this far from a frontier cell's centre still selects it. */
 const MIST_REACH = 1;
 
-type Find = { x: number; y: number; kind: keyof typeof models.findModels; searched?: boolean };
+export type Find = {
+  x: number;
+  y: number;
+  kind: keyof typeof models.findModels;
+  /** No marker: searched, or a sight, which has nothing to search. */
+  searched?: boolean;
+  /** A sight glimpsed through the mist, drawn faint. */
+  faint?: boolean;
+};
+
+/** A scout under way: the cells of the way there, and when they set out, in game seconds. */
+export type Walker = { path: [number, number][]; left: number };
 
 /** A white disc fading out to its edge, for glows and mist. */
 let radial: CanvasTexture | null = null;
@@ -197,8 +210,10 @@ export interface WorldView {
   /** Draws each resource's piles at the size given, 0 for empty to 4 for full. */
   setStock(sizes: Record<Resource, number>): void;
   setShadows(on: boolean): void;
-  /** Draws the finds not yet searched on explored land. */
+  /** Draws the finds not yet searched on explored land, and the sights. */
   setFinds(finds: Find[]): void;
+  /** Draws the scouts walking, as of game time `time`; they walk on between calls. */
+  setWalkers(walkers: Walker[], time: number): void;
   /** Highlights a tile, or nothing. */
   select(tile: { x: number; y: number } | null): void;
   /** Where the ground at a tile's centre shows on the canvas, in CSS pixels. */
@@ -320,9 +335,12 @@ export function createScene(
   let dirty = false;
   let lastDraw = 0;
   const flowing = () =>
-    moving && !document.hidden && !document.documentElement.classList.contains('reduce-motion');
+    (moving || walkersNow.length > 0) &&
+    !document.hidden &&
+    !document.documentElement.classList.contains('reduce-motion');
   function frame(t: number) {
     queued = false;
+    if (walkersNow.length && flowing()) placeWalkers();
     if (dirty || (flowing() && t - lastDraw >= 1000 / FPS - 2)) {
       lastDraw = t;
       time.value = t / 1000;
@@ -605,7 +623,7 @@ export function createScene(
   let lit: { x: number; y: number; z: number }[] = [];
   const buildingGeometry = new Map<Placed['type'], BufferGeometry>();
   let buildingMeshes: InstancedMesh[] = [];
-  let findMeshes: InstancedMesh[] = [];
+  let findMeshes: Mesh[] = [];
   // A plan is its building drawn faint, rising inside a scaffold of poles.
   const ghostMaterial = new MeshLambertMaterial({
     vertexColors: true,
@@ -625,6 +643,36 @@ export function createScene(
     }),
   ) as Record<Resource, InstancedMesh>;
   const findGeometry = new Map<keyof typeof models.findModels, BufferGeometry>();
+  // Scouts walking: where each is follows from the game clock, carried on between updates.
+  let walkersNow: Walker[] = [];
+  let walkClock = { game: 0, real: 0 };
+  let scouts = empty(models.helper(), buildingMaterial);
+  scouts.castShadow = true;
+  function placeWalkers() {
+    const now = walkClock.game + (performance.now() - walkClock.real) / 1000;
+    if (walkersNow.length > scouts.instanceMatrix.count)
+      scouts = grow(scouts, walkersNow.length * 2);
+    walkersNow.forEach((w, i) => {
+      const last = w.path.length - 1;
+      const d = Math.max(0, (now - w.left) * SCOUT.speed);
+      // Out along the way, then back along it.
+      const at = Math.max(0, Math.min(last, d <= last ? d : 2 * last - d));
+      const k = Math.min(last, Math.floor(at));
+      const [ax, az] = w.path[k]!;
+      const [bx, bz] = w.path[Math.min(last, k + 1)]!;
+      const x = ax + (bx - ax) * (at - k);
+      const z = az + (bz - az) * (at - k);
+      dummy.position.set(x, groundAt(x, z), z);
+      dummy.rotation.set(0, Math.atan2(bx - ax, bz - az) + (d > last ? Math.PI : 0), 0);
+      // Twice a helper's size, so a scout out in the open is easy to follow.
+      dummy.scale.setScalar(2);
+      dummy.updateMatrix();
+      scouts.setMatrixAt(i, dummy.matrix);
+    });
+    dummy.scale.setScalar(1);
+    scouts.count = walkersNow.length;
+    scouts.instanceMatrix.needsUpdate = true;
+  }
   const dummy = new Object3D();
   const up = new Vector3(0, 1, 0);
 
@@ -688,16 +736,39 @@ export function createScene(
   function placeFinds() {
     for (const mesh of findMeshes) {
       scene.remove(mesh);
-      mesh.dispose();
+      if (mesh instanceof InstancedMesh) mesh.dispose();
+      else mesh.geometry.dispose();
     }
+    const geometryOf = (type: keyof typeof models.findModels) => {
+      let geometry = findGeometry.get(type);
+      if (!geometry) findGeometry.set(type, (geometry = models.findModels[type]()));
+      return geometry;
+    };
+    // Sights are many kinds, each seldom: one merged mesh each for the clear and the faint
+    // keeps them to two draw calls. A glimpse in the mist stands a little raised, to show.
+    const sights = findsNow.filter((f) => f.kind in SIGHTS);
+    const merged = [false, true].flatMap((faint) => {
+      const parts = sights
+        .filter((f) => !!f.faint === faint)
+        .map((f) =>
+          geometryOf(f.kind)
+            .clone()
+            .translate(f.x, faint ? 0.25 : groundAt(f.x, f.y), f.y),
+        );
+      if (!parts.length) return [];
+      const mesh = new Mesh(mergeGeometries(parts), faint ? ghostMaterial : buildingMaterial);
+      mesh.receiveShadow = true;
+      return [mesh];
+    });
     const byKind = new Map<string, Find[]>();
-    for (const f of findsNow) byKind.set(f.kind, [...(byKind.get(f.kind) ?? []), f]);
+    for (const f of findsNow) {
+      if (f.kind in SIGHTS) continue;
+      byKind.set(f.kind, [...(byKind.get(f.kind) ?? []), f]);
+    }
     const spots: [number, number, number][] = [];
     findMeshes = [...byKind].map(([kind, list]) => {
       const type = kind as keyof typeof models.findModels;
-      let geometry = findGeometry.get(type);
-      if (!geometry) findGeometry.set(type, (geometry = models.findModels[type]()));
-      const mesh = new InstancedMesh(geometry, buildingMaterial, list.length);
+      const mesh = new InstancedMesh(geometryOf(type), buildingMaterial, list.length);
       // Trees and peaks fill a tile's middle, so a find there sits at the front corner.
       const aside = type === 'berries' || type === 'cairn' ? 0.26 : 0;
       list.forEach((f, i) => {
@@ -714,6 +785,7 @@ export function createScene(
       mesh.receiveShadow = true;
       return mesh;
     });
+    findMeshes.push(...merged);
     if (findMeshes.length) scene.add(...findMeshes);
     if (spots.length > marks.instanceMatrix.count) marks = grow(marks, spots.length * 2);
     spots.forEach(([x, y, z], i) => {
@@ -906,6 +978,13 @@ export function createScene(
       findsNow = finds;
       if (land) placeFinds();
       requestRender();
+    },
+    setWalkers(walkers, time) {
+      walkersNow = walkers;
+      walkClock = { game: time, real: performance.now() };
+      placeWalkers();
+      requestRender();
+      if (walkers.length && flowing()) schedule();
     },
     setShadows(on) {
       sun.castShadow = on;

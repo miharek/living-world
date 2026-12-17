@@ -198,7 +198,7 @@ function met(state: State, when: Condition): boolean {
       const [x, y] = t.split(',').map(Number) as [number, number];
       return findAt(state, x, y) === when.searched;
     });
-  return state.reveals.length - 1 >= when.explorations;
+  return state.explored >= when.explorations;
 }
 
 /** Adds every insight whose condition has become true, once, in table order. */

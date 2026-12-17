@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Action } from '../../src/sim/actions';
-import { findHere } from '../../src/sim/finds';
+import { findHere, placeAt } from '../../src/sim/finds';
+import { placeName } from '../../src/sim/names';
 import { INSIGHTS } from '../../src/sim/insights';
-import { AROUND, disc, revealed, revealedTiles, terrain } from '../../src/sim/world';
+import { AROUND, disc, key, revealed, revealedTiles, terrain } from '../../src/sim/world';
 import { apply } from '../../src/sim/actions';
 import { canBuild, idle } from '../../src/sim/buildings';
 import { helpers } from '../../src/sim/economy';
@@ -382,16 +383,21 @@ test.describe('turning the view', () => {
   });
 });
 
-test('exploring a frontier tile grows the land', async ({ page }) => {
-  await open(page);
+test('a scout walks out, and the mist rolls back as they go', async ({ page }) => {
+  await open(page, 10, false);
   const at = await page.evaluate(() => (window as unknown as Hooks).screenOf(4, 0));
   await page.mouse.click(at.x, at.y);
   await expect(sheet(page).getByRole('heading')).toHaveText('Unknown land');
-  await sheet(page).getByRole('button', { name: 'Explore here 6 supplies' }).click();
-  // The sheet closes and the new land, no longer unknown, is well inside the screen.
+  await expect(sheet(page)).toContainText('can walk out and see what lies here');
+  await sheet(page).getByRole('button', { name: 'Send a scout 6 supplies' }).click();
+  // The sheet closes, the supplies go with the scout, and the new land is well inside the screen.
   await expect(sheet(page)).toHaveCount(0);
   expect((await current(page)).resources.supplies).toBe(6);
-  await page.waitForTimeout(400);
+  expect((await current(page)).trips).toHaveLength(1);
+  // Four cells there at a cell a second.
+  await expect
+    .poll(async () => revealed(await current(page)).has(key(4, 0)), { timeout: 10_000 })
+    .toBe(true);
   const now = await page.evaluate(() => (window as unknown as Hooks).screenOf(4, 0));
   const { width, height } = page.viewportSize()!;
   const side = Math.min(width * 0.3, 220);
@@ -401,6 +407,34 @@ test('exploring a frontier tile grows the land', async ({ page }) => {
   expect(now.y).toBeLessThanOrEqual(height * 0.7 + 2);
   await page.mouse.click(now.x, now.y);
   await expect(sheet(page).getByRole('heading')).not.toHaveText('Unknown land');
+});
+
+test('the journal names the places scouts found, and shows the way there', async ({ page }) => {
+  const base = newWorld(1);
+  const spot = disc(0, 0, 12)
+    .filter(([x, y]) => placeAt(base, x, y) && !findHere(base, x, y))
+    .concat(disc(0, 0, 12).filter(([x, y]) => placeAt(base, x, y)))[0]!;
+  const world: State = {
+    ...base,
+    reveals: [[0, 0, 12]],
+    journal: [{ x: spot[0], y: spot[1], day: 3, by: 'Mira' }],
+  };
+  await page.addInitScript(
+    (save) => localStorage.setItem('living-world.save', JSON.stringify(save)),
+    toSave(world, Date.now()),
+  );
+  await page.goto('/?still');
+  await page.waitForSelector('#scene canvas[data-frames]');
+  const name = placeName(world, placeAt(world, ...spot)!, ...spot);
+  await page.locator('.title-card').click();
+  await page.getByRole('button', { name: 'Journal' }).click();
+  const entry = page.locator('.journal li').first();
+  await expect(entry).toContainText(name);
+  await expect(entry).toContainText('Found by Mira on day 3.');
+  await entry.getByRole('button', { name: 'Show' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(sheet(page)).toHaveAttribute('data-tile', `${spot[0]},${spot[1]}`);
+  await expect(sheet(page).getByRole('heading')).toHaveText(name);
 });
 
 test('build cards say what a building would make on this tile', async ({ page }) => {
@@ -748,13 +782,16 @@ test('a find on explored land is searched once, from its sheet', async ({ page }
   await page.waitForSelector('#scene canvas[data-frames]');
   const at = await page.evaluate(([x, y]) => (window as unknown as Hooks).screenOf(x!, y!), find);
   await page.mouse.click(at.x, at.y);
-  const search = sheet(page).getByRole('button', { name: /^Search · / });
-  await expect(sheet(page)).toContainText('Search it before you build.');
+  // A name and a sentence first; what it gives is under Details (screen rule 4).
+  const search = sheet(page).getByRole('button', { name: 'Look closer' });
+  await expect(sheet(page).getByRole('heading')).toHaveText(/^The /);
+  await expect(sheet(page)).toContainText('Look closer before you build.');
+  await expect(sheet(page).locator('details')).toContainText(/Gives \+\d+/);
   await expect(sheet(page)).toContainText(/And for good: .+ made 3% faster\./);
   await search.click();
   await expect(page.locator('.pop')).toBeVisible();
-  await expect(sheet(page)).not.toContainText('Search it before you build.');
-  await expect(sheet(page).getByRole('button', { name: /^Search/ })).toHaveCount(0);
+  await expect(sheet(page)).not.toContainText('Look closer before you build.');
+  await expect(sheet(page).getByRole('button', { name: 'Look closer' })).toHaveCount(0);
   // The world panel keeps count of what finds gave for good.
   await page.locator('.title-card').click();
   await expect(page.getByRole('dialog')).toContainText(/3% faster, from 1 find\./);

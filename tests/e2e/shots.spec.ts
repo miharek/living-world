@@ -1,7 +1,9 @@
 import { test, type Page } from '@playwright/test';
 import { DAY_SECONDS, START_HOUR } from '../../src/balance';
 import { toSave } from '../../src/save/format';
-import type { State } from '../../src/sim/state';
+import { newWorld, type State } from '../../src/sim/state';
+import { apply } from '../../src/sim/actions';
+import { advance } from '../../src/sim/economy';
 import { canBuild } from '../../src/sim/buildings';
 import { findHere } from '../../src/sim/finds';
 import { disc, revealed } from '../../src/sim/world';
@@ -155,6 +157,27 @@ test.describe('phone', () => {
     await page.waitForSelector('[data-tile]');
     await page.waitForTimeout(400);
     await page.screenshot({ path: 'screenshots/phone-plan.png' });
+  });
+
+  test('scout', async ({ page }) => {
+    // A new world with a scout three cells out on a trip east, the mist rolling back.
+    const s = at(newWorld(1), 10);
+    const result = apply(
+      { ...s, resources: { ...s.resources, supplies: 50 } },
+      { type: 'explore', x: 4, y: 0 },
+    );
+    if (!result.ok) throw new Error(result.reason);
+    const sent = advance(result.state, 3);
+    await openSaved(page, sent);
+    await page.screenshot({ path: 'screenshots/phone-scout.png' });
+  });
+
+  test('journal', async ({ page }) => {
+    // The grown world's scouts found a few places; their journal, newest first.
+    await openSaved(page, at(grown, 12.5));
+    await page.locator('.title-card').tap();
+    await page.getByRole('button', { name: 'Journal' }).tap();
+    await page.screenshot({ path: 'screenshots/phone-journal.png' });
   });
 
   test('away report', async ({ page }) => {

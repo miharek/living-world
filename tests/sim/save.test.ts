@@ -44,6 +44,26 @@ describe('save', () => {
     ]);
   });
 
+  it('gives a version 4 world no trips or journal, and counts its explorations', () => {
+    const old = fromSave(sample(4)).state;
+    expect(old.trips).toEqual([]);
+    expect(old.journal).toEqual([]);
+    expect(old.explored).toBe(1);
+    const now = fromSave(sample(5)).state;
+    expect(now.trips).toHaveLength(2);
+    expect(now.trips[1]).toEqual({ x: -4, y: 0, home: [0, 0] });
+    expect(now.journal).toEqual([{ x: 5, y: -2, day: 2, by: 'Mira' }]);
+  });
+
+  it('refuses a trip half under way, or a journal entry with no finder', () => {
+    const save = sample(5);
+    delete save.trips[0].path;
+    expect(() => fromSave(save)).toThrow('This save could not be read');
+    const other = sample(5);
+    delete other.journal[0].by;
+    expect(() => fromSave(other)).toThrow('This save could not be read');
+  });
+
   it('refuses a plan of an unknown kind, or one given something that is not stock', () => {
     const save = sample(4);
     save.plans[0].type = 'castle';

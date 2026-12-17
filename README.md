@@ -8,7 +8,7 @@ Play it at https://miharek.github.io/living-world/
 
 ## What works so far
 
-Milestones M0 to M9, and steps R1 and R2 of the direction change (`docs/REWORK.md`):
+Milestones M0 to M9, and steps R1 to R3 of the direction change (`docs/REWORK.md`):
 
 - A world generated from a seed: grass, sand, water, forest and rock, with a start area
   that always has room for a woodcutter, a quarry and a fishing dock. The first visit makes a new
@@ -35,8 +35,13 @@ Milestones M0 to M9, and steps R1 and R2 of the direction change (`docs/REWORK.m
   stores and producers, growing from empty to full. The ledger in the world panel has the
   amounts, caps, rates, helpers and plans. With nothing selected, the only number on screen
   is the day. Production runs on a real clock: one day lasts 8 minutes.
-- Tap the mist at the edge to explore with supplies: the land grows, and exploring
-  further from the start costs more.
+- Tap the mist at the edge to send a scout. They walk out from the nearest explorer camp
+  and back, and the mist rolls back around them. Each scout takes up to three trips in turn,
+  and trips wait for supplies like plans. Water stops them until a harbour stands.
+- Every find and sight has a name and a story. Scouts come upon ruins, thickets and
+  standing stones, and places that are only worth seeing: great trees, waterfalls, deer
+  meadows, herons, old bridges, lookouts, hot springs and caves. The journal in the world
+  panel lists them all, with who found each and a way there.
 - Your people learn as you play: two docks teach them to build on water, enough wood and
   stone bring the sawmill and the stone house, three farms dig channels for irrigation, the
   first night brings lanterns, and six explorations bring maps. A toast says when.

@@ -2,6 +2,39 @@
 
 A short log of decisions made while building. Newest milestone first.
 
+## R3, scouts and finds, 17 December 2026
+
+- **Explore keeps its action name**: `{ type: 'explore' }` now sends a scout. Saves never
+  hold actions, so nothing old changes meaning.
+- **Explorations are counted as trips that reached their place** (`explored` in the save),
+  not reveal operations: a walk adds one operation for each cell that showed new land. A
+  version 4 save counts every reveal after the first, as before.
+- **Paths go four ways, found at departure** within 8 cells around the start and the
+  place. Diagonal steps would cut corners of lakes. A trip keeps its way if land is
+  cleared or a harbour built while it walks.
+- **The second trip of a scout sets out at the next step after the first is home.** In play
+  that is half a second; while away up to 30 seconds. The land revealed comes out the same;
+  a test checks it against half-second steps.
+- **Plans leave the supplies a waiting trip needs.** Otherwise a lighthouse plan, which
+  takes supplies a little at a time, would keep every scout home.
+- **A camp taken down hands its waiting trips to the nearest scout left**; trips under way
+  walk home to where the camp was.
+- **Sights follow the rules in REWORK's table, with three changes.** Rock and water almost
+  never touch (sand lies between), so the waterfall grove lies on grass or forest below
+  rock. A lookout rock is a rock cell with rock all around, standing for "highest nearby".
+  An old bridge is a water cell with land on two opposite sides.
+- **Sights lie on 7% of the cells that hold no find**, measured so that about four in ten
+  places within 40 cells over 20 seeds are sights (the step asks for one in three).
+- **All sights are drawn as two merged meshes**, clear and faint, so eight new kinds cost two
+  draw calls: the first try, one mesh a kind, broke the 40-call budget with 46.
+- **A glimpse through the mist stands a quarter tile up**, drawn like a plan's ghost.
+- **The scout who lives at a place is named from the seed and that cell**, so a camp's scout
+  keeps one name. Helpers at work get names in R4.
+- **The find's sheet says "Look closer"**; what it gives and the lasting bonus moved under
+  Details (screen rule 4). The find kind's old name ("Old ruins") gave way to the place's
+  own.
+- **Save version 5** adds `trips`, `explored` and `journal`.
+
 ## R2, numbers into the world, 17 December 2026
 
 - **The owner's "finish the game" was taken as a go-ahead to build R2 to R4 without a phone

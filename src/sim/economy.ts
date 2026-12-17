@@ -14,6 +14,7 @@ import { boost } from './insights';
 import { ageBoost, type Age } from './lean';
 import { deliver } from './plans';
 import { settle } from './progress';
+import { scout } from './scouts';
 import { revealed } from './world';
 import { noResources, RESOURCES, type Resources, type State } from './state';
 import { season, untilNextDawn, untilNextSeason, year } from './time';
@@ -175,9 +176,9 @@ export function advance(state: State, seconds: number): State {
       left,
       untilNextSeason(s),
       untilNextDawn(s),
-      s.plans.length ? PLAN_STEP_SECONDS : Infinity,
+      s.plans.length || s.trips.length ? PLAN_STEP_SECONDS : Infinity,
     );
-    s = settle(deliver(run(s, step)));
+    s = settle(deliver(scout(run(s, step))));
     left -= step;
   }
   return settle(s);

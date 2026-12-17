@@ -7,6 +7,8 @@ import {
   FIND_MIN_DISTANCE,
   FINDS,
   RARE_FIND,
+  SIGHT_CHANCE,
+  SIGHTS,
   SITES,
 } from '../balance';
 import { hash2 } from './hash';
@@ -32,6 +34,8 @@ const KIND_SALT = 0x7f4a7c15;
 const RARE_SALT = 0x5bd1e995;
 const SITE_SALT = 0x1b873593;
 const SITE_STEP = 0x27d4eb2f;
+const SIGHT_SALT = 0x3c6ef372;
+const SIGHT_KIND_SALT = 0x6a09e667;
 const KINDS = (Object.keys(FINDS) as FindId[]).filter(
   (k) => k !== RARE_FIND.kind && !SITES.some((site) => site.kind === k),
 );
@@ -65,6 +69,47 @@ export function findAt(land: Land, x: number, y: number): FindId | null {
   if (!fits.length) return null;
   return fits[Math.floor(hash2(land.seed ^ KIND_SALT, x, y) * fits.length)]!;
 }
+
+export type SightId = keyof typeof SIGHTS;
+
+/** A sight's placement rule (balance.ts SIGHTS), read the same way for every sight. */
+interface SightRule {
+  on: readonly Terrain[];
+  distance: number;
+  near?: Terrain;
+  atLeast?: number;
+  across?: boolean;
+}
+const SIGHT_RULES: Record<SightId, SightRule> = SIGHTS;
+
+/**
+ * The sight on a cell, from the seed alone, or null (REWORK R3). Only on cells that hold no
+ * find, so every find already there keeps its kind.
+ */
+export function sightAt(land: Land, x: number, y: number): SightId | null {
+  if (hash2(land.seed ^ SIGHT_SALT, x, y) >= SIGHT_CHANCE) return null;
+  const far = Math.hypot(x, y);
+  if (far < FIND_MIN_DISTANCE || findAt(land, x, y)) return null;
+  const here = natural(land, x, y);
+  const land_ = (dx: number, dy: number) => natural(land, x + dx, y + dy) !== 'water';
+  const fits = (Object.keys(SIGHT_RULES) as SightId[]).filter((id) => {
+    const rule = SIGHT_RULES[id];
+    if (far < rule.distance || !rule.on.includes(here)) return false;
+    if (rule.across) return (land_(-1, 0) && land_(1, 0)) || (land_(0, -1) && land_(0, 1));
+    if (rule.near)
+      return (
+        AROUND.filter(([dx, dy]) => natural(land, x + dx, y + dy) === rule.near).length >=
+        rule.atLeast!
+      );
+    return true;
+  });
+  if (!fits.length) return null;
+  return fits[Math.floor(hash2(land.seed ^ SIGHT_KIND_SALT, x, y) * fits.length)]!;
+}
+
+/** What lies on a cell for the journal: a find, a sight, or nothing. */
+export const placeAt = (land: Land, x: number, y: number): FindId | SightId | null =>
+  findAt(land, x, y) ?? sightAt(land, x, y);
 
 /**
  * The lasting bonus from every find searched: 3% for each find that gave a resource

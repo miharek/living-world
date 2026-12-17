@@ -7,8 +7,9 @@ import {
   DAY_SECONDS,
   START_HOUR,
   LOW_FOOD_MINUTES,
+  SIGHT_GLIMPSE,
 } from './balance';
-import { createScene } from './render/scene';
+import { createScene, type Find } from './render/scene';
 import { fromSave, toSave } from './save/format';
 import { keepUnreadable, readSave, writeSave, writeSaveNow } from './save/storage';
 import { apply, type Action } from './sim/actions';
@@ -16,10 +17,11 @@ import { advance, effectiveRates, wellFed } from './sim/economy';
 import { awayReport, type AwayReport } from './sim/explore';
 import { newWorld, type State } from './sim/state';
 import { clock, season } from './sim/time';
-import { frontier, key, revealed, revealedTiles, worldName } from './sim/world';
+import { disc, frontier, key, revealed, revealedTiles, worldName } from './sim/world';
 import { BUILDINGS, caps, idle } from './sim/buildings';
 import { planCost } from './sim/plans';
-import { findAt, findHere, siteOf } from './sim/finds';
+import { findAt, findHere, sightAt, siteOf } from './sim/finds';
+import { foundLine } from './sim/names';
 import { INSIGHTS, unlocked } from './sim/insights';
 import { AGE_NAMES, type Age } from './sim/lean';
 import { RESOURCES, type Placed, type Resource } from './sim/state';
@@ -192,6 +194,38 @@ effect(() => {
     ];
 });
 
+// A toast for each place a scout comes upon, naming who found it (REWORK R3).
+const journal = computed(() => state.value.journal);
+let noted = journal.peek().length;
+effect(() => {
+  const now = journal.value;
+  const fresh = now.slice(noted);
+  noted = now.length;
+  if (fresh.length)
+    toasts.value = [...toasts.peek(), ...fresh.slice(-3).map((e) => foundLine(state.peek(), e))];
+});
+
+// Scouts under way walk on the map; the scene carries them on between ticks.
+const walking = computed(() =>
+  state.value.trips
+    .filter((t) => t.left !== undefined)
+    .map((t) => `${t.left} ${t.path!.map((c) => c.join(',')).join(';')}`)
+    .join('|'),
+);
+effect(() => {
+  const list = walking.value
+    .split('|')
+    .filter(Boolean)
+    .map((line) => {
+      const [left, cells] = line.split(' ');
+      return {
+        left: +left!,
+        path: cells!.split(';').map((c) => c.split(',').map(Number) as [number, number]),
+      };
+    });
+  view.setWalkers(list, state.peek().time);
+});
+
 // A toast when the age changes while playing.
 const age = computed(() => state.value.age);
 let lastAge = age.peek();
@@ -309,13 +343,27 @@ effect(() => {
   const land = { seed, origin, reveals: reveals.value, found: found.value };
   // An older save may hold a building where a spring now lies: the building wins.
   const taken = new Set(buildings.value.map((b) => key(b.x, b.y)));
-  const list = revealedTiles(land).flatMap((t) => {
+  const tiles = revealed(land);
+  const list = revealedTiles(land, tiles).flatMap((t): Find[] => {
     if (taken.has(key(t.x, t.y))) return [];
     const kind = findHere(land, t.x, t.y);
     if (kind) return [{ x: t.x, y: t.y, kind }];
     const site = siteOf(findAt(land, t.x, t.y));
-    return site ? [{ x: t.x, y: t.y, kind: site.kind, searched: true }] : [];
+    if (site) return [{ x: t.x, y: t.y, kind: site.kind, searched: true }];
+    // A sight has nothing to search, so no marker.
+    const sight = sightAt(land, t.x, t.y);
+    return sight ? [{ x: t.x, y: t.y, kind: sight, searched: true }] : [];
   });
+  // Far sights show faintly through the mist near the edge, something to walk towards.
+  const glimpsed = new Set<string>();
+  for (const [fx, fy] of frontier(land, tiles))
+    for (const [x, y] of disc(fx, fy, SIGHT_GLIMPSE.within)) {
+      const k = key(x, y);
+      if (glimpsed.has(k) || tiles.has(k) || Math.hypot(x, y) < SIGHT_GLIMPSE.from) continue;
+      glimpsed.add(k);
+      const sight = sightAt(land, x, y);
+      if (sight) list.push({ x, y, kind: sight, searched: true, faint: true });
+    }
   view.setFinds(list);
 });
 // A returning player sees their town, not the empty start tile. After the land is drawn,

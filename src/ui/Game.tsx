@@ -41,6 +41,7 @@ export function Game(props: Props) {
       <AwayModal
         report={report.value}
         age={state.value.age as Age}
+        land={state.value}
         close={() => (report.value = null)}
       />
     );
@@ -55,6 +56,10 @@ export function Game(props: Props) {
         exportSave={props.exportSave}
         replace={props.replace}
         close={() => (panel.value = null)}
+        show={(tile) => {
+          panel.value = null;
+          selected.value = tile;
+        }}
       />
     );
   return (

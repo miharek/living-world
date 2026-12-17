@@ -1,5 +1,6 @@
 import { costOf, type BuildingId } from './buildings';
 import { effectiveRates } from './economy';
+import { heldSupplies } from './scouts';
 import { RESOURCES, type Resource, type Resources, type State } from './state';
 
 /** Below this a need counts as met: stock arrives in fractions. */
@@ -37,10 +38,11 @@ export function needOf(state: State, i: number): Partial<Resources> {
  * each plan that has all it needs into a building. Food and wood go a little at a time only
  * while more is made than eaten and burned; otherwise only all at once, when the store holds
  * all the plan still needs, as paying did before plans. So a plan never empties the food or
- * firewood people live on a little at a time.
+ * firewood people live on a little at a time. Supplies that scouts wait for stay theirs.
  */
 export function deliver(state: State): State {
   let s = state;
+  const held = heldSupplies(state);
   while (s.plans.length) {
     let net: Resources | undefined;
     const trickles = (res: Resource) =>
@@ -49,7 +51,7 @@ export function deliver(state: State): State {
     const plans = s.plans.map((p, i) => {
       const delivered = { ...p.delivered };
       for (const [res, n] of Object.entries(needOf(s, i)) as [Resource, number][]) {
-        const give = Math.min(resources[res], n);
+        const give = Math.min(resources[res] - (res === 'supplies' ? held : 0), n);
         if (give <= 0 || (give < n && !trickles(res))) continue;
         resources[res] -= give;
         delivered[res] = (delivered[res] ?? 0) + give;

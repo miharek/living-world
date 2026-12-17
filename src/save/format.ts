@@ -2,7 +2,7 @@ import { BUILDINGS } from '../sim/buildings';
 import { RESOURCES, type State } from '../sim/state';
 
 /** The save format version. Raising it needs a migration below and a sample in tests/sim/saves. */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export type Save = State & { version: number; savedAt: number };
 
@@ -13,6 +13,14 @@ const MIGRATIONS: Record<number, (old: Record<string, unknown>) => Record<string
   2: (old) => ({ ...old, version: 3, cleared: [], gathered: { day: 0, tiles: [] } }),
   // Version 4 adds plans (REWORK R2): an older world has none waiting.
   3: (old) => ({ ...old, version: 4, plans: [] }),
+  // Version 5 adds scouts (REWORK R3): every reveal after the first was one exploration.
+  4: (old) => ({
+    ...old,
+    version: 5,
+    trips: [],
+    explored: (old.reveals as unknown[]).length - 1,
+    journal: [],
+  }),
 };
 
 export function toSave(state: State, savedAt: number): Save {
@@ -42,6 +50,22 @@ export function fromSave(raw: unknown): { state: State; savedAt: number } {
       ([res, n]) => (RESOURCES as string[]).includes(res) && isNum(n) && n >= 0,
     );
   const point = (p: unknown) => isObj(p) && isInt(p.x) && isInt(p.y);
+  const cell = (c: unknown) => Array.isArray(c) && c.length === 2 && c.every(isInt);
+  // A trip under way has all of these; one waiting has none.
+  const trip = (t: unknown) =>
+    point(t) &&
+    isObj(t) &&
+    cell(t.home) &&
+    (t.left === undefined
+      ? t.path === undefined && t.sees === undefined && t.walked === undefined
+      : isNum(t.left) &&
+        Array.isArray(t.path) &&
+        t.path.length > 0 &&
+        t.path.every(cell) &&
+        isInt(t.sees) &&
+        isInt(t.walked) &&
+        (t.walked as number) >= 0 &&
+        (t.walked as number) <= t.path.length);
   const ok =
     isInt(s.seed) &&
     point(s.origin) &&
@@ -66,6 +90,12 @@ export function fromSave(raw: unknown): { state: State; savedAt: number } {
       (p) =>
         point(p) && isObj(p) && Object.hasOwn(BUILDINGS, p.type as string) && some(p.delivered),
     ) &&
+    Array.isArray(s.trips) &&
+    s.trips.every(trip) &&
+    isInt(s.explored) &&
+    (s.explored as number) >= 0 &&
+    Array.isArray(s.journal) &&
+    s.journal.every((e) => point(e) && isObj(e) && isInt(e.day) && typeof e.by === 'string') &&
     Array.isArray(s.insights) &&
     s.insights.every((i) => typeof i === 'string') &&
     typeof s.age === 'string' &&

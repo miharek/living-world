@@ -29,6 +29,36 @@ export interface Plan {
   delivered: Partial<Resources>;
 }
 
+/**
+ * A scout's trip into the mist (REWORK R3), in the order the player sent them. It waits in
+ * its scout's queue until the scout is home and the supplies are in, then sets out.
+ */
+export interface Trip {
+  /** The mist cell the player sent the scout to. */
+  x: number;
+  y: number;
+  /** Where the scout lives: an explorer camp, or the start cell while no camp stands. */
+  home: [number, number];
+  /** Once under way: when the scout set out, in game seconds. */
+  left?: number;
+  /** Once under way: the cells walked to the place, from home; back the same way. */
+  path?: [number, number][];
+  /** Once under way: how far around them the scout sees as they walk. */
+  sees?: number;
+  /** Once under way: how many cells of the path the scout has reached. */
+  walked?: number;
+}
+
+/** A place a scout came upon, for the journal (REWORK R3). */
+export interface Entry {
+  x: number;
+  y: number;
+  /** The day it was found. */
+  day: number;
+  /** Who found it. */
+  by: string;
+}
+
 /** The whole game state: one plain, serializable object. */
 export interface State extends Land {
   /** Real seconds the world has run since it began. */
@@ -42,6 +72,12 @@ export interface State extends Land {
   plans: Plan[];
   /** Insight ids in the order they were discovered. */
   insights: string[];
+  /** Scouts' trips, waiting and under way, in the order they were sent. */
+  trips: Trip[];
+  /** How many trips have reached their place: what insights count as explorations. */
+  explored: number;
+  /** Places scouts came upon, in the order they were found. */
+  journal: Entry[];
   /** The age the world is in; ties between leans keep it (SPEC section 16). */
   age: string;
   /** Tiles whose find has been searched, as "x,y" (SPEC section 14a). */
@@ -68,6 +104,9 @@ export function newWorld(seed: number): State {
     buildings: [],
     plans: [],
     insights: [],
+    trips: [],
+    explored: 0,
+    journal: [],
     age: 'first',
     found: [],
     cleared: [],

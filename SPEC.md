@@ -491,11 +491,49 @@ A gentle survival layer. Hard rule 4 still holds: nothing is ever lost.
 
 ## 14. Exploring
 
-- Tapping a frontier tile offers "Explore here" with its cost.
+Scouts (REWORK R3):
+
+- Tapping a frontier tile offers "Send a scout" with its cost, and names who
+  would go. `{ type: 'explore', x, y }` puts a trip in a scout's queue.
+- Scouts live at explorer camps, one each, or at the start cell while no camp
+  stands. The nearest scout with room goes. Each holds up to 3 trips; a
+  fourth is refused ("Every scout has 3 trips to make").
+- A trip sets out when its scout is home and the supplies are in, taken then.
+  Short of supplies it waits in the queue, like a plan, and the sheet says when
+  it will be ready. Plans leave the supplies a waiting trip needs.
+- The scout walks a cell a second over land, four ways, to the place and back
+  the same way. Water stops them, except within 6 cells of a harbour. If the
+  place cannot be reached, they go to the nearest cell that can. The way is
+  found at departure, within 8 cells around the start and the place.
+- As they walk, the land within the explore radius of each cell they reach is
+  revealed (radius 2, 3 with Map making): the mist rolls back along their way.
+  A lookout rock lets them see 2 cells farther.
+- A trip that reaches its place counts as one exploration for insights. Trips
+  go on while the player is away, in steps of 30 seconds.
+- A trip waiting can be called off with `cancel` at its place; one under way
+  goes on. The scout is drawn walking, at twice a helper's size.
 - Cost in supplies: `4 + 2 * floor(distance from the start / 4)`.
-- Exploring reveals every tile within radius 2 of the tapped tile. With the Map
-  making insight the radius is 3.
-- Each exploration is counted for insights.
+
+Places:
+
+- Every find and sight has a name and a sentence from word lists, fixed by the
+  seed and the place: "The Heron Stones. Seven stones in a ring, older than
+  the forest around them." A find's sheet leads with them; its button says
+  "Look closer", and what it gives is under Details.
+- When a scout comes upon a place, a toast says so: "Mira found the Heron
+  Stones in the forest." The journal tab of the world panel lists every place,
+  newest first, with the day and the finder, and a Show button that goes
+  there. Places found before scouts are listed after, without a day.
+- Sights give nothing; they are worth seeing. On about 7% of the cells at least
+  5 out that hold no find, where one fits: a great tree in forest 10 or more
+  out; a waterfall grove on grass or forest below rock (3 or more rock cells
+  around); a deer meadow on grass ringed by forest (5 or more); heron
+  shallows on sand beside water (2 or more); an old bridge on water with land
+  on two opposite sides; a lookout rock among rock (all 8 around); a hot
+  spring on rock 20 or more out; a cave mouth on rock 30 or more out. About
+  four in ten places are sights.
+- A sight 15 or more cells out shows faintly through the mist within 5 cells
+  of the edge, something to walk towards.
 
 ### 14a. Finds (added after 0.1, milestone M7)
 
@@ -664,7 +702,8 @@ Components:
 - **Tile sheet**, a bottom sheet that appears on selection. From 1024 px wide it
   is a panel at the bottom right instead, with the buildings in two columns so
   every card shows at once:
-  - Unknown land: explore button with cost.
+  - Unknown land: who would go, and Send a scout with its cost; or who will go
+    and when, with Call off; or that the scout is on the way.
   - A plan: what it will be, when it would be ready, what it has so far, and
     Do this first and Cancel.
   - Empty tile: terrain name, a gather button styled as secondary (gathering
@@ -785,8 +824,9 @@ Performance of the scene:
 - Local first. Store the save in IndexedDB, falling back to localStorage.
 - The save is a versioned JSON object: version, seed, start offset, reveal
   operations, buildings in build order, plans in order with what each was
-  given (version 4), resources, lifetime totals, insights, game clock, and the
-  real time of the last save.
+  given (version 4), scouts' trips, explorations and the journal (version 5),
+  resources, lifetime totals, insights, game clock, and the real time of the
+  last save.
 - Autosave every 5 seconds when something changed, and when the page is hidden.
 - Each version change adds a migration function and a test with a sample save
   of the old version. Old saves must always load.

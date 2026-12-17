@@ -16,11 +16,14 @@ describe('explore', () => {
     expect(exploreCost(9, 9)).toBe(10);
   });
 
-  it('reveals radius 2 around a frontier tile and spends supplies', () => {
+  it('sends a scout who reveals radius 2 around the place, for supplies', () => {
     const state = newWorld(1);
-    const after = must(state, { type: 'explore', x: 4, y: 0 });
-    expect(after.resources.supplies).toBe(state.resources.supplies - 6);
-    expect(after.reveals).toEqual([...state.reveals, [4, 0, 2]]);
+    const sent = must(state, { type: 'explore', x: 4, y: 0 });
+    expect(sent.resources.supplies).toBe(state.resources.supplies - 6);
+    // Four cells there and four back, a cell a second.
+    const after = advance(sent, 8);
+    expect(after.reveals.at(-1)).toEqual([4, 0, 2]);
+    expect(after.trips).toEqual([]);
     const land = revealed(after);
     for (const [x, y] of disc(4, 0, 2)) expect(land.has(key(x, y))).toBe(true);
     expect(explorations(after)).toBe(1);
@@ -35,12 +38,16 @@ describe('explore', () => {
     });
     expect(apply(state, { type: 'explore', x: 9, y: 0 })).toEqual({
       ok: false,
-      reason: 'Explore next to land you know',
+      reason: 'Send scouts next to land you know',
     });
+    // Short of supplies the trip waits in the queue, like a plan (REWORK R3).
     const poor: State = { ...state, resources: { ...state.resources, supplies: 5 } };
-    expect(apply(poor, { type: 'explore', x: 4, y: 0 })).toEqual({
+    const waiting = must(poor, { type: 'explore', x: 4, y: 0 });
+    expect(waiting.trips).toEqual([{ x: 4, y: 0, home: [0, 0] }]);
+    expect(waiting.resources.supplies).toBe(5);
+    expect(apply(waiting, { type: 'explore', x: 4, y: 0 })).toEqual({
       ok: false,
-      reason: 'Waiting for supplies',
+      reason: 'A scout is already going there',
     });
   });
 });
@@ -85,6 +92,7 @@ describe('away report', () => {
       filledAfter: 2250,
       idle: [],
       finished: [],
+      discovered: [],
     });
   });
 

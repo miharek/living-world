@@ -1,37 +1,23 @@
 import { caps, idle, type BuildingId } from './buildings';
 import { effectiveRates, hunger, rates, warmth, wellFed } from './economy';
 import { EXPLORE } from '../balance';
-import { noResources, RESOURCES, type Resource, type Resources, type State } from './state';
-import { exploreRadius } from './insights';
+import {
+  noResources,
+  RESOURCES,
+  type Entry,
+  type Resource,
+  type Resources,
+  type State,
+} from './state';
 import { nights, season, untilNextSeason, type Season } from './time';
-import { frontier, key, revealed } from './world';
 
 /** Supplies it costs to explore at (x, y) (SPEC section 14). */
 export function exploreCost(x: number, y: number): number {
   return EXPLORE.base + EXPLORE.step * Math.floor(Math.hypot(x, y) / EXPLORE.every);
 }
 
-/** How many times the player has explored: every reveal after the first. */
-export const explorations = (state: State) => state.reveals.length - 1;
-
-/** Null if (x, y) can be explored now, otherwise the one reason it cannot. */
-export function cannotExplore(state: State, x: number, y: number): string | null {
-  const land = revealed(state);
-  if (land.has(key(x, y))) return 'Already explored';
-  if (!frontier(state, land).some(([fx, fy]) => fx === x && fy === y))
-    return 'Explore next to land you know';
-  if (state.resources.supplies < exploreCost(x, y)) return 'Waiting for supplies';
-  return null;
-}
-
-/** Reveals the land around (x, y). Check `cannotExplore` first. */
-export function explore(state: State, x: number, y: number): State {
-  return {
-    ...state,
-    resources: { ...state.resources, supplies: state.resources.supplies - exploreCost(x, y) },
-    reveals: [...state.reveals, [x, y, exploreRadius(state)]],
-  };
-}
+/** How many trips scouts have made to their place (REWORK R3). */
+export const explorations = (state: State) => state.explored;
 
 export interface AwayReport {
   seconds: number;
@@ -64,6 +50,8 @@ export interface AwayReport {
   idle: BuildingId[];
   /** Plans that became buildings in the meantime, in the order they were finished. */
   finished: BuildingId[];
+  /** Places scouts came upon in the meantime, in the order they were found. */
+  discovered: Entry[];
 }
 
 function wintersBetween(from: number, to: number): number {
@@ -111,5 +99,6 @@ export function awayReport(before: State, after: State): AwayReport {
     finished: after.buildings
       .filter((b) => before.plans.some((p) => p.x === b.x && p.y === b.y && p.type === b.type))
       .map((b) => b.type),
+    discovered: after.journal.slice(before.journal.length),
   };
 }

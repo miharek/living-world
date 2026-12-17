@@ -120,13 +120,14 @@ describe('insights', () => {
       [7, 0],
       [-7, 0],
     ];
+    // Each scout walks there and back before the next is sent: one goes round a lake.
     targets.forEach(([x, y], i) => {
       expect(fired(s, 'map-making'), `before exploration ${i + 1}`).toBe(0);
-      s = must(s, { type: 'explore', x, y });
+      s = advance(must(s, { type: 'explore', x, y }), 60);
     });
     expect(fired(s, 'map-making')).toBe(1);
     expect(exploreRadius(s)).toBe(3);
-    s = must(s, { type: 'explore', x: 10, y: 0 });
+    s = advance(must(s, { type: 'explore', x: 10, y: 0 }), 10);
     expect(s.reveals.at(-1)).toEqual([10, 0, 3]);
   });
 
@@ -187,13 +188,7 @@ describe('insights', () => {
   });
 
   it('shipwrights: fires after 12 explorations, and unlocks the harbour', () => {
-    const at = (n: number): State => ({
-      ...bare(),
-      reveals: [
-        [0, 0, 3],
-        ...Array.from({ length: n }, (_, i): [number, number, number] => [i + 4, 0, 2]),
-      ],
-    });
+    const at = (n: number): State => ({ ...bare(), explored: n });
     expect(fired(discover(at(11)), 'shipwrights')).toBe(0);
     expect(fired(discover(at(12)), 'shipwrights')).toBe(1);
     expect(unlocked(discover(at(12)), 'harbour')).toBe(true);

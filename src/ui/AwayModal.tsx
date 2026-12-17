@@ -4,6 +4,8 @@ import { INSIGHTS } from '../sim/insights';
 import { RESOURCES, type Resource } from '../sim/state';
 import { Modal } from './Modal';
 import { BUILDINGS } from '../sim/buildings';
+import { foundLine } from '../sim/names';
+import type { Land } from '../sim/world';
 import { duration, effectText, listOf, seasonNews } from './text';
 
 /**
@@ -13,10 +15,13 @@ import { duration, effectText, listOf, seasonNews } from './text';
 export function AwayModal({
   report,
   age,
+  land,
   close,
 }: {
   report: AwayReport;
   age: Age;
+  /** The world, to name the places scouts found. */
+  land: Land;
   close: () => void;
 }) {
   // Food is said after eating and wood after burning, so the headline is what the store
@@ -43,6 +48,9 @@ export function AwayModal({
             : `The ${listOf(built)} you planned were finished.`}
         </p>
       )}
+      {report.discovered.map((e) => (
+        <p key={`${e.x},${e.y}`}>{foundLine(land, e)}</p>
+      ))}
       {INSIGHTS.filter((i) => report.learned.includes(i.id)).map((i) => (
         <p key={i.id} class="hint">
           {i.toast} {effectText(i.effect)}

@@ -6,12 +6,13 @@ import { BUILDINGS, idle, type BuildingId } from '../sim/buildings';
 import { caps, effectiveRates, helpers } from '../sim/economy';
 import { blocked, needOf, planReady } from '../sim/plans';
 import { Icon } from './Cost';
-import { findBonus } from '../sim/finds';
+import { findBonus, placeAt } from '../sim/finds';
+import { placeLine, placeName } from '../sim/names';
 import { INSIGHTS, nextHint } from '../sim/insights';
 import { AGE_NAMES, lean, type Age } from '../sim/lean';
 import { RESOURCES, type State } from '../sim/state';
 import { clock } from '../sim/time';
-import { worldName } from '../sim/world';
+import { key, revealedTiles, worldName } from '../sim/world';
 import { Modal } from './Modal';
 import { ageText, capital, effectText, listOf, num, readyText, short } from './text';
 
@@ -31,9 +32,11 @@ interface Props {
   exportSave: () => string;
   /** Replaces this world with another and starts it. */
   replace: (next: ReturnType<typeof importText> | 'new') => void;
+  /** Closes the panel and shows a place on the map. */
+  show: (tile: { x: number; y: number }) => void;
 }
 
-type View = 'main' | 'ledger' | 'export' | 'import' | 'new';
+type View = 'main' | 'ledger' | 'journal' | 'export' | 'import' | 'new';
 
 /**
  * Lean bars, insights, one hint, settings and the save menu (SPEC section 17), and the ledger
@@ -43,7 +46,7 @@ export function WorldPanel(props: Props) {
   const [view, setView] = useState<View>(props.tab === 'ledger' ? 'ledger' : 'main');
   return (
     <Modal title={props.name} action="Close" close={props.close}>
-      {(view === 'main' || view === 'ledger') && (
+      {(view === 'main' || view === 'ledger' || view === 'journal') && (
         <div class="tabs" role="group" aria-label="Panel">
           <button class="tab" aria-pressed={view === 'main'} onClick={() => setView('main')}>
             Your world
@@ -51,15 +54,52 @@ export function WorldPanel(props: Props) {
           <button class="tab" aria-pressed={view === 'ledger'} onClick={() => setView('ledger')}>
             Ledger
           </button>
+          <button class="tab" aria-pressed={view === 'journal'} onClick={() => setView('journal')}>
+            Journal
+          </button>
         </div>
       )}
       {view === 'ledger' && <Ledger {...props} />}
+      {view === 'journal' && <Journal {...props} />}
       {view === 'main' && <Overview {...props} />}
       {view === 'main' && <Menu {...props} go={setView} />}
       {view === 'export' && <Export {...props} back={() => setView('main')} />}
       {view === 'import' && <Import {...props} back={() => setView('main')} />}
       {view === 'new' && <NewWorld {...props} back={() => setView('main')} />}
     </Modal>
+  );
+}
+
+/**
+ * Every place scouts came upon, newest first: name, sentence, day and finder, and a way there
+ * (REWORK R3). Places found before the journal was kept follow, without a day.
+ */
+function Journal({ state: s, show }: Props) {
+  const noted = new Set(s.journal.map((e) => key(e.x, e.y)));
+  const older = revealedTiles(s)
+    .filter((t) => !noted.has(key(t.x, t.y)) && placeAt(s, t.x, t.y))
+    .map((t) => ({ x: t.x, y: t.y, day: 0, by: '' }));
+  const list = [...[...s.journal].reverse(), ...older];
+  if (!list.length)
+    return <p>Nothing yet. Send a scout into the mist, and what they find is written here.</p>;
+  return (
+    <ul class="journal">
+      {list.map((e) => {
+        const kind = placeAt(s, e.x, e.y)!;
+        return (
+          <li key={key(e.x, e.y)}>
+            <strong>{placeName(s, kind, e.x, e.y)}</strong>
+            <span>{placeLine(s, kind, e.x, e.y)}</span>
+            <span class="note">
+              {e.by ? `Found by ${e.by} on day ${e.day}.` : 'Found before the journal was kept.'}
+            </span>
+            <button class="secondary" onClick={() => show(e)}>
+              Show
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

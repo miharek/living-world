@@ -2,7 +2,7 @@ import { CLEAR, GATHER, RAISE_GROWTH } from '../balance';
 import { BUILDINGS, canBuild, costOf, level, type BuildingId } from './buildings';
 import { deliver, planAt } from './plans';
 import { addCapped, caps } from './economy';
-import { cannotExplore, explore } from './explore';
+import { callOff, cannotSend, scout, send, tripTo } from './scouts';
 import { findAt, findGifts, findHere } from './finds';
 import { settle } from './progress';
 import { clock } from './time';
@@ -33,7 +33,7 @@ const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
  */
 export function apply(state: State, action: Action): Result {
   const result = move(state, action);
-  return result.ok ? { ok: true, state: settle(deliver(result.state)) } : result;
+  return result.ok ? { ok: true, state: settle(deliver(scout(result.state))) } : result;
 }
 
 function move(state: State, action: Action): Result {
@@ -57,8 +57,8 @@ function move(state: State, action: Action): Result {
     case 'cancel':
       return cancel(state, action.x, action.y);
     case 'explore': {
-      const reason = cannotExplore(state, action.x, action.y);
-      return reason ? fail(reason) : { ok: true, state: explore(state, action.x, action.y) };
+      const reason = cannotSend(state, action.x, action.y);
+      return reason ? fail(reason) : { ok: true, state: send(state, action.x, action.y) };
     }
   }
 }
@@ -81,6 +81,12 @@ function first(state: State, x: number, y: number): Result {
 /** Drops a plan and gives back everything delivered to it, even past the cap. */
 function cancel(state: State, x: number, y: number): Result {
   const i = planAt(state, x, y);
+  // A trip that has not set out is called off the same way; one under way goes on.
+  const trip = state.trips[tripTo(state, x, y)];
+  if (i < 0 && trip) {
+    if (trip.left !== undefined) return fail('The scout is already on the way');
+    return { ok: true, state: callOff(state, x, y) };
+  }
   if (i < 0) return fail('Nothing is planned here');
   const resources = { ...state.resources };
   for (const [res, n] of Object.entries(state.plans[i]!.delivered) as [Resource, number][])

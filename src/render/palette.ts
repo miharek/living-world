@@ -28,6 +28,10 @@ export const PALETTE = {
   rock: '#B9C1CC',
   rockShade: '#939CAB',
   snow: '#FFFFFF',
+  deer: '#B07A4A',
+  heron: '#D9DEE4',
+  spring: '#8FD8E3',
+  cave: '#2B2F38',
 } as const;
 
 /**

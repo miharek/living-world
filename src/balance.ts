@@ -294,3 +294,35 @@ export const FIND_GROWTH_UNTIL = 40;
 
 /** When the food will run out within this many minutes, the player gets one nudge a season. */
 export const LOW_FOOD_MINUTES = 3;
+
+/**
+ * Scouts (REWORK R3): walking speed in cells a second, trips each scout holds in its queue,
+ * how far around a harbour scouts may cross water, how much farther a lookout rock lets them
+ * see, and how far past the places scouts look for a way on foot.
+ */
+export const SCOUT = { speed: 1, queue: 3, harbourReach: 6, lookout: 2, roam: 8 };
+
+/**
+ * Sights (REWORK R3): places worth seeing that give nothing. Each lies `distance` or more out,
+ * on `on`, with at least `atLeast` of the 8 cells around it `near` (or, with `across`, land on
+ * two opposite sides). They take only cells that hold no find, so no find changes kind.
+ * Add new sights at the end only.
+ */
+export const SIGHTS = {
+  tree: { on: ['forest'], distance: 10 },
+  // Rock and water almost never touch (sand lies between), so the fall comes off the rock
+  // into a pool of its own in the grove below.
+  falls: { on: ['grass', 'forest'], distance: 5, near: 'rock', atLeast: 3 },
+  meadow: { on: ['grass'], distance: 5, near: 'forest', atLeast: 5 },
+  herons: { on: ['sand'], distance: 5, near: 'water', atLeast: 2 },
+  bridge: { on: ['water'], distance: 5, across: true },
+  lookout: { on: ['rock'], distance: 5, near: 'rock', atLeast: 8 },
+  hotspring: { on: ['rock'], distance: 20 },
+  cave: { on: ['rock'], distance: 30 },
+} as const;
+
+/** The share of cells with no find that hold a sight, where one fits. */
+export const SIGHT_CHANCE = 0.07;
+
+/** Sights this far out show as a faint shape in the mist, from this far away. */
+export const SIGHT_GLIMPSE = { from: 15, within: 5 };

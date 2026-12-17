@@ -470,4 +470,88 @@ export const findModels = {
       box(0.06, 0.06, 0.12, -0.2, 0.02, 0, P.trunk, P.plank),
       box(0.3, 0.02, 0.02, 0.02, 0.1, 0.1, P.plank),
     ),
+
+  // Sights (REWORK R3): places to see, with nothing to take.
+
+  // One tree three times the size of the others.
+  tree: () =>
+    merge(
+      paint(new CylinderGeometry(0.07, 0.11, 0.6, 8).translate(0, 0.3, 0), P.trunk),
+      paint(new SphereGeometry(0.36, 10, 8).translate(0, 0.86, 0), P.treeHighlight, P.tree),
+      paint(new SphereGeometry(0.26, 10, 8).translate(0.22, 0.7, 0.1), P.treeHighlight, P.tree),
+      paint(new SphereGeometry(0.24, 10, 8).translate(-0.2, 0.72, -0.08), P.treeHighlight, P.tree),
+    ),
+  // Water off a rock face into a pool, with mist.
+  falls: () =>
+    merge(
+      box(0.36, 0.5, 0.14, 0, 0, -0.2, P.rockShade, P.rock),
+      box(0.12, 0.46, 0.03, 0, 0.02, -0.12, P.waterHighlight),
+      paint(new CylinderGeometry(0.22, 0.22, 0.03, 12).translate(0, 0.015, 0.06), P.water),
+      paint(new SphereGeometry(0.06, 6, 4).translate(-0.06, 0.08, -0.04), P.snow),
+      paint(new SphereGeometry(0.05, 6, 4).translate(0.07, 0.1, -0.02), P.snow),
+    ),
+  // A few deer grazing.
+  meadow: () =>
+    merge(
+      ...[
+        [-0.15, -0.05, 0.3],
+        [0.12, 0.1, -0.5],
+        [0.05, -0.2, 1.2],
+      ].flatMap(([x, z, turn]) => [
+        box(0.15, 0.06, 0.05, x!, 0.07, z!, P.deer).rotateY(turn!),
+        box(0.04, 0.07, 0.04, x! + 0.07, 0.11, z!, P.deer).rotateY(turn!),
+        box(0.12, 0.07, 0.03, x!, 0, z!, P.trunk).rotateY(turn!),
+      ]),
+    ),
+  // Two herons standing in the shallows.
+  herons: () =>
+    merge(
+      ...[
+        [-0.1, 0.05],
+        [0.12, -0.1],
+      ].flatMap(([x, z]) => [
+        box(0.012, 0.14, 0.012, x!, 0, z!, P.trunk),
+        box(0.05, 0.05, 0.13, x!, 0.14, z!, P.heron),
+        box(0.015, 0.1, 0.015, x!, 0.17, z! + 0.06, P.heron),
+        box(0.02, 0.02, 0.06, x!, 0.26, z! + 0.08, P.produce),
+      ]),
+    ),
+  // Stone piers of a broken bridge.
+  bridge: () =>
+    merge(
+      box(0.12, 0.34, 0.14, -0.24, -0.2, 0, P.stone[1], P.stone[0]),
+      box(0.12, 0.3, 0.14, 0.24, -0.2, 0, P.stone[1], P.stone[0]),
+      box(0.22, 0.04, 0.14, -0.17, 0.14, 0, P.stone[1], P.stone[0]),
+    ),
+  // A flat rock with a view.
+  lookout: () =>
+    merge(
+      box(0.44, 0.3, 0.38, 0, 0, 0, P.rockShade, P.rock),
+      box(0.3, 0.1, 0.26, 0.04, 0.3, -0.02, P.rockShade, P.rock),
+      pebble(0.05, -0.15, 0.3, 0.1, P.stone[0]),
+    ),
+  // A steaming pool among the rocks.
+  hotspring: () =>
+    merge(
+      paint(
+        new CylinderGeometry(0.22, 0.24, 0.04, 12).translate(0, 0.02, 0),
+        P.spring,
+        P.rockShade,
+      ),
+      paint(new SphereGeometry(0.07, 6, 4).translate(-0.05, 0.14, 0), P.snow),
+      paint(new SphereGeometry(0.055, 6, 4).translate(0.06, 0.24, 0.03), P.snow),
+      paint(new SphereGeometry(0.04, 6, 4).translate(0, 0.34, -0.02), P.snow),
+      pebble(0.06, 0.22, 0, 0.1, P.rock),
+      pebble(0.05, -0.2, 0, -0.12, P.rockShade),
+    ),
+  // A dark opening in a mound of rock.
+  cave: () =>
+    merge(
+      paint(
+        new DodecahedronGeometry(0.3).scale(1, 0.75, 0.8).translate(0, 0.2, -0.05),
+        P.rock,
+        P.rockShade,
+      ),
+      box(0.18, 0.16, 0.04, 0, 0.02, 0.18, P.cave),
+    ),
 } as const;

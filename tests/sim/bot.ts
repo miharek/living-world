@@ -2,17 +2,18 @@ import { DAY_SECONDS, GATHER } from '../../src/balance';
 import { apply, cannotRaise, type Action } from '../../src/sim/actions';
 import { BUILDINGS, canBuild, costOf, type BuildingId } from '../../src/sim/buildings';
 import { advance, caps, helpers } from '../../src/sim/economy';
-import { cannotExplore, exploreCost } from '../../src/sim/explore';
+import { exploreCost } from '../../src/sim/explore';
 import { findHere } from '../../src/sim/finds';
 import { unlocked } from '../../src/sim/insights';
+import { cannotSend } from '../../src/sim/scouts';
 import { newWorld, type Resource, type State } from '../../src/sim/state';
 import { clock } from '../../src/sim/time';
 import { AROUND, frontier, key, revealed, terrain } from '../../src/sim/world';
 
 /** Seconds of play between two moves. */
 export const MOVE_SECONDS = 2;
-/** The bot stops exploring after this many reveals. */
-const EXPLORE_LIMIT = 14;
+/** The bot stops exploring after this many trips. */
+const EXPLORE_LIMIT = 13;
 
 /** What the bot builds, in order, once it can; it adds homes and storage as it goes. */
 const PLAN: BuildingId[] = [
@@ -82,8 +83,11 @@ export function usefulMoves(state: State, wants: BuildingId[]): Action[] {
     if (free) moves.push({ type: 'build', building, x: free[0], y: free[1] });
   }
   // A simple player explores now and then, not everywhere.
-  const edge = (state.reveals.length > EXPLORE_LIMIT ? [] : frontier(state, land))
-    .filter(([x, y]) => cannotExplore(state, x, y) === null)
+  // One scout at a time, and only with the supplies in, as exploring was before scouts.
+  const edge = (state.explored >= EXPLORE_LIMIT || state.trips.length ? [] : frontier(state, land))
+    .filter(
+      ([x, y]) => cannotSend(state, x, y) === null && state.resources.supplies >= exploreCost(x, y),
+    )
     .sort(
       (a, b) => exploreCost(...a) - exploreCost(...b) || Math.hypot(...a) - Math.hypot(...b),
     )[0];
