@@ -132,6 +132,14 @@ A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hou
     47, 76 and 87 supplies found at 15, 25 and 40 tiles against costs of 10 to 34;
     now 9.5, 10.5 and 10.1. Camps fund going far again, and a greedy explorer can no
     longer explore without end. The bot still meets every insight on time.
+  - **Winter burns firewood.** Everyone living in a home burns 2 wood a minute in
+    winter; when the store is empty and less is cut than burned, other work slows as
+    it does in hunger, never below half, and the well-fed spring is lost. Woodcutters
+    never slow for it, so a town can always warm itself back up. At 1 a minute the
+    bot burned 1,200 wood a winter out of 14 to 26k left over, which changed nothing,
+    so 2. The bot is still never cold: firewood costs a careless town, not a prepared
+    one. The step runner now loops until neither food nor wood runs out mid-step, so
+    one large step still equals many small ones (tested with both running out).
   - **"Needs room for 1600 food" now says which buildings hold more**, naming only
     discovered ones. With food stored apart, a desktop check of a raised long hall
     showed the reason alone did not say where room comes from.
