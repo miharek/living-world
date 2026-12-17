@@ -31,7 +31,7 @@ interface Props {
 }
 
 /** The world panel, open on one of its tabs, or closed. */
-const panel = signal<'world' | 'ledger' | null>(null);
+const panel = signal<'world' | 'ledger' | 'research' | null>(null);
 
 /** Everything on top of the scene. One modal at a time: intro, then away report, then panel. */
 export function Game(props: Props) {
@@ -52,6 +52,7 @@ export function Game(props: Props) {
       <WorldPanel
         key={panel.value}
         tab={panel.value}
+        act={act}
         name={name}
         state={state.value}
         settings={props.settings}
@@ -89,6 +90,10 @@ export function Game(props: Props) {
         ledger={() => {
           selected.value = null;
           panel.value = 'ledger';
+        }}
+        research={() => {
+          selected.value = null;
+          panel.value = 'research';
         }}
       />
       <PersonCard state={state} who={props.who} />

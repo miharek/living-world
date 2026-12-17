@@ -521,12 +521,12 @@ test('resting a building frees its helper for one that stands idle', async ({ pa
     .click();
   // A hut and two woodcutters: two helpers for three jobs, so the last woodcutter waits.
   let world = must(newWorld(1), { type: 'build', building: 'camp', x: 0, y: 0 });
-  const moves: Action[] = [];
+  const moves: Extract<Action, { type: 'build' }>[] = [];
   for (const building of ['hut', 'woodcutter', 'woodcutter'] as const) {
     const at = [...revealed(world)]
       .map((k) => k.split(',').map(Number) as [number, number])
       .find(([x, y]) => canBuild(world, building, x, y) === null)!;
-    const move: Action = { type: 'build', building, x: at[0], y: at[1] };
+    const move = { type: 'build' as const, building, x: at[0], y: at[1] };
     world = must(world, move);
     moves.push(move);
   }
@@ -910,6 +910,55 @@ test('a hut is upgraded to a cottage, and the build row says what is still to le
   await expect(sheet(page).getByRole('heading')).toHaveText('Cottage');
   expect(helpers(await current(page)).total).toBe(4);
   await expect(sheet(page).getByRole('button', { name: /^Upgrade to house/ })).toBeVisible();
+});
+
+test('a school opens the research tab, and a study chosen there is named under the day', async ({
+  page,
+}) => {
+  // docs/EVOLVE.md, E2: a hut to staff it, and a school.
+  const base = grow(1, ['hut']).state;
+  let world: State = {
+    ...base,
+    insights: [...base.insights, 'letters'],
+    resources: { wood: 500, stone: 500, food: 500, supplies: 50 },
+  };
+  const at = [...revealed(world)]
+    .map((k) => k.split(',').map(Number) as [number, number])
+    .find(([x, y]) => canBuild(world, 'school', x, y) === null)!;
+  world = must(world, { type: 'build', building: 'school', x: at[0], y: at[1] });
+  await page.addInitScript(
+    (save) => localStorage.setItem('living-world.save', JSON.stringify(save)),
+    toSave(world, Date.now()),
+  );
+  await page.goto('/?still');
+  await page.waitForSelector('#scene canvas[data-frames]');
+  await expect(page.getByTestId('title-study')).toHaveText('Choose what to study');
+
+  const spot = await page.evaluate(([x, y]) => (window as unknown as Hooks).screenOf(x!, y!), at);
+  await page.mouse.click(spot.x, spot.y);
+  await expect(sheet(page).getByRole('heading')).toHaveText('School');
+  await expect(sheet(page)).toContainText('knowledge a minute');
+  await sheet(page).getByRole('button', { name: 'Choose what to study' }).click();
+
+  const panel = page.getByRole('dialog');
+  await expect(panel.getByRole('button', { name: 'Research' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  // Engineering waits on two studies before it; carpentry can be chosen now.
+  await expect(panel.locator('li', { hasText: 'Engineering' })).toContainText(
+    'Study carpentry and stonework first.',
+  );
+  await panel
+    .locator('li', { hasText: 'Carpentry' })
+    .getByRole('button', { name: /^Study · 0\/60 knowledge$/ })
+    .click();
+  await expect(
+    panel.locator('li', { hasText: 'Carpentry' }).getByRole('button', { name: /^Studying/ }),
+  ).toBeVisible();
+  expect((await current(page)).studying).toBe('carpentry');
+  await panel.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByTestId('title-study')).toHaveText('Studying carpentry');
 });
 
 test('a store that plans are taking from says so in the bar', async ({ page }) => {

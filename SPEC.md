@@ -641,6 +641,34 @@ The world panel shows discovered insights and one hint for an undiscovered one.
 Insights are data. Adding one must not need changes outside `sim/insights.ts`
 and `balance.ts`.
 
+## 15a. Schools and research (docs/EVOLVE.md, E2)
+
+- The insight Letters fires when 8 buildings stand that house, work or store (any homes,
+  not only huts), and unlocks the school: 50 wood, 25 stone, one helper, on grass or sand.
+  It upgrades to a college and a university like any building (section 11).
+- A working school teaches 3 knowledge a minute, times its level, times any placement
+  boost, and slowed by hunger and cold like other work. Knowledge is not a resource: it has
+  no cap, no pile and no cell in the resource bar. It waits in a pool until studied.
+- Studies are insights with a knowledge cost, in the same table (`sim/insights.ts`), so their
+  effects (unlock, boost, scouting radius) work as insights do. Nine for now: apprentices,
+  crop rotation, cartography, carpentry, stonework; then seafaring after cartography,
+  husbandry after crop rotation, forestry after carpentry, engineering after carpentry and
+  stonework. Costs are in `RESEARCH` in `balance.ts`.
+- `{ type: 'study', project }` chooses what the pool goes to. One study at a time; knowledge
+  goes into it as it is taught. Choosing another keeps what was put into the first. A learned
+  study is no longer studied; the next is the player's choice. Saved as `knowledge`,
+  `studying` and `progress` (save version 6).
+- A building unlocked by both an insight and a study is learned by either. "Still to learn"
+  says both: "Learned after 300 wood made. 0 so far. Or study carpentry at a school."
+- A placement boost "beside" a building never counts the building itself.
+- The world panel has a Research tab: each study with its name, a sentence, what it does,
+  a progress bar and its cost; open ones first, then waiting ones, then learned. A school's
+  sheet has "Choose what to study", which opens it. The title card says "Studying carpentry"
+  with a thin bar, or "Choose what to study" while schools teach and nothing is chosen: words,
+  not numbers, under screen rule 2.
+- The balance bot builds a school and always studies the first open study. Its first study
+  comes within 30 minutes, and all nine within 4 hours.
+
 ## 16. World lean and age names
 
 Three scores describe what the player has built:

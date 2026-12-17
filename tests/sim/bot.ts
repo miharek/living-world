@@ -5,6 +5,7 @@ import { advance, caps, helpers } from '../../src/sim/economy';
 import { exploreCost } from '../../src/sim/explore';
 import { findHere } from '../../src/sim/finds';
 import { unlocked } from '../../src/sim/insights';
+import { PROJECTS, studyable } from '../../src/sim/research';
 import { cannotSend } from '../../src/sim/scouts';
 import { newWorld, type Resource, type State } from '../../src/sim/state';
 import { clock } from '../../src/sim/time';
@@ -26,6 +27,8 @@ const PLAN: BuildingId[] = [
   'woodcutter',
   'farm',
   'farm',
+  // Letters come with the eighth building, well before this point (docs/EVOLVE.md, E2).
+  'school',
   'quarry',
   'camp',
   'sawmill',
@@ -38,6 +41,7 @@ const PLAN: BuildingId[] = [
   'granary',
   'quarry',
   'harbour',
+  'school',
   'lighthouse',
   'long-hall',
   'tower',
@@ -143,6 +147,9 @@ export function play(seed: number, minutes: number, watch?: (state: State) => St
   let stuckAt: number | null = null;
   let idleSince: number | null = null;
   for (let step = 0; step * MOVE_SECONDS < minutes * 60; step++) {
+    // A simple player studies the first study open, in the order the research tab lists them.
+    const study = state.studying ? null : PROJECTS.find((p) => studyable(state, p.id) === null);
+    if (study) state = { ...state, studying: study.id };
     const want = wants(state);
     const moves = usefulMoves(state, want);
     if (!moves.length) {

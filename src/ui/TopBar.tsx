@@ -3,6 +3,7 @@ import { idle as idleOf } from '../sim/buildings';
 import { caps, effectiveRates, helpers, hunger, warmth } from '../sim/economy';
 import { AGE_NAMES, type Age } from '../sim/lean';
 import { needOf } from '../sim/plans';
+import { PROJECTS, teaching } from '../sim/research';
 import { RESOURCES, type State } from '../sim/state';
 import { clock, phaseAt, season } from '../sim/time';
 import { Icon } from './Cost';
@@ -29,6 +30,7 @@ export function TopBar(props: {
   const crew = helpers(s);
   // Buildings that need a helper and have none: said here so they are never missed.
   const idle = idleOf(s).filter(Boolean).length;
+  const study = PROJECTS.find((p) => p.id === s.studying);
   return (
     <header class="top">
       <button
@@ -41,6 +43,22 @@ export function TopBar(props: {
           Day {day} · {season(s)} · {phaseAt(hour)}
         </span>
         <span class="age">{capital(AGE_NAMES[s.age as Age])}</span>
+        {study && (
+          // Words and a bar, no number: the main screen keeps its numbers to the bar.
+          <span class="study" data-testid="title-study">
+            Studying {study.name.toLowerCase()}
+            <i
+              style={{
+                width: `${Math.min(100, (100 * (s.progress[study.id] ?? 0)) / study.when.study)}%`,
+              }}
+            />
+          </span>
+        )}
+        {!study && teaching(s) > 0 && (
+          <span class="study is-idle" data-testid="title-study">
+            Choose what to study
+          </span>
+        )}
         {Math.min(fed, warm) < 1 && <span class="hungry">Out of {out}: work is slower</span>}
       </button>
       {/* No label, so a screen reader reads the amounts themselves. */}

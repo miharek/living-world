@@ -28,6 +28,7 @@ import { exploreCost } from '../sim/explore';
 import { cannotSend, scoutFor, tripTo } from '../sim/scouts';
 import { personAt, placeLine, placeName } from '../sim/names';
 import { boost, learnedWhen, unlocked } from '../sim/insights';
+import { teachesAt } from '../sim/research';
 import { AGE_NAMES, ageBoost, type Age } from '../sim/lean';
 import { caps, helpers, hunger, rates, seasonFactor, warmth, wellFed } from '../sim/economy';
 import {
@@ -67,10 +68,12 @@ interface Props {
   close: () => void;
   /** Opens the ledger: amounts, caps and rates. */
   ledger: () => void;
+  /** Opens the world panel on its research tab. */
+  research: () => void;
 }
 
 /** The bottom sheet for the selected tile (SPEC section 17). */
-export function TileSheet({ state, tile, notice, act, close, ledger }: Props) {
+export function TileSheet({ state, tile, notice, act, close, ledger, research }: Props) {
   const t = tile.value;
   if (!t) return null;
   const s = state.value;
@@ -211,6 +214,8 @@ export function TileSheet({ state, tile, notice, act, close, ledger }: Props) {
         tile={t}
         act={act}
         ledger={ledger}
+        research={research}
+        teaches={teachesAt(s, s.buildings[index]!) * Math.min(hunger(s), warmth(s))}
         wait={(cost) => readyText(readyIn(s, cost), blocked(s, cost))}
       />
     );
@@ -482,6 +487,10 @@ function BuildingInfo(props: {
   tile: Tile;
   act: Props['act'];
   ledger: () => void;
+  /** Opens the research tab, for a school. */
+  research: () => void;
+  /** Knowledge a minute it teaches while working, with hunger and cold; 0 if not a school. */
+  teaches: number;
   /** When a cost would be in the stores, said calmly; null if it is there now. */
   wait: (cost: Partial<Record<Resource, number>>) => string | null;
 }) {
@@ -520,25 +529,28 @@ function BuildingInfo(props: {
     ? null
     : def.homes
       ? `${article(grownTo)} is home for ${def.homes * next} helpers instead of ${def.homes * props.level}.`
-      : Object.keys(def.produces).length
-        ? `${article(grownTo)} makes ${amounts(makes(next))} a minute instead of ${amounts(made)}` +
-          (def.workers ? `, with ${def.workers * next} helpers instead of ${crew}.` : '.')
-        : Object.keys(def.storage).length
-          ? `${article(grownTo)} holds ${holds(def.storage, next)} instead of ${holds(def.storage, props.level)}.`
-          : null;
+      : def.teaches
+        ? `${article(grownTo)} teaches ${num((props.teaches / props.level) * next)} knowledge a minute instead of ${num(props.teaches)}, with ${def.workers * next} helpers instead of ${crew}.`
+        : Object.keys(def.produces).length
+          ? `${article(grownTo)} makes ${amounts(makes(next))} a minute instead of ${amounts(made)}` +
+            (def.workers ? `, with ${def.workers * next} helpers instead of ${crew}.` : '.')
+          : Object.keys(def.storage).length
+            ? `${article(grownTo)} holds ${holds(def.storage, next)} instead of ${holds(def.storage, props.level)}.`
+            : null;
   if (crew && props.resting)
     status = `Resting · its ${crew > 1 ? 'helpers are' : 'helper is'} free for other work`;
   else if (crew) {
     status = working
-      ? `Working · ${amounts(made)} a minute`
+      ? `Working · ${def.teaches ? `${num(props.teaches)} knowledge` : amounts(made)} a minute`
       : `Needs a helper: build a home${props.others ? ', or rest another building' : ''}`;
     // Each bonus is said apart, so none hides another and the player sees what moving costs.
     if (working) for (const why of props.place) status += `, ${why}`;
-    if (working && props.age > 1)
+    // Age, season and a well-fed winter change what is made, not what is taught.
+    if (working && !def.teaches && props.age > 1)
       status += `, ${num((props.age - 1) * 100)}% more in ${props.ageName}`;
-    if (working && props.fed > 1)
+    if (working && !def.teaches && props.fed > 1)
       status += `, ${num((props.fed - 1) * 100)}% more after a well-fed winter`;
-    if (working && seasonal !== 1)
+    if (working && !def.teaches && seasonal !== 1)
       status += `, ${num(Math.abs(seasonal - 1) * 100)}% ${seasonal > 1 ? 'more' : 'less'} in ${now}`;
     const slowed = (Object.keys(def.produces) as Resource[]).some((res) => pace(res) < 1);
     if (working && slowed && !def.produces.food) {
@@ -596,6 +608,11 @@ function BuildingInfo(props: {
         </>
       )}
       <div class="menu">
+        {def.teaches > 0 && (
+          <button class="secondary" onClick={(e) => e.detail < 2 && props.research()}>
+            Choose what to study
+          </button>
+        )}
         {(Object.keys(def.storage).length > 0 || def.keeps > 0) && (
           <button class="secondary" onClick={(e) => e.detail < 2 && props.ledger()}>
             Open the ledger

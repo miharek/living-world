@@ -8,7 +8,10 @@ import { blocked, needOf, planReady } from '../sim/plans';
 import { Icon } from './Cost';
 import { findBonus, placeAt } from '../sim/finds';
 import { placeLine, placeName } from '../sim/names';
-import { INSIGHTS, nextHint } from '../sim/insights';
+import type { Action } from '../sim/actions';
+import { hunger, warmth } from '../sim/economy';
+import { INSIGHTS, learnedWhen, nextHint, unlocked } from '../sim/insights';
+import { PROJECTS, studyable, teaching } from '../sim/research';
 import { AGE_NAMES, lean, type Age } from '../sim/lean';
 import { RESOURCES, type State } from '../sim/state';
 import { clock } from '../sim/time';
@@ -24,7 +27,9 @@ const LEANS = [
 
 interface Props {
   /** The tab it opens on. */
-  tab: 'world' | 'ledger';
+  tab: 'world' | 'ledger' | 'research';
+  /** Applies a player move: choosing a study. */
+  act: (action: Action) => void;
   name: string;
   state: State;
   settings: Signal<Settings>;
@@ -36,17 +41,17 @@ interface Props {
   show: (tile: { x: number; y: number }) => void;
 }
 
-type View = 'main' | 'ledger' | 'journal' | 'export' | 'import' | 'new';
+type View = 'main' | 'ledger' | 'journal' | 'research' | 'export' | 'import' | 'new';
 
 /**
  * Lean bars, insights, one hint, settings and the save menu (SPEC section 17), and the ledger
  * of amounts, caps and rates (REWORK R2).
  */
 export function WorldPanel(props: Props) {
-  const [view, setView] = useState<View>(props.tab === 'ledger' ? 'ledger' : 'main');
+  const [view, setView] = useState<View>(props.tab === 'world' ? 'main' : props.tab);
   return (
     <Modal title={props.name} action="Close" close={props.close}>
-      {(view === 'main' || view === 'ledger' || view === 'journal') && (
+      {(view === 'main' || view === 'ledger' || view === 'journal' || view === 'research') && (
         <div class="tabs" role="group" aria-label="Panel">
           <button class="tab" aria-pressed={view === 'main'} onClick={() => setView('main')}>
             Your world
@@ -57,9 +62,17 @@ export function WorldPanel(props: Props) {
           <button class="tab" aria-pressed={view === 'journal'} onClick={() => setView('journal')}>
             Journal
           </button>
+          <button
+            class="tab"
+            aria-pressed={view === 'research'}
+            onClick={() => setView('research')}
+          >
+            Research
+          </button>
         </div>
       )}
       {view === 'ledger' && <Ledger {...props} />}
+      {view === 'research' && <Research {...props} />}
       {view === 'journal' && <Journal {...props} />}
       {view === 'main' && <Overview {...props} />}
       {view === 'main' && <Menu {...props} go={setView} />}
@@ -67,6 +80,66 @@ export function WorldPanel(props: Props) {
       {view === 'import' && <Import {...props} back={() => setView('main')} />}
       {view === 'new' && <NewWorld {...props} back={() => setView('main')} />}
     </Modal>
+  );
+}
+
+const rank = (s: State, id: string) =>
+  s.insights.includes(id) ? 2 : studyable(s, id) === null ? 0 : 1;
+
+/**
+ * What the schools' knowledge goes to (docs/EVOLVE.md, E2): every study with its name, a
+ * sentence and what it does, the one being studied, and what each waits on.
+ */
+function Research({ state: s, act }: Props) {
+  const rate = teaching(s) * Math.min(hunger(s), warmth(s));
+  const schools = s.buildings.some((b) => BUILDINGS[b.type].teaches > 0);
+  return (
+    <>
+      <p>
+        {schools
+          ? `Your schools teach ${num(rate)} knowledge a minute. ${
+              s.studying ? 'It goes to what you study.' : 'Choose what it goes to.'
+            }`
+          : unlocked(s, 'school')
+            ? 'Build a school, and what its children learn goes to what you choose here.'
+            : `Schools come later. ${learnedWhen(s, 'school')}`}
+        {s.knowledge >= 1 && ` ${num(Math.floor(s.knowledge))} knowledge waits for a study.`}
+      </p>
+      <ul class="projects">
+        {/* What can be studied first, then what waits on another, then what is learned. */}
+        {[...PROJECTS]
+          .sort((a, b) => rank(s, a.id) - rank(s, b.id))
+          .map((p) => {
+            const done = s.insights.includes(p.id);
+            const why = studyable(s, p.id);
+            const have = Math.floor(s.progress[p.id] ?? 0);
+            const now = s.studying === p.id;
+            return (
+              <li key={p.id} class={done ? 'is-done' : why ? 'is-later' : now ? 'is-now' : ''}>
+                <strong>{p.name}</strong>
+                <span>{p.hint}</span>
+                <span class="does">{p.does}</span>
+                {done ? (
+                  <span class="note">Learned.</span>
+                ) : why ? (
+                  <span class="note">{why}.</span>
+                ) : (
+                  <>
+                    <progress value={have} max={p.when.study} aria-label={`${p.name} studied`} />
+                    <button
+                      class={now ? 'primary' : 'secondary'}
+                      aria-pressed={now}
+                      onClick={() => act({ type: 'study', project: p.id })}
+                    >
+                      {now ? 'Studying' : 'Study'} · {have}/{p.when.study} knowledge
+                    </button>
+                  </>
+                )}
+              </li>
+            );
+          })}
+      </ul>
+    </>
   );
 }
 

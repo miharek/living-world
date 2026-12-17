@@ -37,6 +37,17 @@ describe('save', () => {
     expect(fromSave(sample(3)).state.gathered).toEqual({ day: 1, tiles: ['0,1'] });
   });
 
+  it('gives a version 5 world nothing taught and nothing studied', () => {
+    const old = fromSave(sample(5)).state;
+    expect([old.knowledge, old.studying, old.progress]).toEqual([0, null, {}]);
+    const now = fromSave(sample(6)).state;
+    expect([now.knowledge, now.studying, now.progress]).toEqual([
+      12.5,
+      'carpentry',
+      { carpentry: 20, cartography: 45 },
+    ]);
+  });
+
   it('gives a version 3 world no plans, and keeps a plan with what it was given', () => {
     expect(fromSave(sample(3)).state.plans).toEqual([]);
     expect(fromSave(sample(4)).state.plans).toEqual([

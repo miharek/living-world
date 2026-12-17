@@ -316,6 +316,14 @@ export const buildingModels = {
       box(0.02, 0.24, 0.02, 0, 1.0, 0, P.trunk),
       box(0.14, 0.08, 0.01, 0.07, 1.14, 0, P.roofs[2]),
     ),
+  // A schoolhouse with a bell tower at one end (docs/EVOLVE.md, E2).
+  school: () =>
+    merge(
+      ...house(0.46, 0.28, -0.06, 0.04, P.roofs[2]),
+      box(0.14, 0.56, 0.14, 0.2, 0, -0.18, P.walls, P.wallShade),
+      box(0.06, 0.08, 0.02, 0.2, 0.42, -0.11, P.light),
+      pyramid(0.18, 0.2, 0.2, 0.56, -0.18, P.roofs[0]),
+    ),
 } satisfies Record<string, () => BufferGeometry>;
 
 // Stock (REWORK R2): one piece of a pile, resting on y = 0. Piles are built of these.

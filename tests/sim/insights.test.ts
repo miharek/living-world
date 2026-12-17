@@ -24,11 +24,12 @@ const fired = (s: State, id: string) => s.insights.filter((i) => i === id).lengt
 const bare = (): State => ({ ...rich(), insights: [] });
 
 describe('insights', () => {
-  it('are the sixteen of SPEC section 15, each with a toast and a hint', () => {
+  it('are the seventeen of SPEC section 15 and the studies, each with a toast and a hint', () => {
     expect(INSIGHTS.map((i) => i.id)).toEqual([
       'stilts',
       'saw-blades',
       'masonry',
+      'letters',
       'irrigation',
       'lanterns',
       'map-making',
@@ -42,6 +43,15 @@ describe('insights', () => {
       'star-paths',
       'stonecutters',
       'grafting',
+      'apprentices',
+      'crop-rotation',
+      'cartography',
+      'carpentry',
+      'stonework',
+      'seafaring',
+      'husbandry',
+      'forestry',
+      'engineering',
     ]);
     for (const i of INSIGHTS) {
       expect(i.toast, i.id).toMatch(/^[A-Z].*\.$/);
@@ -307,9 +317,11 @@ describe('insights', () => {
 describe('how a building is learned', () => {
   it('says the condition and how far along it is, and nothing once known', () => {
     const s = newWorld(1);
-    expect(learnedWhen(s, 'sawmill')).toMatch(/^Learned after \d+ wood made\. 0 so far\.$/);
-    expect(learnedWhen(s, 'stilt-house')).toMatch(
-      /^Learned when \d+ fishing docks stand\. 0 so far\.$/,
+    expect(learnedWhen(s, 'sawmill')).toBe(
+      'Learned after 300 wood made. 0 so far. Or study carpentry at a school.',
+    );
+    expect(learnedWhen(s, 'stilt-house')).toBe(
+      'Learned when 2 fishing docks stand. 0 so far. Or study seafaring at a school.',
     );
     expect(learnedWhen(s, 'hut')).toBeNull();
     const known = { ...s, insights: INSIGHTS.map((i) => i.id) };

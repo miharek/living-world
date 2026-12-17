@@ -17,6 +17,7 @@ import { settle } from './progress';
 import { clock } from './time';
 import { RESOURCES, type Placed, type Resource, type State } from './state';
 import { AROUND, key, revealed, terrain } from './world';
+import { studyable } from './research';
 
 /** A player move. Every change the player makes to the world is one of these. */
 export type Action =
@@ -29,7 +30,9 @@ export type Action =
   | { type: 'rest'; x: number; y: number }
   | { type: 'raise'; x: number; y: number }
   | { type: 'first'; x: number; y: number }
-  | { type: 'cancel'; x: number; y: number };
+  | { type: 'cancel'; x: number; y: number }
+  /** Chooses what the schools' knowledge goes to (docs/EVOLVE.md, E2). */
+  | { type: 'study'; project: string };
 
 export type Result = { ok: true; state: State } | { ok: false; reason: string };
 
@@ -65,6 +68,10 @@ function move(state: State, action: Action): Result {
       return first(state, action.x, action.y);
     case 'cancel':
       return cancel(state, action.x, action.y);
+    case 'study': {
+      const why = studyable(state, action.project);
+      return why ? fail(why) : { ok: true, state: { ...state, studying: action.project } };
+    }
     case 'explore': {
       const reason = cannotSend(state, action.x, action.y);
       return reason ? fail(reason) : { ok: true, state: send(state, action.x, action.y) };

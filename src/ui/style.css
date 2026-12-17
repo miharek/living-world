@@ -139,9 +139,13 @@ body {
   margin-bottom: 12px;
 }
 
+/* Four tabs share a 390 px phone: each takes an even share, on one line. */
 .tab {
+  flex: 1 1 0;
+  min-width: 0;
   min-height: 44px;
-  padding: 0 16px;
+  padding: 0 6px;
+  white-space: nowrap;
   border: 1.5px solid rgb(20 34 43 / 0.18);
   border-radius: 22px;
   background: white;
@@ -784,4 +788,64 @@ button {
   margin: 10px 0 6px;
   font-size: 15px;
   color: var(--ink);
+}
+
+/* What the schools study, under the age (docs/EVOLVE.md, E2): words and a thin bar. */
+.title-card .study {
+  position: relative;
+  padding-bottom: 5px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.title-card .study i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: #6b8f5e;
+}
+
+.title-card .study.is-idle {
+  color: #6b4f1d;
+}
+
+.projects {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.projects li {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(20, 34, 43, 0.04);
+}
+
+.projects li.is-now {
+  outline: 2px solid #6b8f5e;
+}
+
+.projects li.is-later,
+.projects li.is-done {
+  color: var(--ink-2);
+}
+
+.projects .does {
+  color: var(--ink);
+}
+
+.projects progress {
+  width: 100%;
+  height: 6px;
+  accent-color: #6b8f5e;
+}
+
+.projects button {
+  min-height: 44px;
 }

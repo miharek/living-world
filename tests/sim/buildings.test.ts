@@ -87,11 +87,13 @@ const SPEC: Record<string, Row> = {
     on: ['grass', 'sand'],
     storage: { wood: 500, stone: 500, supplies: 500 },
   },
+  // docs/EVOLVE.md, E2: it teaches knowledge rather than making a resource.
+  school: { cost: { wood: 50, stone: 25 }, on: ['grass', 'sand'] },
 };
 const LANDMARKS: BuildingId[] = ['lighthouse', 'long-hall', 'tower'];
 const TERRAINS: Terrain[] = ['water', 'sand', 'grass', 'forest', 'rock'];
 
-it('has exactly the nineteen buildings of SPEC section 11, with stable ids', () => {
+it('has exactly the twenty buildings of SPEC section 11, with stable ids', () => {
   expect(Object.keys(BUILDINGS).sort()).toEqual(Object.keys(SPEC).sort());
 });
 

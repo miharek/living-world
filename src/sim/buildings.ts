@@ -121,6 +121,11 @@ const RULES: Record<BuildingId, Rules> = {
     unique: true,
     news: 'The stone tower stands. It can be seen from far away.',
   },
+  school: {
+    name: 'School',
+    does: 'Children learn letters here, and what they learn becomes knowledge for study.',
+    placedOn: ['grass', 'sand'],
+  },
 };
 
 export interface BuildingDef extends Rules {
@@ -137,6 +142,8 @@ export interface BuildingDef extends Rules {
   keeps: number;
   /** For a landmark: how much more the whole island makes of each, per level above the first. */
   raised: Partial<Record<Resource, number>>;
+  /** Knowledge a minute while working, for study (docs/EVOLVE.md, E2). */
+  teaches: number;
 }
 
 /** The buildings table: rules from here, numbers from balance.ts (SPEC section 11). */
@@ -150,6 +157,7 @@ export const BUILDINGS = Object.fromEntries(
       storage: {},
       keeps: 0,
       raised: {},
+      teaches: 0,
       ...BUILDING_NUMBERS[id],
       ...RULES[id],
     },
@@ -279,6 +287,7 @@ export const GROWN: Partial<Record<BuildingId, [string, string]>> = {
   smokehouse: ['Curing house', 'Larder'],
   granary: ['Barn', 'Great barn'],
   harbour: ['Port', 'Great port'],
+  school: ['College', 'University'],
 };
 
 /** A building's name as it stands: "Cottage" for a hut upgraded once. */

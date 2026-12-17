@@ -1,4 +1,4 @@
-import { EXPLORE, INSIGHT_NUMBERS as N } from '../balance';
+import { EXPLORE, INSIGHT_NUMBERS as N, RESEARCH as R } from '../balance';
 import { BUILDINGS, type BuildingId } from './buildings';
 import { findAt, FIND_NAMES, type FindId } from './finds';
 import type { Placed, Resource, State } from './state';
@@ -13,7 +13,9 @@ type Condition =
   | { explorations: number }
   | { finds: number }
   | { buildings: number }
-  | { searched: FindId };
+  | { searched: FindId }
+  // A study: learned when this much knowledge has gone into it, chosen after `after`.
+  | { study: number; after: string[] };
 
 /** What an insight changes. Each kind is applied by a function below. */
 export type Effect =
@@ -30,6 +32,8 @@ export interface Insight {
   effect: Effect;
   toast: string;
   hint: string;
+  /** For a study: what it does, said before it is chosen. */
+  does?: string;
 }
 
 /** Insights replace a tech tree (SPEC section 15). Each fires once, when its condition is met. */
@@ -57,6 +61,14 @@ export const INSIGHTS: Insight[] = [
     effect: { unlock: 'stone-house' },
     toast: 'Your people learned to shape stone.',
     hint: 'Loose stones are piling up.',
+  },
+  {
+    id: 'letters',
+    name: 'Letters',
+    when: { buildings: N.letters.buildings },
+    effect: { unlock: 'school' },
+    toast: 'Your people want their children to learn to read.',
+    hint: 'Children are drawing letters in the sand.',
   },
   {
     id: 'irrigation',
@@ -177,9 +189,108 @@ export const INSIGHTS: Insight[] = [
     toast: 'Your people learned to graft fruit trees at the forest edge.',
     hint: 'The wild apples by the forest are small but sweet.',
   },
+  // Studies (docs/EVOLVE.md, E2): learned by knowledge from schools, in the order the player
+  // chooses. Some open buildings sooner than waiting for them; some reward where things stand.
+  {
+    id: 'apprentices',
+    name: 'Apprentices',
+    when: { study: R.apprentices.cost, after: [] },
+    effect: {
+      boost: 'school',
+      beside: 'hut',
+      radius: R.apprentices.radius,
+      factor: R.apprentices.factor,
+    },
+    hint: 'Children learn best from the neighbours they grow up beside.',
+    does: 'A school beside a hut teaches half again as much.',
+    toast: 'Children now learn the trades next door.',
+  },
+  {
+    id: 'crop-rotation',
+    name: 'Crop rotation',
+    when: { study: R.cropRotation.cost, after: [] },
+    effect: {
+      boost: 'farm',
+      beside: 'farm',
+      radius: R.cropRotation.radius,
+      factor: R.cropRotation.factor,
+    },
+    hint: 'A field that rests a year in turn gives more the next.',
+    does: 'A farm beside another farm makes a quarter more.',
+    toast: 'The fields now rest in turn.',
+  },
+  {
+    id: 'cartography',
+    name: 'Cartography',
+    when: { study: R.cartography.cost, after: [] },
+    effect: { exploreRadius: R.cartography.radius },
+    hint: 'A map drawn once saves a hundred wrong turns.',
+    does: 'Scouts see three places around them, not two.',
+    toast: 'Your scouts now carry maps.',
+  },
+  {
+    id: 'carpentry',
+    name: 'Carpentry',
+    when: { study: R.carpentry.cost, after: [] },
+    effect: { unlock: 'sawmill' },
+    hint: 'Saws and planes, not only axes.',
+    does: 'Your people can build a sawmill.',
+    toast: 'Your people learned carpentry.',
+  },
+  {
+    id: 'stonework',
+    name: 'Stonework',
+    when: { study: R.stonework.cost, after: [] },
+    effect: { unlock: ['stone-house', 'mason'] },
+    hint: 'Stone cut square stays where it is put.',
+    does: "Your people can build stone houses and a mason's yard.",
+    toast: 'Your people learned to work stone.',
+  },
+  {
+    id: 'seafaring',
+    name: 'Seafaring',
+    when: { study: R.seafaring.cost, after: ['cartography'] },
+    effect: { unlock: ['harbour', 'stilt-house'] },
+    hint: 'With a map, the far shore is somewhere to go.',
+    does: 'Your people can build a harbour and houses on stilts.',
+    toast: 'Your people learned to sail.',
+  },
+  {
+    id: 'husbandry',
+    name: 'Husbandry',
+    when: { study: R.husbandry.cost, after: ['crop-rotation'] },
+    effect: { unlock: ['orchard', 'granary', 'smokehouse'] },
+    hint: 'Plant, keep and store, and no winter is hungry.',
+    does: 'Your people can build orchards, granaries and smokehouses.',
+    toast: 'Your people learned to keep and store food.',
+  },
+  {
+    id: 'forestry',
+    name: 'Forestry',
+    when: { study: R.forestry.cost, after: ['carpentry'] },
+    effect: {
+      boost: 'woodcutter',
+      beside: 'sawmill',
+      radius: R.forestry.radius,
+      factor: R.forestry.factor,
+    },
+    hint: 'Cut where the saw is near, and plant where you cut.',
+    does: 'A woodcutter near a sawmill makes a quarter more.',
+    toast: 'Your woodcutters now work with the sawmill.',
+  },
+  {
+    id: 'engineering',
+    name: 'Engineering',
+    when: { study: R.engineering.cost, after: ['carpentry', 'stonework'] },
+    effect: { unlock: ['lighthouse', 'long-hall', 'tower'] },
+    hint: 'Wood and stone together raise what neither can alone.',
+    does: 'Your people can build the great works: a lighthouse, a long hall, a stone tower.',
+    toast: 'Your people learned to raise great works.',
+  },
 ];
 
-function met(state: State, when: Condition): boolean {
+function met(state: State, when: Condition, id: string): boolean {
+  if ('study' in when) return (state.progress[id] ?? 0) >= when.study;
   if ('standing' in when)
     return state.buildings.filter((b) => b.type === when.standing).length >= when.count;
   if ('produced' in when) return state.produced[when.produced] >= when.total;
@@ -203,23 +314,25 @@ function met(state: State, when: Condition): boolean {
 
 /** Adds every insight whose condition has become true, once, in table order. */
 export function discover(state: State): State {
-  const found = INSIGHTS.filter((i) => !state.insights.includes(i.id) && met(state, i.when));
-  return found.length
-    ? { ...state, insights: [...state.insights, ...found.map((i) => i.id)] }
-    : state;
+  const found = INSIGHTS.filter((i) => !state.insights.includes(i.id) && met(state, i.when, i.id));
+  if (!found.length) return state;
+  const insights = [...state.insights, ...found.map((i) => i.id)];
+  // A study that is learned is no longer studied; the next is the player's choice.
+  const studying = state.studying && insights.includes(state.studying) ? null : state.studying;
+  return { ...state, insights, studying };
 }
 
 const effects = (state: State) =>
   INSIGHTS.filter((i) => state.insights.includes(i.id)).map((i) => i.effect);
 
-/** Whether a building may be built: locked only while the insight that unlocks it is missing. */
+/** The insights that unlock a building: any one of them is enough. */
+const unlocking = (building: BuildingId) =>
+  INSIGHTS.filter((i) => 'unlock' in i.effect && [i.effect.unlock].flat().includes(building));
+
+/** Whether a building may be built: locked only while no insight that unlocks it is known. */
 export function unlocked(state: State, building: BuildingId): boolean {
-  return INSIGHTS.every(
-    (i) =>
-      !('unlock' in i.effect) ||
-      ![i.effect.unlock].flat().includes(building) ||
-      state.insights.includes(i.id),
-  );
+  const by = unlocking(building);
+  return by.length === 0 || by.some((i) => state.insights.includes(i.id));
 }
 
 /** How far exploring reveals. */
@@ -249,7 +362,13 @@ export function placeBoosts(state: State, building: Placed, land = () => reveale
     let near: boolean;
     if ('beside' in e) {
       const spots = new Set(around.map(([x, y]) => key(x, y)));
-      near = state.buildings.some((b) => b.type === e.beside && spots.has(key(b.x, b.y)));
+      // A building is never beside itself: a farm needs another farm for crop rotation.
+      near = state.buildings.some(
+        (b) =>
+          b.type === e.beside &&
+          spots.has(key(b.x, b.y)) &&
+          (b.x !== building.x || b.y !== building.y),
+      );
     } else {
       const known = land();
       near = around.some(([x, y]) => known.has(key(x, y)) && terrain(state, x, y) === e.near);
@@ -260,18 +379,22 @@ export function placeBoosts(state: State, building: Placed, land = () => reveale
 }
 
 /** The first insight not yet found, for the world panel's hint. */
-export const nextHint = (state: State) => INSIGHTS.find((i) => !state.insights.includes(i.id));
+export const nextHint = (state: State) =>
+  INSIGHTS.find((i) => !('study' in i.when) && !state.insights.includes(i.id));
 
 /** How a locked building is learned, and how far along that is; null once it can be built. */
 export function learnedWhen(state: State, building: BuildingId): string | null {
-  const insight = INSIGHTS.find(
-    (i) =>
-      'unlock' in i.effect &&
-      [i.effect.unlock].flat().includes(building) &&
-      !state.insights.includes(i.id),
-  );
-  if (!insight) return null;
-  const w = insight.when;
+  if (unlocked(state, building)) return null;
+  const by = unlocking(building);
+  const auto = by.find((i) => !('study' in i.when));
+  const study = by.find((i) => 'study' in i.when);
+  const school = study && `study ${study.name.toLowerCase()} at a school.`;
+  if (!auto) return `Learned when you ${school}`;
+  return whenText(state, auto.when) + (school ? ` Or ${school}` : '');
+}
+
+/** An insight's condition said plainly, with how far along it is. */
+function whenText(state: State, w: Condition): string {
   const far = (n: number) => ` ${Math.floor(n)} so far.`;
   if ('standing' in w)
     return (
@@ -285,5 +408,6 @@ export function learnedWhen(state: State, building: BuildingId): string | null {
   if ('buildings' in w) return `Learned when ${w.buildings} buildings stand.`;
   if ('searched' in w)
     return `Learned by looking closer at ${FIND_NAMES[w.searched].toLowerCase()}.`;
+  if ('study' in w) return `Learned by study.`;
   return `Learned after ${w.explorations} trips by scouts.` + far(state.explored);
 }

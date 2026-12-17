@@ -2,6 +2,32 @@
 
 A short log of decisions made while building. Newest milestone first.
 
+## Schools and research (EVOLVE E2), 17 December 2026
+
+The owner: "i want universities, research, underground, space exploration", and "not just
+another idle game, strategic, infinite, evolving, upgrading". `docs/EVOLVE.md` holds the plan.
+
+- **Knowledge is a pool, not a fifth resource.** A resource would need a cap, a pile, a cell
+  in a bar that already fills a phone, and edits in about 50 places. Knowledge never spoils
+  and has one use, so a pool with no cap is simpler and loses nothing.
+- **Studies are insights you pay for.** They sit in the insight table with a `study` condition,
+  so unlocking, placement boosts and the scouting radius needed no new code.
+- **Strategy comes from scarcity and placement.** Knowledge is slow, so the order of studies
+  is a real choice. Two studies reward where things stand: crop rotation (a farm beside a
+  farm) and forestry (a woodcutter near a sawmill). Several open buildings sooner than
+  waiting for their insight. "Beside" no longer counts the building itself, which mattered
+  first for crop rotation.
+- **Letters fires at 8 buildings, not 3 huts.** With 3 huts, the balance bot on seeds 4, 6 and
+  8 built stone houses instead, never had a third hut, and never got schools. A player who
+  likes stone houses would have been stuck the same way.
+- **Studies are a longer arc.** They are tested with the third hour, not the 2-hour arc:
+  first study within 30 minutes, all nine within 4 hours.
+- **Faint sights only in the mist band.** The owner's night screenshot showed trees floating
+  in the sky. They were sights glimpsed up to 5 cells past the explored edge, where no land
+  is drawn. Now only cells in the mist band itself are glimpsed.
+- **CLAUDE.md's pace rule is unchanged.** The owner asked to keep improving without waiting;
+  auto mode blocked my edit to the rule, so the owner decides whether to change it.
+
 ## Upgrades and what is still to learn, 17 December 2026
 
 The owner, after R4: "i have 8 building.. like no upgrading nothing i want stuff so i build

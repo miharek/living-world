@@ -123,6 +123,24 @@ export const BUILDING_NUMBERS = {
     keeps: 120,
     raised: { stone: 0.1 },
   },
+  // Knowledge a minute, for study (docs/EVOLVE.md, E2). Upgrades to a college and a university.
+  school: { cost: { wood: 50, stone: 25 }, workers: 1, teaches: 3 },
+};
+
+/**
+ * What each study costs in knowledge, and what it gives (docs/EVOLVE.md, E2). A school
+ * teaches 3 a minute, so the first studies take 10 to 20 minutes and the last over an hour.
+ */
+export const RESEARCH = {
+  apprentices: { cost: 30, radius: 1, factor: 1.5 },
+  cropRotation: { cost: 45, radius: 1, factor: 1.25 },
+  cartography: { cost: 45, radius: 3 },
+  carpentry: { cost: 60 },
+  stonework: { cost: 60 },
+  seafaring: { cost: 120 },
+  husbandry: { cost: 120 },
+  forestry: { cost: 120, radius: 2, factor: 1.25 },
+  engineering: { cost: 240 },
 };
 
 /** The numbers in each insight's condition and effect (SPEC section 15). */
@@ -143,6 +161,8 @@ export const INSIGHT_NUMBERS = {
   starPaths: { radius: 5 },
   stonecutters: { stone: 5000 },
   grafting: { food: 5500 },
+  // Any buildings, not huts: a player who builds stone houses must reach schools too.
+  letters: { buildings: 8 },
 };
 
 /**
@@ -330,5 +350,9 @@ export const SIGHTS = {
 /** The share of cells with no find that hold a sight, where one fits. */
 export const SIGHT_CHANCE = 0.07;
 
-/** Sights this far out show as a faint shape in the mist, from this far away. */
-export const SIGHT_GLIMPSE = { from: 15, within: 5 };
+/**
+ * Sights this far out show as a faint shape in the mist, `within` cells of its edge. Only the
+ * mist band itself: past it no land is drawn, and a sight there floated in the sky (the
+ * owner's screenshot, 17 December 2026).
+ */
+export const SIGHT_GLIMPSE = { from: 15, within: 0 };

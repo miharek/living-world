@@ -42,6 +42,10 @@ Milestones M0 to M9, and steps R1 to R4 of the direction change (`docs/REWORK.md
   standing stones, and places that are only worth seeing: great trees, waterfalls, deer
   meadows, herons, old bridges, lookouts, hot springs and caves. The journal in the world
   panel lists them all, with who found each and a way there.
+- Schools (learned once 8 buildings stand) teach knowledge. In the world panel's Research tab
+  you choose what your people study: nine studies so far, each opening buildings sooner or
+  rewarding where things stand, like farms beside farms. A school grows into a college and a
+  university.
 - Every building but a lantern can be upgraded twice in place: a hut grows into a cottage and
   then a house, a woodcutter into a logging camp and a lumber yard. Each level does its work
   once more and needs a helper more. Under the build row, "Still to learn" lists the

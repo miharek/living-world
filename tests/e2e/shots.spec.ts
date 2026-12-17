@@ -172,6 +172,15 @@ test.describe('phone', () => {
     await page.screenshot({ path: 'screenshots/phone-scout.png' });
   });
 
+  test('research', async ({ page }) => {
+    // The grown world's school, a study under way, and what waits (docs/EVOLVE.md, E2).
+    await openSaved(page, at(grown, 12.5));
+    await page.screenshot({ path: 'screenshots/phone-studying.png' });
+    await page.locator('.title-card').tap();
+    await page.getByRole('button', { name: 'Research' }).tap();
+    await page.screenshot({ path: 'screenshots/phone-research.png' });
+  });
+
   test('journal', async ({ page }) => {
     // The grown world's scouts found a few places; their journal, newest first.
     await openSaved(page, at(grown, 12.5));

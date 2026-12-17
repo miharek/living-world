@@ -2,7 +2,7 @@ import { BUILDINGS } from '../sim/buildings';
 import { RESOURCES, type State } from '../sim/state';
 
 /** The save format version. Raising it needs a migration below and a sample in tests/sim/saves. */
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 export type Save = State & { version: number; savedAt: number };
 
@@ -21,6 +21,8 @@ const MIGRATIONS: Record<number, (old: Record<string, unknown>) => Record<string
     explored: (old.reveals as unknown[]).length - 1,
     journal: [],
   }),
+  // Version 6 adds schools and study (docs/EVOLVE.md, E2): nothing taught, nothing studied.
+  5: (old) => ({ ...old, version: 6, knowledge: 0, studying: null, progress: {} }),
 };
 
 export function toSave(state: State, savedAt: number): Save {
@@ -108,6 +110,11 @@ export function fromSave(raw: unknown): { state: State; savedAt: number } {
     Array.isArray(s.gathered.tiles) &&
     s.gathered.tiles.every((k) => typeof k === 'string') &&
     (s.hungryWinter === undefined || (isInt(s.hungryWinter) && (s.hungryWinter as number) >= 0)) &&
+    isNum(s.knowledge) &&
+    (s.knowledge as number) >= 0 &&
+    (s.studying === null || typeof s.studying === 'string') &&
+    isObj(s.progress) &&
+    Object.values(s.progress).every((n) => isNum(n) && n >= 0) &&
     isNum(s.savedAt);
   if (!ok) throw new Error(UNREADABLE);
   const state = structuredClone(s) as unknown as Partial<Save>;

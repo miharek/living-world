@@ -22,6 +22,7 @@ import { boost } from './insights';
 import { ageBoost, type Age } from './lean';
 import { deliver } from './plans';
 import { settle } from './progress';
+import { learn, teaching } from './research';
 import { scout } from './scouts';
 import { revealed } from './world';
 import { noResources, RESOURCES, type Resources, type State } from './state';
@@ -186,7 +187,7 @@ export function advance(state: State, seconds: number): State {
       untilNextDawn(s),
       s.plans.length || s.trips.length ? PLAN_STEP_SECONDS : Infinity,
     );
-    s = settle(deliver(scout(run(s, step))));
+    s = settle(learn(deliver(scout(run(s, step)))));
     left -= step;
   }
   return settle(s);
@@ -250,6 +251,8 @@ function grow(
   return {
     ...next,
     time: state.time + seconds,
+    // Schools teach as fast as their helpers are fed and warm; knowledge has no cap.
+    knowledge: state.knowledge + (teaching(state) * work * seconds) / 60,
     resources: { ...next.resources, food: food.after, wood: wood.after },
     produced: {
       ...next.produced,

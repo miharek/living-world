@@ -88,6 +88,12 @@ export interface State extends Land {
   gathered: { day: number; tiles: string[] };
   /** The year (0 is the first) of the latest winter the food ran out in; absent if never. */
   hungryWinter?: number;
+  /** Knowledge taught and not yet put into a study (docs/EVOLVE.md, E2). */
+  knowledge: number;
+  /** The study knowledge goes to, or null. */
+  studying: string | null;
+  /** Knowledge put into each study so far; kept when another is chosen. */
+  progress: Record<string, number>;
 }
 
 export const noResources = (): Resources => ({ wood: 0, stone: 0, food: 0, supplies: 0 });
@@ -111,5 +117,8 @@ export function newWorld(seed: number): State {
     found: [],
     cleared: [],
     gathered: { day: 0, tiles: [] },
+    knowledge: 0,
+    studying: null,
+    progress: {},
   };
 }
