@@ -142,6 +142,26 @@ test('with a keyboard: Enter closes the intro, arrows look around', async ({ pag
   await expect.poll(async () => (await at()).x, { timeout: 10_000 }).toBeLessThan(before.x - 50);
 });
 
+test('with a keyboard alone: Tab to the map, arrows pick a tile, Enter opens it', async ({
+  page,
+}) => {
+  await open(page);
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(sheet(page)).toHaveAttribute('data-tile', '0,0');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await expect(sheet(page)).not.toHaveAttribute('data-tile', '0,0');
+  const [x, y] = (await sheet(page).getAttribute('data-tile'))!.split(',').map(Number);
+  const at = (t: { x: number; y: number }) =>
+    page.evaluate((t) => (window as unknown as Hooks).screenOf(t.x, t.y), t);
+  // The tile opened is the one shown to the right of the start tile.
+  const start = await at({ x: 0, y: 0 });
+  const next = await at({ x: x!, y: y! });
+  expect(next.x).toBeGreaterThan(start.x + 20);
+  expect(Math.abs(next.y - start.y)).toBeLessThan(12);
+});
+
 test('on a wide screen the sheet is a panel at the side showing every building', async ({
   page,
 }) => {

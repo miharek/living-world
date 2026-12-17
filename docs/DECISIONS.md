@@ -40,7 +40,9 @@ A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hou
   - The second click of a double click does not confirm a removal. Double-clicking a
     build card used to build it and then arm Remove, which had moved under the pointer.
   - Arrow keys or WASD look around and + or - zoom; Enter closes the intro and the away
-    report. Choosing a tile by keyboard is not built: it needs a tile cursor.
+    report. Tab gives the map focus: then the arrows move the hover frame a tile at a time,
+    to the neighbour that shows most nearly in the arrow's direction, and Enter opens it.
+    The frame shows only for keyboard focus, since a tap or click also focuses the map.
   - Find markers are larger and glow more. They do not bob: the scene draws on demand,
     and bobbing would mean drawing every frame.
   - The away report says a store "filled up", not that what was made "was lost", and the

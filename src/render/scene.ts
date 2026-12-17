@@ -135,7 +135,11 @@ export function createScene(
   renderer.shadowMap.type = PCFSoftShadowMap;
   container.append(renderer.domElement);
   renderer.domElement.setAttribute('role', 'img');
-  renderer.domElement.setAttribute('aria-label', 'Your island. Tap a tile to select it.');
+  renderer.domElement.setAttribute(
+    'aria-label',
+    'Your island. Tap a tile to select it, or use the arrow keys and Enter.',
+  );
+  renderer.domElement.tabIndex = 0;
 
   const scene = new Scene();
   const view = createCamera();
@@ -187,6 +191,17 @@ export function createScene(
     step();
   }
 
+  /** Glides, only as far as needed, until a tile shows inside a box of the screen. */
+  function keepInView(
+    tile: { x: number; y: number },
+    { top, bottom, left, right }: { top: number; bottom: number; left: number; right: number },
+  ) {
+    const { x, y } = view.screenOf(tile.x, tile.y);
+    const shift = y > bottom ? y - bottom : y < top ? y - top : 0;
+    const across = x > right ? x - right : x < left ? x - left : 0;
+    glide(across, shift);
+  }
+
   let frames = 0;
   let queued = false;
   function requestRender() {
@@ -231,6 +246,7 @@ export function createScene(
       onTap(height.has(key(tile.x, tile.y)) ? tile : null);
     },
     hover(px, py) {
+      keyed = false;
       const tile = view.tileAt(px, py);
       hoverAt(height.has(key(tile.x, tile.y)) ? tile : null);
     },
@@ -247,6 +263,56 @@ export function createScene(
     ArrowDown: [0, 1],
     s: [0, 1],
   };
+  // With the map focused, the arrows move the hover frame a tile at a time and Enter opens
+  // it. The step is the neighbour that shows most nearly in the arrow's direction.
+  const canvas = renderer.domElement;
+  let cursor = { x: 0, y: 0 };
+  const ARROWS: Record<string, [number, number]> = {
+    ArrowLeft: [-1, 0],
+    ArrowRight: [1, 0],
+    ArrowUp: [0, -1],
+    ArrowDown: [0, 1],
+  };
+  const NEIGHBOURS = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => [dx, dy] as const));
+  const land = (t: { x: number; y: number }) => height.has(key(t.x, t.y));
+  // The frame shows for keyboard focus only: a tap or click also focuses the canvas.
+  let keyed = false;
+  const showCursor = () => {
+    const middle = view.tileAt(container.clientWidth / 2, container.clientHeight / 2);
+    cursor = land(middle) ? middle : { x: 0, y: 0 };
+    keyed = true;
+    hoverAt(cursor);
+  };
+  canvas.addEventListener('focus', () => canvas.matches(':focus-visible') && showCursor());
+  canvas.addEventListener('blur', () => {
+    keyed = false;
+    hoverAt(null);
+  });
+  canvas.addEventListener('keydown', (e) => {
+    const arrow = ARROWS[e.key];
+    if (!keyed && (arrow || e.key === 'Enter' || e.key === ' ')) showCursor();
+    else if (e.key === 'Enter' || e.key === ' ') onTap(cursor);
+    else if (arrow) {
+      const at = view.screenOf(cursor.x, cursor.y);
+      const score = ([dx, dy]: readonly [number, number]) => {
+        const p = view.screenOf(cursor.x + dx, cursor.y + dy);
+        const [sx, sy] = [p.x - at.x, p.y - at.y];
+        return (sx * arrow[0] + sy * arrow[1]) / (Math.hypot(sx, sy) || 1);
+      };
+      const [dx, dy] = NEIGHBOURS.filter(([dx, dy]) =>
+        land({ x: cursor.x + dx, y: cursor.y + dy }),
+      ).reduce((a, b) => (score(b) > score(a) ? b : a), [0, 0] as const);
+      cursor = { x: cursor.x + dx, y: cursor.y + dy };
+      hoverAt(cursor);
+      keepInView(cursor, {
+        top: 120,
+        bottom: container.clientHeight - 120,
+        left: 120,
+        right: container.clientWidth - 120,
+      });
+    } else return;
+    e.preventDefault();
+  });
   addEventListener('keydown', (e) => {
     if (e.target !== document.body || e.metaKey || e.ctrlKey || e.altKey) return;
     const way = KEY_PAN[e.key];
@@ -324,12 +390,7 @@ export function createScene(
 
   return {
     screenOf: (x, y) => view.screenOf(x, y),
-    keepInView(tile, { top, bottom, left, right }) {
-      const { x, y } = view.screenOf(tile.x, tile.y);
-      const shift = y > bottom ? y - bottom : y < top ? y - top : 0;
-      const across = x > right ? x - right : x < left ? x - left : 0;
-      glide(across, shift);
-    },
+    keepInView,
     centerOn(tile, instant) {
       const { x, y } = view.screenOf(tile.x, tile.y);
       glide(x - container.clientWidth / 2, y - container.clientHeight / 2, instant);
