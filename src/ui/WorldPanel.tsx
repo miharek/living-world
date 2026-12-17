@@ -13,7 +13,7 @@ import { hunger, warmth } from '../sim/economy';
 import { INSIGHTS, learnedWhen, nextHint, unlocked } from '../sim/insights';
 import { PROJECTS, studyable, teaching } from '../sim/research';
 import { AGE_NAMES, lean, type Age } from '../sim/lean';
-import { RESOURCES, type State } from '../sim/state';
+import { known, RESOURCES, type State } from '../sim/state';
 import { clock } from '../sim/time';
 import { key, revealedTiles, worldName } from '../sim/world';
 import { Modal } from './Modal';
@@ -235,7 +235,7 @@ function Ledger({ state: s }: Props) {
           </tr>
         </thead>
         <tbody>
-          {RESOURCES.map((res) => (
+          {RESOURCES.filter((res) => known(s, res)).map((res) => (
             <tr key={res}>
               <th>
                 <Icon res={res} /> {capital(res)}

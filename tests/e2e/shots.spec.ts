@@ -1,7 +1,7 @@
 import { test, type Page } from '@playwright/test';
 import { DAY_SECONDS, START_HOUR } from '../../src/balance';
 import { toSave } from '../../src/save/format';
-import { newWorld, type State } from '../../src/sim/state';
+import { newWorld, noResources, type State } from '../../src/sim/state';
 import { apply } from '../../src/sim/actions';
 import { advance } from '../../src/sim/economy';
 import { canBuild } from '../../src/sim/buildings';
@@ -179,6 +179,29 @@ test.describe('phone', () => {
     await page.locator('.title-card').tap();
     await page.getByRole('button', { name: 'Research' }).tap();
     await page.screenshot({ path: 'screenshots/phone-research.png' });
+  });
+
+  test('bricks', async ({ page }) => {
+    // docs/LOOP.md, cycle 1: a kiln and a short street of brick houses by the start.
+    let s: State = {
+      ...newWorld(1),
+      insights: ['clay'],
+      resources: { ...noResources(), wood: 2000, stone: 2000, food: 500, bricks: 400 },
+    };
+    for (const type of ['hut', 'kiln', 'brick-house', 'brick-house', 'brick-house'] as const) {
+      const land = revealed(s);
+      const at = [...land]
+        .map((k) => k.split(',').map(Number) as [number, number])
+        .filter(([x, y]) => canBuild(s, type, x, y, land) === null)
+        .sort((p, q) => Math.hypot(...p) - Math.hypot(...q))[0]!;
+      const result = apply(s, { type: 'build', building: type, x: at[0], y: at[1] });
+      if (!result.ok) throw new Error(result.reason);
+      s = result.state;
+    }
+    await openSaved(page, at(s, 12.5));
+    await page.screenshot({ path: 'screenshots/phone-bricks-day.png' });
+    await openSaved(page, at(s, 22));
+    await page.screenshot({ path: 'screenshots/phone-bricks-night.png' });
   });
 
   test('journal', async ({ page }) => {

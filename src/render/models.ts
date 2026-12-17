@@ -137,6 +137,11 @@ const log = (x: number, y: number, z: number) =>
     P.plank,
   );
 
+/** Fired brick, its shade, and the slate of a brick house's roof (docs/LOOP.md, cycle 1). */
+const BRICK = '#B5523B';
+const BRICK_SHADE = '#8C3A28';
+const SLATE = '#5A6470';
+
 export const buildingModels = {
   hut: () => merge(...house(0.42, 0.3, 0, 0, P.roofs[0])),
   woodcutter: () =>
@@ -316,6 +321,29 @@ export const buildingModels = {
       box(0.02, 0.24, 0.02, 0, 1.0, 0, P.trunk),
       box(0.14, 0.08, 0.01, 0.07, 1.14, 0, P.roofs[2]),
     ),
+  // A domed kiln of brick with its chimney, and fired bricks stacked beside it (cycle 1).
+  kiln: () =>
+    merge(
+      paint(
+        new SphereGeometry(0.27, 12, 7, 0, Math.PI * 2, 0, Math.PI / 2).translate(-0.04, 0, -0.04),
+        BRICK,
+        BRICK_SHADE,
+      ),
+      box(0.14, 0.11, 0.02, -0.04, 0, 0.225, P.trunk),
+      box(0.09, 0.62, 0.09, 0.16, 0, -0.2, BRICK_SHADE, BRICK),
+      box(0.11, 0.03, 0.11, 0.16, 0.62, -0.2, P.stone[1]),
+    ),
+  // Red brick walls, white trim and a slate roof: a brick street looks unlike a wooden one.
+  'brick-house': () =>
+    merge(
+      box(0.46, 0.36, 0.42, 0, 0, 0, BRICK, BRICK_SHADE),
+      box(0.48, 0.03, 0.44, 0, 0.36, 0, P.walls),
+      box(0.13, 0.22, 0.02, 0, 0, 0.21, P.trunk),
+      box(0.09, 0.09, 0.02, -0.14, 0.18, 0.21, P.light),
+      box(0.09, 0.09, 0.02, 0.14, 0.18, 0.21, P.light),
+      prism(0.46, 0.44, 0, 0.39, 0, SLATE),
+      box(0.06, 0.18, 0.06, 0.14, 0.5, -0.1, BRICK_SHADE, BRICK),
+    ),
   // A schoolhouse with a bell tower at one end (docs/EVOLVE.md, E2).
   school: () =>
     merge(
@@ -361,6 +389,12 @@ export const pieces = {
     model: () => box(0.08, 0.075, 0.08, 0, 0, 0, P.crate, P.plank),
     across: 0.09,
     up: 0.075,
+  },
+  // A small stack of fired bricks (docs/LOOP.md, cycle 1).
+  bricks: {
+    model: () => box(0.11, 0.045, 0.06, 0, 0, 0, BRICK, BRICK_SHADE),
+    across: 0.068,
+    up: 0.046,
   },
 };
 

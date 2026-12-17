@@ -49,6 +49,7 @@ const MAKERS: Record<Resource, string> = {
   stone: 'A quarry cuts it.',
   food: 'A fishing dock or a farm makes it.',
   supplies: 'An explorer camp makes them.',
+  bricks: 'A kiln fires them.',
 };
 
 /**

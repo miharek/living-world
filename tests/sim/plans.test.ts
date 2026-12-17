@@ -5,11 +5,11 @@ import { apply } from '../../src/sim/actions';
 import { canBuild, costOf, staffed } from '../../src/sim/buildings';
 import { advance, effectiveRates, helpers } from '../../src/sim/economy';
 import { needOf, readyIn, planReady } from '../../src/sim/plans';
-import { newWorld, type State } from '../../src/sim/state';
+import { noResources, newWorld, type State } from '../../src/sim/state';
 import { season } from '../../src/sim/time';
 import { must, near, place, rich, spot } from './helpers';
 
-const empty = { wood: 0, stone: 0, food: 0, supplies: 0 };
+const empty = noResources();
 const grass = (s: State) =>
   spot(
     s,

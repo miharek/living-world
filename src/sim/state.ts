@@ -1,10 +1,16 @@
-import { START, START_RESOURCES } from '../balance';
+import { BUILDING_NUMBERS, START, START_RESOURCES } from '../balance';
 import type { BuildingId } from './buildings';
 import { findStart, type Land } from './world';
 
-export type Resource = 'wood' | 'stone' | 'food' | 'supplies';
+/**
+ * Every resource, in the order the bar shows them. A material is added here alone: empty
+ * stocks, caps and saves are built from this list (docs/LOOP.md, the ladder).
+ */
+export const RESOURCES = ['wood', 'stone', 'food', 'supplies', 'bricks'] as const;
+export type Resource = (typeof RESOURCES)[number];
 export type Resources = Record<Resource, number>;
-export const RESOURCES: Resource[] = ['wood', 'stone', 'food', 'supplies'];
+/** The four every world has from the start; materials join them as the world climbs. */
+export const BASICS: readonly Resource[] = ['wood', 'stone', 'food', 'supplies'];
 
 /** A building on the map. Its type id is written into saves and never changes meaning. */
 export interface Placed {
@@ -96,7 +102,20 @@ export interface State extends Land {
   progress: Record<string, number>;
 }
 
-export const noResources = (): Resources => ({ wood: 0, stone: 0, food: 0, supplies: 0 });
+export const noResources = (): Resources =>
+  Object.fromEntries(RESOURCES.map((res) => [res, 0])) as Resources;
+
+/** Whether the player knows a resource: a basic, or a material they have or something makes. */
+export function known(state: State, res: Resource): boolean {
+  return (
+    BASICS.includes(res) ||
+    state.resources[res] > 0 ||
+    state.produced[res] > 0 ||
+    state.buildings.some(
+      (b) => res in ((BUILDING_NUMBERS[b.type] as { produces?: object }).produces ?? {}),
+    )
+  );
+}
 
 /** A new world: start tile found, start area revealed, starting resources. */
 export function newWorld(seed: number): State {

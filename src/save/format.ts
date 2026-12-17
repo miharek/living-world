@@ -2,7 +2,7 @@ import { BUILDINGS } from '../sim/buildings';
 import { RESOURCES, type State } from '../sim/state';
 
 /** The save format version. Raising it needs a migration below and a sample in tests/sim/saves. */
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 export type Save = State & { version: number; savedAt: number };
 
@@ -23,6 +23,13 @@ const MIGRATIONS: Record<number, (old: Record<string, unknown>) => Record<string
   }),
   // Version 6 adds schools and study (docs/EVOLVE.md, E2): nothing taught, nothing studied.
   5: (old) => ({ ...old, version: 6, knowledge: 0, studying: null, progress: {} }),
+  // Version 7 adds bricks (docs/LOOP.md, cycle 1): none in store, none ever made.
+  6: (old) => ({
+    ...old,
+    version: 7,
+    resources: { ...(old.resources as object), bricks: 0 },
+    produced: { ...(old.produced as object), bricks: 0 },
+  }),
 };
 
 export function toSave(state: State, savedAt: number): Save {
@@ -49,7 +56,7 @@ export function fromSave(raw: unknown): { state: State; savedAt: number } {
   const some = (r: unknown) =>
     isObj(r) &&
     Object.entries(r).every(
-      ([res, n]) => (RESOURCES as string[]).includes(res) && isNum(n) && n >= 0,
+      ([res, n]) => (RESOURCES as readonly string[]).includes(res) && isNum(n) && n >= 0,
     );
   const point = (p: unknown) => isObj(p) && isInt(p.x) && isInt(p.y);
   const cell = (c: unknown) => Array.isArray(c) && c.length === 2 && c.every(isInt);

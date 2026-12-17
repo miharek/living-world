@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { apply } from '../../src/sim/actions';
 import { awayReport, explorations, exploreCost } from '../../src/sim/explore';
 import { advance, caps } from '../../src/sim/economy';
-import { newWorld, type State } from '../../src/sim/state';
+import { noResources, newWorld, type State } from '../../src/sim/state';
 import { nights } from '../../src/sim/time';
 import { disc, frontier, key, revealed } from '../../src/sim/world';
 import { must, place, rich, spot } from './helpers';
@@ -69,7 +69,7 @@ describe('away report', () => {
     // 150 below the wood cap, which the woodcutter's own storage raises (Review 14).
     const state: State = {
       ...built,
-      resources: { wood: caps(built).wood - 150, stone: 0, food: 0, supplies: 0 },
+      resources: { ...noResources(), wood: caps(built).wood - 150, stone: 0, food: 0, supplies: 0 },
       insights: [],
     };
     const later = advance(state, 3600);
@@ -79,7 +79,7 @@ describe('away report', () => {
       fed: false,
       burned: 0,
       cold: false,
-      gained: { wood: 150, stone: 0, food: 0, supplies: 0 },
+      gained: { wood: 150, stone: 0, food: 0, supplies: 0, bricks: 0 },
       nights: 7,
       // The first night brings lanterns, the sixth preserving.
       learned: ['lanterns', 'preserving'],
@@ -98,7 +98,7 @@ describe('away report', () => {
 
   it('names the plans that were finished, in the order they were', () => {
     let s = place(place(rich(), 'hut'), 'woodcutter');
-    s = { ...s, resources: { wood: 0, stone: 20, food: 500, supplies: 0 } };
+    s = { ...s, resources: { ...noResources(), wood: 0, stone: 20, food: 500, supplies: 0 } };
     const free = (w: State) =>
       spot(
         w,

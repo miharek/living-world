@@ -54,7 +54,7 @@ export const PLAN_STEP_SECONDS = 30;
 export const DAY_SECONDS = 8 * 60;
 
 /** Resources a new world starts with (SPEC section 10). */
-export const START_RESOURCES = { wood: 60, stone: 10, food: 30, supplies: 12 };
+export const START_RESOURCES = { wood: 60, stone: 10, food: 30, supplies: 12, bricks: 0 };
 
 /** Each raise of a landmark costs this many times the one before, from its building cost. */
 export const RAISE_GROWTH = 2;
@@ -125,6 +125,9 @@ export const BUILDING_NUMBERS = {
   },
   // Knowledge a minute, for study (docs/EVOLVE.md, E2). Upgrades to a college and a university.
   school: { cost: { wood: 50, stone: 25 }, workers: 1, teaches: 3 },
+  // Fire and craft (docs/LOOP.md, cycle 1): clay from the shore, fired into bricks.
+  kiln: { cost: { wood: 40, stone: 20 }, workers: 1, produces: { bricks: 4 } },
+  'brick-house': { cost: { bricks: 40, wood: 20 }, homes: 5 },
 };
 
 /**
@@ -141,6 +144,7 @@ export const RESEARCH = {
   husbandry: { cost: 120 },
   forestry: { cost: 120, radius: 2, factor: 1.25 },
   engineering: { cost: 240 },
+  pottery: { cost: 60 },
 };
 
 /** The numbers in each insight's condition and effect (SPEC section 15). */
@@ -163,6 +167,8 @@ export const INSIGHT_NUMBERS = {
   grafting: { food: 5500 },
   // Any buildings, not huts: a player who builds stone houses must reach schools too.
   letters: { buildings: 8 },
+  clay: { docks: 3 },
+  kilns: { masons: 1 },
 };
 
 /**

@@ -4,7 +4,7 @@ import { caps, effectiveRates, helpers, hunger, warmth } from '../sim/economy';
 import { AGE_NAMES, type Age } from '../sim/lean';
 import { needOf } from '../sim/plans';
 import { PROJECTS, teaching } from '../sim/research';
-import { RESOURCES, type State } from '../sim/state';
+import { BASICS, known, RESOURCES, type Resource, type State } from '../sim/state';
 import { clock, phaseAt, season } from '../sim/time';
 import { Icon } from './Cost';
 import { capital, num, short } from './text';
@@ -31,6 +31,35 @@ export function TopBar(props: {
   // Buildings that need a helper and have none: said here so they are never missed.
   const idle = idleOf(s).filter(Boolean).length;
   const study = PROJECTS.find((p) => p.id === s.studying);
+  const cell = (res: Resource) => {
+    const amount = Math.floor(s.resources[res]);
+    // An empty store that plans are taking from is filling them, not idle: say so.
+    const toPlans =
+      amount < 1 && rate[res] > 0 && s.plans.some((_, i) => (needOf(s, i)[res] ?? 0) > 0);
+    return (
+      <span
+        key={res}
+        class={amount >= cap[res] ? 'cell is-full' : 'cell'}
+        data-testid={`stock-${res}`}
+      >
+        <span class="label">
+          <Icon res={res} />
+          {capital(res)}
+        </span>
+        <span class="amount">
+          {short(amount)}
+          <small>/{short(cap[res])}</small>
+        </span>
+        <span class={rate[res] < 0 ? 'rate is-falling' : 'rate'}>
+          {toPlans
+            ? 'into plans'
+            : rate[res]
+              ? `${rate[res] > 0 ? '+' : '−'}${num(Math.abs(rate[res]))}/min`
+              : '\u00a0'}
+        </span>
+      </span>
+    );
+  };
   return (
     <header class="top">
       <button
@@ -63,35 +92,7 @@ export function TopBar(props: {
       </button>
       {/* No label, so a screen reader reads the amounts themselves. */}
       <button class="card resource-bar" onClick={props.ledger}>
-        {RESOURCES.map((res) => {
-          const amount = Math.floor(s.resources[res]);
-          // An empty store that plans are taking from is filling them, not idle: say so.
-          const toPlans =
-            amount < 1 && rate[res] > 0 && s.plans.some((_, i) => (needOf(s, i)[res] ?? 0) > 0);
-          return (
-            <span
-              key={res}
-              class={amount >= cap[res] ? 'cell is-full' : 'cell'}
-              data-testid={`stock-${res}`}
-            >
-              <span class="label">
-                <Icon res={res} />
-                {capital(res)}
-              </span>
-              <span class="amount">
-                {short(amount)}
-                <small>/{short(cap[res])}</small>
-              </span>
-              <span class={rate[res] < 0 ? 'rate is-falling' : 'rate'}>
-                {toPlans
-                  ? 'into plans'
-                  : rate[res]
-                    ? `${rate[res] > 0 ? '+' : '−'}${num(Math.abs(rate[res]))}/min`
-                    : '\u00a0'}
-              </span>
-            </span>
-          );
-        })}
+        {BASICS.map(cell)}
         <span class="cell">
           <span class="label">Helpers</span>
           <span class="amount" data-testid="bar-helpers">
@@ -102,6 +103,8 @@ export function TopBar(props: {
             {idle ? `${idle} idle` : '\u00a0'}
           </span>
         </span>
+        {/* Materials join the grid, five to a row, once the player knows them. */}
+        {RESOURCES.filter((res) => !BASICS.includes(res) && known(s, res)).map(cell)}
       </button>
     </header>
   );

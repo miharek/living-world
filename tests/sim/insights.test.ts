@@ -12,7 +12,7 @@ import {
   unlocked,
   learnedWhen,
 } from '../../src/sim/insights';
-import { newWorld, type State } from '../../src/sim/state';
+import { noResources, newWorld, type State } from '../../src/sim/state';
 import { disc, revealed, terrain } from '../../src/sim/world';
 import { effectText, num, placeReasons } from '../../src/ui/text';
 import { must, near, place, rich, spot } from './helpers';
@@ -24,7 +24,7 @@ const fired = (s: State, id: string) => s.insights.filter((i) => i === id).lengt
 const bare = (): State => ({ ...rich(), insights: [] });
 
 describe('insights', () => {
-  it('are the seventeen of SPEC section 15 and the studies, each with a toast and a hint', () => {
+  it('are the nineteen of SPEC section 15 and the studies, each with a toast and a hint', () => {
     expect(INSIGHTS.map((i) => i.id)).toEqual([
       'stilts',
       'saw-blades',
@@ -43,6 +43,8 @@ describe('insights', () => {
       'star-paths',
       'stonecutters',
       'grafting',
+      'clay',
+      'kilns',
       'apprentices',
       'crop-rotation',
       'cartography',
@@ -52,6 +54,7 @@ describe('insights', () => {
       'husbandry',
       'forestry',
       'engineering',
+      'pottery',
     ]);
     for (const i of INSIGHTS) {
       expect(i.toast, i.id).toMatch(/^[A-Z].*\.$/);
@@ -127,7 +130,10 @@ describe('insights', () => {
   });
 
   it('map making: fires after 6 explorations, and exploring then reveals radius 3', () => {
-    let s: State = { ...newWorld(1), resources: { wood: 0, stone: 0, food: 0, supplies: 150 } };
+    let s: State = {
+      ...newWorld(1),
+      resources: { ...noResources(), wood: 0, stone: 0, food: 0, supplies: 150 },
+    };
     expect(exploreRadius(s)).toBe(2);
     const targets: [number, number][] = [
       [4, 0],
@@ -164,7 +170,7 @@ describe('insights', () => {
     let s: State = {
       ...bare(),
       reveals: [[0, 0, 30]],
-      resources: { wood: 0, stone: 0, food: 0, supplies: 0 },
+      resources: { ...noResources(), wood: 0, stone: 0, food: 0, supplies: 0 },
     };
     const finds = disc(0, 0, 30).filter(([x, y]) => findHere(s, x, y));
     finds.slice(0, 3).forEach(([x, y], i) => {
@@ -172,7 +178,7 @@ describe('insights', () => {
       // Emptied after each search: far finds fill the stores, and a find waits while they are full.
       s = {
         ...must(s, { type: 'search', x, y }),
-        resources: { wood: 0, stone: 0, food: 0, supplies: 0 },
+        resources: { ...noResources(), wood: 0, stone: 0, food: 0, supplies: 0 },
       };
     });
     expect(fired(s, 'old-stories')).toBe(1);
@@ -180,7 +186,10 @@ describe('insights', () => {
   });
 
   it('granaries: fires when 1,500 food has been made, and unlocks the granary', () => {
-    const s = { ...bare(), produced: { wood: 0, stone: 0, food: 1499, supplies: 0 } };
+    const s = {
+      ...bare(),
+      produced: { ...noResources(), wood: 0, stone: 0, food: 1499, supplies: 0 },
+    };
     expect(fired(discover(s), 'granaries')).toBe(0);
     const more = discover({ ...s, produced: { ...s.produced, food: 1500 } });
     expect(fired(more, 'granaries')).toBe(1);
@@ -189,7 +198,10 @@ describe('insights', () => {
 
   // Review 15: nothing new came after minute 95. These two come in the third hour.
   it("stonecutters: fires when 5,000 stone has been made, and unlocks the mason's yard", () => {
-    const s = { ...bare(), produced: { wood: 0, stone: 4999, food: 0, supplies: 0 } };
+    const s = {
+      ...bare(),
+      produced: { ...noResources(), wood: 0, stone: 4999, food: 0, supplies: 0 },
+    };
     expect(fired(discover(s), 'stonecutters')).toBe(0);
     const more = discover({ ...s, produced: { ...s.produced, stone: 5000 } });
     expect(fired(more, 'stonecutters')).toBe(1);
@@ -197,7 +209,10 @@ describe('insights', () => {
   });
 
   it('grafting: fires when 5,500 food has been made, and unlocks the orchard', () => {
-    const s = { ...bare(), produced: { wood: 0, stone: 0, food: 5499, supplies: 0 } };
+    const s = {
+      ...bare(),
+      produced: { ...noResources(), wood: 0, stone: 0, food: 5499, supplies: 0 },
+    };
     expect(fired(discover(s), 'grafting')).toBe(0);
     const more = discover({ ...s, produced: { ...s.produced, food: 5500 } });
     expect(fired(more, 'grafting')).toBe(1);
@@ -212,7 +227,10 @@ describe('insights', () => {
   });
 
   it('great works: fires when 25 buildings stand, and unlocks the three landmarks', () => {
-    let s: State = { ...bare(), resources: { wood: 5000, stone: 5000, food: 5000, supplies: 0 } };
+    let s: State = {
+      ...bare(),
+      resources: { ...noResources(), wood: 5000, stone: 5000, food: 5000, supplies: 0 },
+    };
     for (let i = 0; i < 24; i++) s = place(s, 'hut');
     expect(fired(s, 'great-works')).toBe(0);
     expect(unlocked(s, 'lighthouse')).toBe(false);

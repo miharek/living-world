@@ -1,6 +1,6 @@
 import { apply, type Action } from '../../src/sim/actions';
 import { BUILDINGS, type BuildingId } from '../../src/sim/buildings';
-import { newWorld, type State } from '../../src/sim/state';
+import { noResources, newWorld, type State } from '../../src/sim/state';
 import { findHere } from '../../src/sim/finds';
 import { AROUND, disc, key, revealed, terrain, type Terrain } from '../../src/sim/world';
 
@@ -17,6 +17,7 @@ export const UNLOCKING = [
   'stonecutters',
   'grafting',
   'letters',
+  'clay',
 ];
 
 /**
@@ -27,7 +28,14 @@ export function rich(seed = 1, amount = 1000): State {
   return {
     ...newWorld(seed),
     reveals: [[0, 0, 25]],
-    resources: { wood: amount, stone: amount, food: amount, supplies: amount },
+    resources: {
+      ...noResources(),
+      wood: amount,
+      stone: amount,
+      food: amount,
+      supplies: amount,
+      bricks: amount,
+    },
     insights: [...UNLOCKING],
   };
 }

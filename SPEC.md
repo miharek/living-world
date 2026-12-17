@@ -353,6 +353,25 @@ Rules:
   works there: "Cuts wood in the forest beside it. A helper works here." Rates
   and bonuses are under a Details control, closed by default.
 
+## 11b. Materials and bricks (docs/LOOP.md, cycle 1)
+
+- Resources are one list in `sim/state.ts`, `RESOURCES`. A material is added there alone:
+  empty stocks, caps and saves come from the list. The four basics (wood, stone, food,
+  supplies) are always known. A material is known once the player has some, has ever made
+  some, or has a building that makes it.
+- The resource bar shows the basics and helpers, then each known material. On a phone the
+  bar is a grid five cells wide, so materials make a second row. On a screen 720 px or wider
+  every cell sits in one row.
+- Bricks are the first material. The kiln (40 wood, 20 stone, one helper, on grass or sand
+  with water beside it) makes 4 bricks a minute. It upgrades to a double kiln and a
+  brickworks. The brick house (40 bricks, 20 wood) is home for 5, and upgrades to a brick
+  terrace and a townhouse. Both are drawn in red brick; the house has a slate roof, a lit
+  window at night, and the kiln's fire mouth glows.
+- Both are learned three ways: Clay when 3 fishing docks stand, Kilns when a mason's yard
+  stands, or the study Pottery (60 knowledge). Bricks keep their base cap and the kiln's
+  own store; storehouses do not hold them.
+- Save version 7 adds bricks to the stores and to what was made, both 0.
+
 ## 11a. Clearing land
 
 The player can clear a forest or rock tile to grass, to make room for building,

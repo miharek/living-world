@@ -5,7 +5,7 @@ import {
   PRODUCER_STORE_MINUTES,
   SURROUNDINGS,
 } from '../balance';
-import type { Placed, Resource, State } from './state';
+import { RESOURCES, type Placed, type Resource, type State } from './state';
 import { findHere } from './finds';
 import { unlocked } from './insights';
 import { AROUND, key, revealed, terrain, type Terrain } from './world';
@@ -124,6 +124,17 @@ const RULES: Record<BuildingId, Rules> = {
   school: {
     name: 'School',
     does: 'Children learn letters here, and what they learn becomes knowledge for study.',
+    placedOn: ['grass', 'sand'],
+  },
+  kiln: {
+    name: 'Kiln',
+    does: "Digs clay at the water's edge and fires it into bricks.",
+    placedOn: ['grass', 'sand'],
+    needsNearby: 'water',
+  },
+  'brick-house': {
+    name: 'Brick house',
+    does: 'A warm brick home where five helpers live.',
     placedOn: ['grass', 'sand'],
   },
 };
@@ -288,6 +299,8 @@ export const GROWN: Partial<Record<BuildingId, [string, string]>> = {
   granary: ['Barn', 'Great barn'],
   harbour: ['Port', 'Great port'],
   school: ['College', 'University'],
+  kiln: ['Double kiln', 'Brickworks'],
+  'brick-house': ['Brick terrace', 'Townhouse'],
 };
 
 /** A building's name as it stands: "Cottage" for a hut upgraded once. */
@@ -304,7 +317,10 @@ export const workersOf = (b: Placed) =>
 
 /** The most of each resource the stores hold: the base cap plus every building's storage. */
 export function caps(state: State): Record<Resource, number> {
-  const cap = { wood: BASE_CAP, stone: BASE_CAP, food: BASE_CAP, supplies: BASE_CAP };
+  const cap = Object.fromEntries(RESOURCES.map((res) => [res, BASE_CAP])) as Record<
+    Resource,
+    number
+  >;
   const minutes = state.buildings.reduce(
     (m, b) => m + BUILDINGS[b.type].keeps * level(b),
     PRODUCER_STORE_MINUTES,

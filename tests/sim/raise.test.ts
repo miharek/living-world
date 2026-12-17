@@ -7,12 +7,13 @@ import { ageBoost } from '../../src/sim/lean';
 import type { State } from '../../src/sim/state';
 import { roomHint } from '../../src/ui/text';
 import { must, place, rich } from './helpers';
+import { noResources } from '../../src/sim/state';
 
 // Review 14: late stores overflow with nothing worth spending on. A landmark can be raised,
 // each level costing twice the last and adding its own effect once more.
 const plenty = (s: State): State => ({
   ...s,
-  resources: { wood: 1e6, stone: 1e6, food: 1e6, supplies: 1e6 },
+  resources: { ...noResources(), wood: 1e6, stone: 1e6, food: 1e6, supplies: 1e6 },
 });
 const landmark = (type: 'tower' | 'long-hall' | 'lighthouse') => {
   const s = plenty(place(place(rich(), 'hut'), type));
@@ -52,7 +53,7 @@ describe('raising a landmark', () => {
     const tower = landmark('tower');
     const quarried = place(tower.s, 'quarry');
     const at = tower.at;
-    expect(raisedBonus(quarried)).toEqual({ wood: 0, stone: 0, food: 0, supplies: 0 });
+    expect(raisedBonus(quarried)).toEqual({ wood: 0, stone: 0, food: 0, supplies: 0, bricks: 0 });
     const twice = raise(raise(quarried, at), at);
     expect(raisedBonus(twice).stone).toBeCloseTo(0.2);
     expect(rates(twice).stone / rates(quarried).stone).toBeCloseTo(1.2);
@@ -62,6 +63,7 @@ describe('raising a landmark', () => {
       stone: 0.05,
       food: 0.05,
       supplies: 0.05,
+      bricks: 0,
     });
     const light = landmark('lighthouse');
     expect(raisedBonus(raise(light.s, light.at)).supplies).toBeCloseTo(0.1);

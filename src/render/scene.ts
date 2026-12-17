@@ -30,7 +30,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SCOUT, SIGHTS } from '../balance';
 import { BUILDINGS, workersOf } from '../sim/buildings';
 import { hash2 } from '../sim/hash';
-import { RESOURCES, type Placed, type Resource } from '../sim/state';
+import { noResources, RESOURCES, type Placed, type Resource } from '../sim/state';
 import type { Season } from '../sim/time';
 import { key, type Terrain, type Tile } from '../sim/world';
 import { createCamera, START_YAW } from './camera';
@@ -69,6 +69,10 @@ const LIGHTS: Partial<Record<Placed['type'], [number, number, number]>> = {
   lighthouse: [0, 1.285, 0],
   'long-hall': [0.28, 0.19, 0.24],
   tower: [0.08, 0.6, 0.22],
+  school: [0.2, 0.46, -0.1],
+  // The kiln's fire mouth glows at night; a brick house's front window (docs/LOOP.md, cycle 1).
+  kiln: [-0.04, 0.06, 0.22],
+  'brick-house': [0.14, 0.22, 0.22],
 };
 
 /** Where each worker stands, from the building's centre; anything else uses WORK_SPOT. */
@@ -324,7 +328,7 @@ export function createScene(
   let placed: Placed[] = [];
   let idleNow: boolean[] = [];
   let plansNow: PlanView[] = [];
-  let stockNow: Record<Resource, number> = { wood: 0, stone: 0, food: 0, supplies: 0 };
+  let stockNow: Record<Resource, number> = noResources();
   let findsNow: Find[] = [];
   let chosen: { x: number; y: number } | null = null;
   let hoverTile: { x: number; y: number } | null = null;
@@ -1211,7 +1215,10 @@ export function createScene(
 
   /** Stock where it is kept: a pile at each store and producer, sized by how full it is. */
   function placePiles() {
-    const spots: Record<Resource, Matrix4[]> = { wood: [], stone: [], food: [], supplies: [] };
+    const spots = Object.fromEntries(RESOURCES.map((res) => [res, []])) as unknown as Record<
+      Resource,
+      Matrix4[]
+    >;
     for (const b of placed) {
       // Buildings on the water keep nothing on deck.
       if (terrainOf.get(key(b.x, b.y)) === 'water') continue;

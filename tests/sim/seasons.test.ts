@@ -15,6 +15,7 @@ import type { State } from '../../src/sim/state';
 import { season } from '../../src/sim/time';
 import { fromSave, toSave } from '../../src/save/format';
 import { place, rich } from './helpers';
+import { noResources } from '../../src/sim/state';
 
 /** Seconds from the start of a world to midnight before `day` (day 1 is the first). */
 const dayStarts = (day: number) => ((24 * (day - 1) - START_HOUR) / 24) * DAY_SECONDS;
@@ -124,7 +125,7 @@ describe('hunger', () => {
   it('never takes anything away: buildings stay and no resource drops below zero', () => {
     const s = cutters(0);
     const later = advance(
-      { ...s, resources: { wood: 0, stone: 0, food: 0, supplies: 0 } },
+      { ...s, resources: { ...noResources(), wood: 0, stone: 0, food: 0, supplies: 0 } },
       8 * 3600,
     );
     expect(later.buildings).toEqual(s.buildings);
@@ -135,7 +136,10 @@ describe('hunger', () => {
 it('one large step equals many small ones across seasons and hunger', () => {
   const s = place(place(place(place(rich(), 'hut'), 'farm'), 'woodcutter'), 'hut');
   // Winter: four people eat 4.5 a minute and the farm makes 1.25, so 5 food lasts 2 minutes.
-  const start = on({ ...s, resources: { wood: 0, stone: 0, food: 5, supplies: 0 } }, 10);
+  const start = on(
+    { ...s, resources: { ...noResources(), wood: 0, stone: 0, food: 5, supplies: 0 } },
+    10,
+  );
   const seconds = 4 * DAY_SECONDS;
   let small = start;
   for (let i = 0; i < seconds / 2; i++) small = advance(small, 2);
@@ -258,7 +262,10 @@ describe('firewood', () => {
 
   it('one large step equals many small ones as food and wood run out', () => {
     const s = place(place(place(place(rich(), 'hut'), 'farm'), 'quarry'), 'hut');
-    const start = on({ ...s, resources: { wood: 30, stone: 0, food: 8, supplies: 0 } }, 10);
+    const start = on(
+      { ...s, resources: { ...noResources(), wood: 30, stone: 0, food: 8, supplies: 0 } },
+      10,
+    );
     let small = start;
     for (let i = 0; i < 1200; i++) small = advance(small, 2);
     const large = advance(start, 2400);

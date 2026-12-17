@@ -2,6 +2,22 @@
 
 A short log of decisions made while building. Newest milestone first.
 
+## Loop cycle 1, bricks (Evolve), 17 December 2026
+
+- **Materials are a list.** Every material from here on is one entry in `RESOURCES`. Tests
+  build full stocks from `noResources()` so a new material needs no test edits. Knowledge
+  stays a pool, as decided for schools.
+- **The bar at 390 px:** a grid five cells wide, so materials fill second and later rows,
+  and only once known. On a wide screen every cell sits in one row. LOOP.md section 8 asked
+  for this to be decided and logged.
+- **Two leans reach bricks:** water (3 docks: clay at the shore) and stone (a mason's yard).
+  Growth worlds and anyone else can study pottery. The kiln is not added to any lean, so
+  the ages and their 30% bonus are unchanged.
+- **"Still to learn" names the first way and the study, not every way.** Shortcut: with
+  three or more ways, the text would need a list; done when a building has a third
+  insight.
+- **The long hall's raise stays on the four basics**, as before.
+
 ## The growing loop, 17 December 2026
 
 The owner wrote `docs/LOOP.md` and set the goal: "Grow Living World in a loop by following

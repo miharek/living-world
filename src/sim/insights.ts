@@ -189,6 +189,24 @@ export const INSIGHTS: Insight[] = [
     toast: 'Your people learned to graft fruit trees at the forest edge.',
     hint: 'The wild apples by the forest are small but sweet.',
   },
+  // Fire and craft (docs/LOOP.md, cycle 1): two ways to bricks, one for each lean that
+  // meets clay, and pottery for the rest.
+  {
+    id: 'clay',
+    name: 'Clay',
+    when: { standing: 'dock', count: N.clay.docks },
+    effect: { unlock: ['kiln', 'brick-house'] },
+    toast: "Your people found clay at the water's edge, and fire makes it hard.",
+    hint: 'The fishers come home with grey mud to their knees.',
+  },
+  {
+    id: 'kilns',
+    name: 'Kilns',
+    when: { standing: 'mason', count: N.kilns.masons },
+    effect: { unlock: ['kiln', 'brick-house'] },
+    toast: "The clay around the masons' fires has baked as hard as stone.",
+    hint: 'The ground by the forge is baked hard.',
+  },
   // Studies (docs/EVOLVE.md, E2): learned by knowledge from schools, in the order the player
   // chooses. Some open buildings sooner than waiting for them; some reward where things stand.
   {
@@ -286,6 +304,15 @@ export const INSIGHTS: Insight[] = [
     hint: 'Wood and stone together raise what neither can alone.',
     does: 'Your people can build the great works: a lighthouse, a long hall, a stone tower.',
     toast: 'Your people learned to raise great works.',
+  },
+  {
+    id: 'pottery',
+    name: 'Pottery',
+    when: { study: R.pottery.cost, after: [] },
+    effect: { unlock: ['kiln', 'brick-house'] },
+    hint: 'Shape wet clay, put it in the fire, and it keeps its shape for ever.',
+    does: 'Your people can build a kiln for bricks, and brick houses.',
+    toast: 'Your people learned to fire clay.',
   },
 ];
 
@@ -386,6 +413,8 @@ export const nextHint = (state: State) =>
 export function learnedWhen(state: State, building: BuildingId): string | null {
   if (unlocked(state, building)) return null;
   const by = unlocking(building);
+  // shortcut: names the first insight and the study, not every way; list them all once a
+  // building has three insights that unlock it.
   const auto = by.find((i) => !('study' in i.when));
   const study = by.find((i) => 'study' in i.when);
   const school = study && `study ${study.name.toLowerCase()} at a school.`;

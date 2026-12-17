@@ -32,6 +32,14 @@ const ICONS: Record<Resource, preact.JSX.Element> = {
       <path d="M2.5 3.5 L13.5 13.5 M13.5 3.5 L2.5 13.5" stroke="#8a6338" stroke-width="1.2" />
     </>
   ),
+  // Two bricks, one laid on the other.
+  bricks: (
+    <>
+      <rect x="1.5" y="8.5" width="13" height="5" rx="0.6" fill="#b5523b" />
+      <rect x="3.5" y="3" width="10" height="5" rx="0.6" fill="#cf6a4f" />
+      <path d="M8 8.5 V13.5" stroke="#8c3a28" stroke-width="1" />
+    </>
+  ),
 };
 
 export function Icon({ res }: { res: Resource }) {

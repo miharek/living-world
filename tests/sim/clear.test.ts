@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { apply } from '../../src/sim/actions';
 import { canBuild } from '../../src/sim/buildings';
 import { findHere } from '../../src/sim/finds';
-import { newWorld, type State } from '../../src/sim/state';
+import { noResources, newWorld, type State } from '../../src/sim/state';
 import { AROUND, terrain, type Terrain } from '../../src/sim/world';
 import { must, rich, spot } from './helpers';
 
@@ -15,7 +15,10 @@ const plain = (s: State, kind: Terrain) => spot(s, (x, y, t) => t === kind && !f
 
 describe('clearing land', () => {
   it('turns forest into grass, gives 10 wood up to the cap, and lets you build there', () => {
-    const s: State = { ...rich(), resources: { wood: 100, stone: 0, food: 0, supplies: 0 } };
+    const s: State = {
+      ...rich(),
+      resources: { ...noResources(), wood: 100, stone: 0, food: 0, supplies: 0 },
+    };
     const at = plain(s, 'forest');
     expect(canBuild(s, 'hut', at.x, at.y)).toBe('A hut goes on grass or sand');
     const after = must(s, { type: 'clear', ...at });
@@ -28,7 +31,10 @@ describe('clearing land', () => {
   });
 
   it('turns rock into grass for 30 wood, and gives 20 stone', () => {
-    const s: State = { ...rich(), resources: { wood: 30, stone: 0, food: 0, supplies: 0 } };
+    const s: State = {
+      ...rich(),
+      resources: { ...noResources(), wood: 30, stone: 0, food: 0, supplies: 0 },
+    };
     const at = plain(s, 'rock');
     const after = must(s, { type: 'clear', ...at });
     expect(terrain(after, at.x, at.y)).toBe('grass');

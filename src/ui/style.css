@@ -514,7 +514,10 @@ button:disabled {
     align-self: auto;
     margin: 0 auto;
     padding: 8px 12px;
-    grid-template-columns: repeat(5, 96px);
+    /* A wide screen has room: every cell on one row, materials after helpers. */
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 96px;
   }
 }
 
@@ -528,7 +531,7 @@ button:disabled {
 
 @media (min-width: 1280px) {
   .resource-bar {
-    grid-template-columns: repeat(5, 112px);
+    grid-auto-columns: 112px;
   }
 
   .resource-bar .label,

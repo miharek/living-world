@@ -42,6 +42,11 @@ const PLAN: BuildingId[] = [
   'quarry',
   'harbour',
   'school',
+  // Bricks (docs/LOOP.md, cycle 1): a third dock finds the clay, a mason's yard the kilns.
+  'dock',
+  'kiln',
+  'brick-house',
+  'mason',
   'lighthouse',
   'long-hall',
   'tower',

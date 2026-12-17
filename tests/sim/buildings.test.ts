@@ -13,7 +13,7 @@ import {
 } from '../../src/sim/buildings';
 import { caps, helpers, rates } from '../../src/sim/economy';
 import { ageBoost } from '../../src/sim/lean';
-import { newWorld, type Resource, type State } from '../../src/sim/state';
+import { noResources, newWorld, type Resource, type State } from '../../src/sim/state';
 import { hash2 } from '../../src/sim/hash';
 import { revealed, type Terrain } from '../../src/sim/world';
 import { must, near, place, rich, spot } from './helpers';
@@ -89,11 +89,19 @@ const SPEC: Record<string, Row> = {
   },
   // docs/EVOLVE.md, E2: it teaches knowledge rather than making a resource.
   school: { cost: { wood: 50, stone: 25 }, on: ['grass', 'sand'] },
+  // docs/LOOP.md, cycle 1: bricks.
+  kiln: {
+    cost: { wood: 40, stone: 20 },
+    on: ['grass', 'sand'],
+    near: 'water',
+    makes: { bricks: 4 },
+  },
+  'brick-house': { cost: { bricks: 40, wood: 20 }, on: ['grass', 'sand'], homes: 5 },
 };
 const LANDMARKS: BuildingId[] = ['lighthouse', 'long-hall', 'tower'];
 const TERRAINS: Terrain[] = ['water', 'sand', 'grass', 'forest', 'rock'];
 
-it('has exactly the twenty buildings of SPEC section 11, with stable ids', () => {
+it('has exactly the twenty-two buildings of SPEC section 11, with stable ids', () => {
   expect(Object.keys(BUILDINGS).sort()).toEqual(Object.keys(SPEC).sort());
 });
 
@@ -153,7 +161,10 @@ describe.each(Object.entries(SPEC))('%s', (id, row) => {
 describe('canBuild', () => {
   it('never refuses for cost, even one the stores could never hold at once (REWORK R2)', () => {
     // A plan waits for its materials instead; the tower's 700 stone arrives a little at a time.
-    const state: State = { ...rich(), resources: { wood: 0, stone: 0, food: 0, supplies: 0 } };
+    const state: State = {
+      ...rich(),
+      resources: { ...noResources(), wood: 0, stone: 0, food: 0, supplies: 0 },
+    };
     const at = spot(state, (_x, _y, t) => t === 'grass');
     expect(canBuild(state, 'hut', at.x, at.y)).toBeNull();
     expect(canBuild(state, 'tower', at.x, at.y)).toBeNull();

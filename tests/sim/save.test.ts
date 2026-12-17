@@ -37,6 +37,14 @@ describe('save', () => {
     expect(fromSave(sample(3)).state.gathered).toEqual({ day: 1, tiles: ['0,1'] });
   });
 
+  it('gives a version 6 world no bricks, in store or ever made', () => {
+    const old = fromSave(sample(6)).state;
+    expect([old.resources.bricks, old.produced.bricks]).toEqual([0, 0]);
+    expect(old.resources.wood).toBe(sample(6).resources.wood);
+    const now = fromSave(sample(7)).state;
+    expect([now.resources.bricks, now.produced.bricks]).toEqual([7, 9]);
+  });
+
   it('gives a version 5 world nothing taught and nothing studied', () => {
     const old = fromSave(sample(5)).state;
     expect([old.knowledge, old.studying, old.progress]).toEqual([0, null, {}]);

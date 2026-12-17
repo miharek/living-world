@@ -7,7 +7,7 @@ import { AROUND, disc, key, revealed, revealedTiles, terrain } from '../../src/s
 import { apply } from '../../src/sim/actions';
 import { canBuild, idle } from '../../src/sim/buildings';
 import { helpers } from '../../src/sim/economy';
-import { newWorld, type State } from '../../src/sim/state';
+import { noResources, newWorld, type State } from '../../src/sim/state';
 import { START_RESOURCES } from '../../src/balance';
 import { toSave } from '../../src/save/format';
 import { LIFE, people, pose } from '../../src/render/life';
@@ -748,7 +748,7 @@ test('building a landmark is told in a toast', async ({ page }) => {
   const world = {
     ...base,
     insights: INSIGHTS.map((i) => i.id),
-    resources: { wood: 1000, stone: 1000, food: 1000, supplies: 1000 },
+    resources: { ...noResources(), wood: 1000, stone: 1000, food: 1000, supplies: 1000 },
   };
   await page.addInitScript(
     (save) => localStorage.setItem('living-world.save', JSON.stringify(save)),
@@ -820,7 +820,7 @@ test('a landmark can be raised a level, and then holds twice as much', async ({ 
     ...newWorld(1),
     insights: ['great-works'],
     buildings: [{ type: 'tower', x: 0, y: 0 }, ...stores],
-    resources: { wood: 1000, stone: 1450, food: 100, supplies: 0 },
+    resources: { ...noResources(), wood: 1000, stone: 1450, food: 100, supplies: 0 },
   };
   await page.addInitScript(
     (save) => localStorage.setItem('living-world.save', JSON.stringify(save)),
@@ -920,7 +920,7 @@ test('a school opens the research tab, and a study chosen there is named under t
   let world: State = {
     ...base,
     insights: [...base.insights, 'letters'],
-    resources: { wood: 500, stone: 500, food: 500, supplies: 50 },
+    resources: { ...noResources(), wood: 500, stone: 500, food: 500, supplies: 50 },
   };
   const at = [...revealed(world)]
     .map((k) => k.split(',').map(Number) as [number, number])
@@ -959,6 +959,30 @@ test('a school opens the research tab, and a study chosen there is named under t
   expect((await current(page)).studying).toBe('carpentry');
   await panel.getByRole('button', { name: 'Close' }).click();
   await expect(page.getByTestId('title-study')).toHaveText('Studying carpentry');
+});
+
+test('bricks join the bar once a kiln stands, and not before', async ({ page }) => {
+  // docs/LOOP.md, cycle 1: a material shows only once the player knows it.
+  await open(page);
+  await expect(page.getByTestId('stock-wood')).toBeVisible();
+  await expect(page.getByTestId('stock-bricks')).toHaveCount(0);
+  const base = grow(1, ['hut']).state;
+  let world: State = {
+    ...base,
+    insights: [...base.insights, 'clay'],
+    resources: { ...noResources(), wood: 500, stone: 500, food: 500 },
+  };
+  const at = [...revealed(world)]
+    .map((k) => k.split(',').map(Number) as [number, number])
+    .find(([x, y]) => canBuild(world, 'kiln', x, y) === null)!;
+  world = must(world, { type: 'build', building: 'kiln', x: at[0], y: at[1] });
+  await page.addInitScript(
+    (save) => localStorage.setItem('living-world.save', JSON.stringify(save)),
+    toSave(world, Date.now()),
+  );
+  await page.goto('/?still');
+  await page.waitForSelector('#scene canvas[data-frames]');
+  await expect(page.getByTestId('stock-bricks')).toContainText(/^Bricks0\/\d+\+\d+(\.\d)?\/min$/);
 });
 
 test('a store that plans are taking from says so in the bar', async ({ page }) => {

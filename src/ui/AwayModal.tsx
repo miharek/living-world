@@ -1,7 +1,7 @@
 import type { Age } from '../sim/lean';
 import type { AwayReport } from '../sim/explore';
 import { INSIGHTS } from '../sim/insights';
-import { RESOURCES, type Resource } from '../sim/state';
+import { RESOURCES, type Resource, noResources, type Resources } from '../sim/state';
 import { Modal } from './Modal';
 import { BUILDINGS } from '../sim/buildings';
 import { foundLine } from '../sim/names';
@@ -26,7 +26,7 @@ export function AwayModal({
 }) {
   // Food is said after eating and wood after burning, so the headline is what the store
   // actually gained or lost.
-  const used = { food: report.eaten, wood: report.burned, stone: 0, supplies: 0 };
+  const used: Resources = { ...noResources(), food: report.eaten, wood: report.burned };
   const change = (res: Resource) => Math.round(report.gained[res] - used[res]);
   const gains = RESOURCES.filter((res) => change(res) !== 0);
   const nights =

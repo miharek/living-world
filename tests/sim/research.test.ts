@@ -52,7 +52,14 @@ describe('research', () => {
   it('opens with the projects that need none before them', () => {
     const s = school();
     const open = PROJECTS.filter((p) => studyable(s, p.id) === null).map((p) => p.id);
-    expect(open).toEqual(['apprentices', 'crop-rotation', 'cartography', 'carpentry', 'stonework']);
+    expect(open).toEqual([
+      'apprentices',
+      'crop-rotation',
+      'cartography',
+      'carpentry',
+      'stonework',
+      'pottery',
+    ]);
     expect(studyable(s, 'engineering')).toBe('Study carpentry and stonework first');
     expect(studyable(s, 'nonsense')).toBe('There is no such study');
   });
