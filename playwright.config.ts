@@ -1,12 +1,15 @@
 import { defineConfig } from '@playwright/test';
 
+/** A port of its own, away from Vite's usual 4173 that other projects' previews take. */
+const PORT = 4319;
+
 export default defineConfig({
   testDir: 'tests/e2e',
   reporter: 'list',
   use: {
     // The offline test turns the service worker on for itself.
     serviceWorkers: 'block',
-    baseURL: 'http://localhost:4173',
+    baseURL: `http://localhost:${PORT}`,
   },
   projects: [
     {
@@ -23,8 +26,9 @@ export default defineConfig({
   ],
   webServer: {
     // The test build, with the ?hour= and ?still switches the deployed game does not have.
-    command: 'VITE_TEST_HOOKS=1 npm run build && npm run preview -- --port 4173 --strictPort',
-    url: 'http://localhost:4173',
-    reuseExistingServer: !process.env.CI,
+    command: `VITE_TEST_HOOKS=1 npm run build && npm run preview -- --port ${PORT} --strictPort`,
+    url: `http://localhost:${PORT}`,
+    // Never a server it did not start: another app on the port would be tested instead.
+    reuseExistingServer: false,
   },
 });
