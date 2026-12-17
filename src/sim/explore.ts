@@ -1,5 +1,5 @@
 import { caps, idle, type BuildingId } from './buildings';
-import { effectiveRates, hunger, rates } from './economy';
+import { effectiveRates, hunger, rates, wellFed } from './economy';
 import { EXPLORE } from '../balance';
 import { noResources, RESOURCES, type Resource, type Resources, type State } from './state';
 import { exploreRadius } from './insights';
@@ -47,6 +47,8 @@ export interface AwayReport {
   season: Season | null;
   /** How many winters began in the meantime. */
   winters: number;
+  /** Whether it is now a spring after a winter the food lasted through. */
+  fed: boolean;
   /** Resources that reached their cap, so the store stopped what was made. */
   full: Resource[];
   /**
@@ -85,6 +87,7 @@ export function awayReport(before: State, after: State): AwayReport {
     hungry: hunger(after) < 1,
     season: season(after) === season(before) ? null : season(after),
     winters: wintersBetween(before.time, after.time),
+    fed: wellFed(after),
     full,
     filledAfter: full.length
       ? Math.max(

@@ -172,6 +172,9 @@ export const SEASON_FACTORS = {
   winter: { farm: 0.25, dock: 0.5, harbour: 0.5 },
 } as const satisfies Record<string, Partial<Record<keyof typeof BUILDING_NUMBERS, number>>>;
 
+/** How much faster everyone works in a spring after a winter the food lasted through. */
+export const WELL_FED = 1.25;
+
 /** Food each working helper eats a minute; in winter everyone in a home eats (SPEC 13a). */
 export const EAT_PER_MINUTE = 0.75;
 

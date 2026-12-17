@@ -65,6 +65,7 @@ export function fromSave(raw: unknown): { state: State; savedAt: number } {
     isNum(s.gathered.day) &&
     Array.isArray(s.gathered.tiles) &&
     s.gathered.tiles.every((k) => typeof k === 'string') &&
+    (s.hungryWinter === undefined || (isInt(s.hungryWinter) && (s.hungryWinter as number) >= 0)) &&
     isNum(s.savedAt);
   if (!ok) throw new Error(UNREADABLE);
   const state = structuredClone(s) as unknown as Partial<Save>;

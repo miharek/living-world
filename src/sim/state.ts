@@ -36,6 +36,8 @@ export interface State extends Land {
   cleared: string[];
   /** Tiles gathered on `day`; each grows back the next day (SPEC section 13). */
   gathered: { day: number; tiles: string[] };
+  /** The year (0 is the first) of the latest winter the food ran out in; absent if never. */
+  hungryWinter?: number;
 }
 
 export const noResources = (): Resources => ({ wood: 0, stone: 0, food: 0, supplies: 0 });

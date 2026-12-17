@@ -13,7 +13,7 @@ import { createScene } from './render/scene';
 import { fromSave, toSave } from './save/format';
 import { keepUnreadable, readSave, writeSave, writeSaveNow } from './save/storage';
 import { apply, type Action } from './sim/actions';
-import { advance, effectiveRates } from './sim/economy';
+import { advance, effectiveRates, wellFed } from './sim/economy';
 import { awayReport, type AwayReport } from './sim/explore';
 import { newWorld, type State } from './sim/state';
 import { clock, season } from './sim/time';
@@ -27,7 +27,7 @@ import { loadSettings, saveSettings } from './save/settings';
 import { exportText } from './save/transfer';
 import { Game } from './ui/Game';
 import type { Pop } from './ui/Pops';
-import { ageText, effectText, SEASON_NEWS } from './ui/text';
+import { ageText, effectText, seasonNews } from './ui/text';
 import './ui/style.css';
 
 const params = new URLSearchParams(location.search);
@@ -192,7 +192,8 @@ const now = computed(() => season(state.value));
 let lastSeason = now.peek();
 effect(() => {
   const next = now.value;
-  if (next !== lastSeason && !report.peek()) toasts.value = [...toasts.peek(), SEASON_NEWS[next]];
+  if (next !== lastSeason && !report.peek())
+    toasts.value = [...toasts.peek(), seasonNews(next, wellFed(state.peek()))];
   if (next !== lastSeason) warned = false;
   lastSeason = next;
 });

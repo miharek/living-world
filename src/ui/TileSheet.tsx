@@ -1,6 +1,6 @@
 import type { Signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
-import { CLEAR, FINDS, GATHER, SEASON_FACTORS, SITE_FIND } from '../balance';
+import { CLEAR, FINDS, GATHER, SEASON_FACTORS, SITE_FIND, WELL_FED } from '../balance';
 import {
   cannotClear,
   cannotGather,
@@ -22,7 +22,7 @@ import {
 import { cannotExplore, exploreCost } from '../sim/explore';
 import { boost, unlocked } from '../sim/insights';
 import { AGE_NAMES, ageBoost, type Age } from '../sim/lean';
-import { caps, helpers, hunger, rates } from '../sim/economy';
+import { caps, helpers, hunger, rates, wellFed } from '../sim/economy';
 import { FIND_NAMES, findAt, findBonus, findGifts, findHere, siteBoost } from '../sim/finds';
 import { season, type Season } from '../sim/time';
 import { RESOURCES, type Resource, type State } from '../sim/state';
@@ -91,6 +91,7 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
         refund={costOf(s, type, s.buildings.filter((b) => b.type === type).length - 1)}
         lasting={findBonus(s)}
         age={ageBoost(s, type)}
+        fed={wellFed(s) ? WELL_FED : 1}
         ageName={AGE_NAMES[s.age as Age]}
         level={level(s.buildings[index]!)}
         raise={
@@ -331,6 +332,8 @@ function BuildingInfo(props: {
   refund: Partial<Record<Resource, number>>;
   lasting: Partial<Record<Resource, number>>;
   age: number;
+  /** How much faster everyone works after a well-fed winter; 1 at other times. */
+  fed: number;
   ageName: string;
   /** A landmark's level; 1 for everything else. */
   level: number;
@@ -345,7 +348,7 @@ function BuildingInfo(props: {
 }) {
   const { type, working, tile, act, now, work } = props;
   const seasonal: number = (SEASON_FACTORS[now] as Partial<Record<BuildingId, number>>)[type] ?? 1;
-  const factor = props.factor * seasonal * props.age * props.level;
+  const factor = props.factor * seasonal * props.age * props.level * props.fed;
   const def = BUILDINGS[type];
   const [sure, setSure] = useState(false);
   const refund = Object.fromEntries(
@@ -368,6 +371,8 @@ function BuildingInfo(props: {
     if (working) for (const why of props.place) status += `, ${why}`;
     if (working && props.age > 1)
       status += `, ${num((props.age - 1) * 100)}% more in ${props.ageName}`;
+    if (working && props.fed > 1)
+      status += `, ${num((props.fed - 1) * 100)}% more after a well-fed winter`;
     if (working && seasonal !== 1)
       status += `, ${num(Math.abs(seasonal - 1) * 100)}% ${seasonal > 1 ? 'more' : 'less'} in ${now}`;
     if (working && work < 1 && !def.produces.food) status += '. Slower while food is out';

@@ -27,6 +27,11 @@ export type Season = (typeof SEASONS)[number];
 const hoursOf = (time: number) => START_HOUR + (time / DAY_SECONDS) * 24;
 const SEASON_HOURS = DAYS_PER_SEASON * 24;
 
+/** The year, 0 for the first: four seasons from the first spring. */
+export function year(state: { time: number }): number {
+  return Math.floor(hoursOf(state.time) / SEASON_HOURS / 4);
+}
+
 /** The season: day 1 starts spring, and each season lasts DAYS_PER_SEASON days. */
 export function season(state: { time: number }): Season {
   return SEASONS[Math.floor(hoursOf(state.time) / SEASON_HOURS) % 4]!;

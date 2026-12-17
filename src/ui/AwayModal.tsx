@@ -3,7 +3,7 @@ import { INSIGHTS } from '../sim/insights';
 import { RESOURCES, type Resource } from '../sim/state';
 import { Modal } from './Modal';
 import { BUILDINGS } from '../sim/buildings';
-import { duration, effectText, listOf, SEASON_NEWS } from './text';
+import { duration, effectText, listOf, seasonNews } from './text';
 
 /** What happened while the player was away (SPEC section 13). */
 export function AwayModal({ report, close }: { report: AwayReport; close: () => void }) {
@@ -59,7 +59,7 @@ export function AwayModal({ report, close }: { report: AwayReport; close: () => 
             : `${report.winters} winters came while you were away.`}
         </p>
       )}
-      {report.season && <p>{SEASON_NEWS[report.season]}</p>}
+      {report.season && <p>{seasonNews(report.season, report.fed)}</p>}
       {report.eaten >= 1 && (
         <p>
           Your people ate {Math.floor(report.eaten)} food

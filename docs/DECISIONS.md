@@ -97,6 +97,11 @@ A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hou
       the same, and a storehouse's flat 200 was 4% of a minute-30 wood cap. Measured on
       the bot's minute-120 towns, stores emptied: wood fills in 2.2 to 3.1 hours, 3.8 to
       5.3 with 6 more storehouses, 5.3 to 7.5 with 12. The 4-hour line above is replaced.
+    - **A well-fed winter makes the next spring 25% faster.** A winter the food never ran
+      out in gives every producer 25% more for the whole next spring. Hunger only slowed
+      work for a few minutes, which nobody noticed; now a winter has something visible to
+      win or miss. Saved as an optional `hungryWinter` year, so no save version change;
+      an older save counts as never hungry. The scripted player earns 14 of 16 springs.
     - **"Needs room for 1600 food" now says which buildings hold more**, naming only
       discovered ones. With food stored apart, a desktop check of a raised long hall
       showed the reason alone did not say where room comes from.

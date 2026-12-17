@@ -382,6 +382,16 @@ A gentle survival layer. Hard rule 4 still holds: nothing is ever lost.
 - When the food store is empty and people eat more than is made, other work
   slows to the share of food they get, never below half. Food buildings keep
   working at full speed. Work speeds up again as soon as there is food.
+- A well-fed winter: if the food never runs out during a winter, everyone works
+  25% faster the whole next spring (every producer, food too). The first spring
+  has no winter behind it, so no bonus. The save keeps `hungryWinter`, the year
+  of the latest winter the food ran out in; an older save without it counts as
+  never hungry, so it may get one generous spring. The autumn toast says how to
+  earn it, the spring toast and the away report say whether it was earned, and
+  a working building's sheet adds "25% more after a well-fed winter". Added in
+  Review 15, which found that going hungry in winter cost too little to notice;
+  the scripted player earns it on 14 of 16 springs over 4 hours, and misses the
+  first on 2 of 8 worlds.
 - `advance` runs each season's part separately and splits at the moment food
   runs out, so one large step still equals many small ones.
 - The title card shows the season, and "Out of food" with the work speed while

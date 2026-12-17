@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DAY_SECONDS, START_HOUR } from '../../src/balance';
-import { advance, effectiveRates, hunger, rates, upkeep } from '../../src/sim/economy';
+import { advance, effectiveRates, hunger, rates, upkeep, wellFed } from '../../src/sim/economy';
 import type { State } from '../../src/sim/state';
 import { season } from '../../src/sim/time';
 import { fromSave, toSave } from '../../src/save/format';
@@ -151,4 +151,46 @@ it('keeps every count a save can hold: nothing made never counts below zero', ()
     }
   }
   expect(fromSave(JSON.parse(JSON.stringify(toSave(s, 1)))).state).toEqual(s);
+});
+
+// Review 15: going hungry in winter cost too little to notice. A winter the food lasts through
+// makes everyone work faster the next spring.
+describe('a well-fed winter', () => {
+  const cutter = place(place(rich(), 'hut'), 'woodcutter');
+  const fedWith = (food: number, day: number) => on(cutter, day, food);
+
+  it('makes everyone work 25% faster the next spring, and only then', () => {
+    expect(rates(fedWith(50, 1)).wood).toBe(8);
+    expect(wellFed(fedWith(50, 1))).toBe(false);
+    expect(rates(fedWith(50, 13)).wood).toBe(10);
+    expect(wellFed(fedWith(50, 13))).toBe(true);
+    expect(rates(fedWith(50, 16)).wood).toBe(8);
+  });
+
+  it('is lost when the food ran out that winter, and can be earned again the next', () => {
+    expect(rates({ ...fedWith(50, 13), hungryWinter: 0 }).wood).toBe(8);
+    expect(rates({ ...fedWith(50, 25), hungryWinter: 0 }).wood).toBe(10);
+  });
+
+  it('remembers a winter the food ran out in, also within one long step', () => {
+    const hungry = advance(fedWith(1, 10), 4 * DAY_SECONDS);
+    expect(season(hungry)).toBe('spring');
+    expect(hungry.hungryWinter).toBe(0);
+    expect(wellFed(hungry)).toBe(false);
+    const fed = advance(fedWith(1000, 10), 4 * DAY_SECONDS);
+    expect(fed.hungryWinter).toBeUndefined();
+    expect(wellFed(fed)).toBe(true);
+  });
+
+  it('does not count hunger in other seasons', () => {
+    expect(advance(fedWith(0, 4), 600).hungryWinter).toBeUndefined();
+  });
+
+  it('is kept in a save, and an older save without it loads', () => {
+    const s = { ...fedWith(50, 13), hungryWinter: 0 };
+    expect(fromSave(toSave(s, 1)).state.hungryWinter).toBe(0);
+    expect(fromSave(toSave(fedWith(50, 13), 1)).state.hungryWinter).toBeUndefined();
+    for (const bad of [-1, 0.5, '0'])
+      expect(() => fromSave({ ...toSave(s, 1), hungryWinter: bad }), String(bad)).toThrow();
+  });
 });

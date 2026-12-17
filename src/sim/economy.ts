@@ -1,4 +1,4 @@
-import { EAT_PER_MINUTE, HUNGER_FLOOR, SEASON_FACTORS, WINTER_EAT } from '../balance';
+import { EAT_PER_MINUTE, HUNGER_FLOOR, SEASON_FACTORS, WELL_FED, WINTER_EAT } from '../balance';
 import { BUILDINGS, caps, level, staffed, surroundings, type BuildingId } from './buildings';
 import { findBonus, siteBoost } from './finds';
 import { boost } from './insights';
@@ -6,7 +6,7 @@ import { ageBoost } from './lean';
 import { settle } from './progress';
 import { revealed } from './world';
 import { noResources, RESOURCES, type Resources, type State } from './state';
-import { season, untilNextDawn, untilNextSeason } from './time';
+import { season, untilNextDawn, untilNextSeason, year } from './time';
 
 /** The storage cap every resource shares (SPEC section 10). */
 export { caps };
@@ -29,6 +29,7 @@ export function rates(state: State): Resources {
   const working = staffed(state);
   const rate = noResources();
   const now: Partial<Record<BuildingId, number>> = SEASON_FACTORS[season(state)];
+  const fed = wellFed(state) ? WELL_FED : 1;
   let known: Set<string> | undefined;
   const land = () => (known ??= revealed(state));
   state.buildings.forEach((b, i) => {
@@ -39,12 +40,19 @@ export function rates(state: State): Resources {
       ageBoost(state, b.type) *
       siteBoost(state, b) *
       level(b) *
+      fed *
       (now[b.type] ?? 1);
     for (const [res, n] of Object.entries(BUILDINGS[b.type].produces))
       rate[res as keyof Resources] += n * factor;
   });
   for (const [res, n] of Object.entries(findBonus(state))) rate[res as keyof Resources] *= 1 + n;
   return rate;
+}
+
+/** Spring after a winter the food lasted through: everyone works WELL_FED times as fast. */
+export function wellFed(state: State): boolean {
+  const y = year(state);
+  return season(state) === 'spring' && y > 0 && state.hungryWinter !== y - 1;
 }
 
 /**
@@ -116,7 +124,8 @@ function run(state: State, seconds: number): State {
   const net = (made.food - eat) / 60;
   if (net >= 0 || food + net * seconds > 0) return grow(state, seconds, made, eat, 1);
   const fed = food > 0 ? -food / net : 0;
-  const empty = grow(state, fed, made, eat, 1);
+  const ran = season(state) === 'winter' ? { hungryWinter: year(state) } : {};
+  const empty = { ...grow(state, fed, made, eat, 1), ...ran };
   return grow(
     { ...empty, resources: { ...empty.resources, food: 0 } },
     seconds - fed,

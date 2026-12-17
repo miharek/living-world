@@ -1,9 +1,10 @@
-import { AGE, SITE_FIND } from '../balance';
+import { AGE, SITE_FIND, WELL_FED } from '../balance';
 import { FIND_NAMES, siteBoost } from '../sim/finds';
 import { BUILDINGS, surroundings, type BuildingId } from '../sim/buildings';
 import { placeBoosts, unlocked, type Effect } from '../sim/insights';
 import { favoured, type Age } from '../sim/lean';
 import type { Placed, Resource, State } from '../sim/state';
+import type { Season } from '../sim/time';
 
 export const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 
@@ -42,12 +43,21 @@ export const short = (n: number) =>
       : `${Math.floor(n / 1000)}k`;
 
 /** What a new season brings, said when it comes (SPEC section 13a). */
-export const SEASON_NEWS = {
-  spring: 'Spring has come. The fields wake up.',
+const FED = `${Math.round((WELL_FED - 1) * 100)}%`;
+
+const SEASON_NEWS = {
   summer: 'Summer has come. Farms grow more.',
-  autumn: 'Autumn has come. In winter everyone eats from the store: fill it now.',
+  autumn: `Autumn has come. In winter everyone eats from the store: if it lasts all winter, everyone works ${FED} faster in spring.`,
   winter: 'Winter has come. Everyone eats from the store, and farms and docks make less.',
 } as const;
+
+/** Said when a season comes. Spring only comes after a winter, so it says how that went. */
+export function seasonNews(now: Season, fed: boolean): string {
+  if (now !== 'spring') return SEASON_NEWS[now];
+  return fed
+    ? `Spring has come after a well-fed winter: everyone works ${FED} faster until summer.`
+    : 'Spring has come. The food ran out last winter; if it lasts the next one, everyone works faster in spring.';
+}
 
 /** What a find or a clearing gives, said as a gain: "+30 stone, +8 supplies". */
 export const gains = (list: Partial<Record<Resource, number>>) =>
