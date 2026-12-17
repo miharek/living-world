@@ -172,5 +172,5 @@ from real play.
 | Exploring | 3/5   | Endless, but nothing new past distance 15; late game is mindless tapping. | Open: far finds that teach something.                                                                              |
 | Building  | 3/5   | Placement matters; content ends by minute 71.                             | Open: building-beside-building boosts.                                                                             |
 | Idle      | 2/5   | Stores fill in 0 to 24 minutes; 1 hour away gives the same as 8.          | Partly: finds no longer overflow, so storage matters.                                                              |
-| Strategy  | 2/5   | Producers pay for themselves in under 2 minutes; the age has no effect.   | Partly: the find bonus levels off. Open: an effect for the age.                                                    |
+| Strategy  | 2/5   | Producers pay for themselves in under 2 minutes; the age has no effect.   | Partly: the find bonus levels off; the age gives its lean's buildings 20% more and takes a lead of 3 to change.    |
 | Survival  | 1/5   | Nobody was ever hungry in 7 runs.                                         | Fixed: winter eats three times as much and the smokehouse comes in autumn; an unprepared idle town now runs short. |
