@@ -60,7 +60,7 @@ const WINTER_NEWS = {
   growth:
     'Winter has come. Everyone eats from the store and burns firewood, and docks make less, but in the Age of Orchards farms still make half.',
   stone:
-    'Winter has come. Everyone eats from the store and burns firewood, and farms and docks make less, but in the Age of Chisels people eat a third less.',
+    'Winter has come. Everyone eats from the store and burns firewood, and farms and docks make less, but in the Age of Chisels stone homes need half the firewood.',
 };
 
 /** Said when a season comes. Spring only comes after a winter, so it says how that went. */
@@ -111,7 +111,7 @@ export function ageText(state: State): string {
 const AGE_WINTER_TEXT = {
   water: 'In winter the catch does not slow.',
   growth: 'In winter farms make half, not a quarter.',
-  stone: 'In winter people eat a third less.',
+  stone: 'In winter stone homes need half the firewood.',
 };
 
 /** "beside a fishing dock", "near a woodcutter" */

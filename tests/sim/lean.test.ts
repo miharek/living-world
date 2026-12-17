@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AGE_NAMES, ageBoost, ageOf, lean } from '../../src/sim/lean';
-import { DAY_SECONDS } from '../../src/balance';
-import { rates, seasonFactor, upkeep } from '../../src/sim/economy';
+import { DAY_SECONDS, FUEL_PER_MINUTE } from '../../src/balance';
+import { fuel, rates, seasonFactor, upkeep } from '../../src/sim/economy';
 import { ageText } from '../../src/ui/text';
 import type { Placed, State } from '../../src/sim/state';
 import { rich } from './helpers';
@@ -81,7 +81,7 @@ describe('lean and age (SPEC section 16)', () => {
       'Fishing docks, smokehouses and harbours make 30% more. In winter the catch does not slow.',
     );
     expect(ageText(world([], 'stone'))).toBe(
-      "Quarries, sawmills and mason's yards make 30% more. In winter people eat a third less.",
+      "Quarries, sawmills and mason's yards make 30% more. In winter stone homes need half the firewood.",
     );
     expect(ageText(world([], 'growth'))).toBe(
       'Farms, woodcutters and orchards make 30% more. In winter farms make half, not a quarter.',
@@ -115,9 +115,15 @@ describe('the age in winter', () => {
     expect(seasonFactor(world([], 'growth'), 'farm')).toBe(1);
   });
 
-  it('lets people eat a third less in the Age of Chisels', () => {
+  // Restated in Review 16: Chisels had the best bonus and the easiest winter. Its people now
+  // eat as much as anyone, and its stone homes hold heat: half the firewood instead.
+  it('burns half the firewood in the Age of Chisels, and everyone eats the same', () => {
     const homes = (age: string) => winter(world(['hut', 'hut'], age));
-    expect(upkeep(homes('first'))).toBeCloseTo(4 * 0.75 * 3);
-    expect(upkeep(homes('stone'))).toBeCloseTo(4 * 0.75 * 2);
+    for (const age of ['first', 'water', 'growth', 'stone'])
+      expect(upkeep(homes(age)), age).toBeCloseTo(4 * 0.75 * 3);
+    expect(fuel(homes('first'))).toBe(4 * FUEL_PER_MINUTE);
+    expect(fuel(homes('water'))).toBe(4 * FUEL_PER_MINUTE);
+    expect(fuel(homes('stone'))).toBe(4 * FUEL_PER_MINUTE * 0.5);
+    expect(fuel(world(['hut', 'hut'], 'stone'))).toBe(0);
   });
 });

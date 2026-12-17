@@ -124,8 +124,11 @@ function wants(state: State): BuildingId[] {
  * Plays a world for `minutes` of active play, one move every 2 seconds, and reports when each
  * insight came and whether the player was ever stuck.
  */
-/** Plays `minutes` on world `seed`; `watch`, if given, sees the world after every step. */
-export function play(seed: number, minutes: number, watch?: (state: State) => void) {
+/**
+ * Plays `minutes` on world `seed`; `watch`, if given, sees the world after every step and may
+ * return a changed one, for measuring what-ifs such as a fixed age.
+ */
+export function play(seed: number, minutes: number, watch?: (state: State) => State | void) {
   let state = newWorld(seed);
   const found: Record<string, number> = {};
   let stuckAt: number | null = null;
@@ -143,7 +146,7 @@ export function play(seed: number, minutes: number, watch?: (state: State) => vo
           stuckAt ??= idleSince;
       }
       state = advance(state, MOVE_SECONDS);
-      watch?.(state);
+      state = watch?.(state) ?? state;
       continue;
     }
     idleSince = null;
@@ -165,7 +168,7 @@ export function play(seed: number, minutes: number, watch?: (state: State) => vo
     const result = apply(state, move);
     if (result.ok) state = result.state;
     state = advance(state, MOVE_SECONDS);
-    watch?.(state);
+    state = watch?.(state) ?? state;
     for (const id of state.insights) found[id] ??= (step + 1) * MOVE_SECONDS;
   }
   return { state, found, stuckAt };

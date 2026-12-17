@@ -87,9 +87,7 @@ export function wellFed(state: State): boolean {
  */
 export function upkeep(state: State): number {
   const { total, used } = helpers(state);
-  if (season(state) !== 'winter') return used * EAT_PER_MINUTE;
-  const age = state.age as Age;
-  return total * EAT_PER_MINUTE * (age === 'first' ? WINTER_EAT : AGE_WINTER[age].eat);
+  return season(state) === 'winter' ? total * EAT_PER_MINUTE * WINTER_EAT : used * EAT_PER_MINUTE;
 }
 
 /**
@@ -103,7 +101,9 @@ export function hunger(state: State, made = rates(state).food, eat = upkeep(stat
 
 /** Firewood burned a minute (Review 16): in winter, by everyone living in a home. */
 export function fuel(state: State): number {
-  return season(state) === 'winter' ? helpers(state).total * FUEL_PER_MINUTE : 0;
+  if (season(state) !== 'winter') return 0;
+  const age = state.age as Age;
+  return helpers(state).total * FUEL_PER_MINUTE * (age === 'first' ? 1 : AGE_WINTER[age].fuel);
 }
 
 /**

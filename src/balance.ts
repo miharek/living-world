@@ -195,16 +195,16 @@ export const EAT_PER_MINUTE = 0.75;
 export const WINTER_EAT = 3;
 
 /**
- * Each age's own way through winter (Review 15): season factors it replaces, and how many
- * times as much everyone eats.
+ * Each age's own way through winter (Review 15): season factors it replaces, and how much of
+ * the usual firewood it burns (Review 16: Chisels ate a third less, on top of the best bonus).
  */
 export const AGE_WINTER = {
-  water: { factors: { dock: 1, harbour: 1 }, eat: WINTER_EAT },
-  growth: { factors: { farm: 0.5 }, eat: WINTER_EAT },
-  stone: { factors: {}, eat: 2 },
+  water: { factors: { dock: 1, harbour: 1 }, fuel: 1 },
+  growth: { factors: { farm: 0.5 }, fuel: 1 },
+  stone: { factors: {}, fuel: 0.5 },
 } as const satisfies Record<
   string,
-  { factors: Partial<Record<keyof typeof BUILDING_NUMBERS, number>>; eat: number }
+  { factors: Partial<Record<keyof typeof BUILDING_NUMBERS, number>>; fuel: number }
 >;
 
 /** Each building of a kind already standing makes the next one cost this much more. */

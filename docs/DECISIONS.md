@@ -140,6 +140,14 @@ A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hou
     so 2. The bot is still never cold: firewood costs a careless town, not a prepared
     one. The step runner now loops until neither food nor wood runs out mid-step, so
     one large step still equals many small ones (tested with both running out).
+  - **The Age of Chisels burns half the firewood instead of eating a third less.** It
+    had the stone bonus, the resource that limits building, and the easiest winter. Its
+    people now eat as much as anyone, and its stone homes need half the firewood, a
+    perk on a resource its own bonus does not help. Measured with each age forced for
+    4 hours on 4 worlds with the bot's build order: Reeds 48 to 53k made, Orchards 46
+    to 50k, Chisels 51 to 56k. The review's four-fold gap came from a player that built
+    only its age's buildings, where stone always has a use and surplus food does not;
+    that remains, and is noted in the playtest log.
   - **"Needs room for 1600 food" now says which buildings hold more**, naming only
     discovered ones. With food stored apart, a desktop check of a raised long hall
     showed the reason alone did not say where room comes from.

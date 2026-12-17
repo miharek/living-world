@@ -550,13 +550,15 @@ a gate, but it rewards leaning one way: the buildings of the age's lean make
 30% more (in the Age of Chisels, quarries and sawmills). Landmarks count toward
 the lean like any building. Each age also meets winter its own way: in the Age
 of Reeds docks and harbours keep their whole catch, in the Age of Orchards
-farms make half rather than a quarter, and in the Age of Chisels people eat a
-third less (twice their usual food rather than three times). The winter toast
+farms make half rather than a quarter, and in the Age of Chisels stone homes
+need half the firewood. (Until Review 16 Chisels people ate a third less, which
+on top of the stone bonus made it the easiest age in every way; with firewood,
+its perk is on a resource its own bonus does not help.) The winter toast
 names it. The world panel says what the age gives, naming
 only buildings already discovered and leaving out the one-of-a-kind landmarks,
 and so does the toast when it changes while playing: "Your world has entered
-the Age of Chisels. Quarries and sawmills make 30% more. In winter people eat a
-third less." A building's sheet
+the Age of Chisels. Quarries, sawmills and mason's yards make 30% more. In
+winter stone homes need half the firewood." A building's sheet
 names the bonus apart from its place and the season. The place bonus is named
 reason by reason ("75% more for the water around it, 50% more beside a fishing
 dock"), so the player sees what moving or removing a neighbour would cost.
