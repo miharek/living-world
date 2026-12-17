@@ -8,6 +8,7 @@ import {
   DAY_SECONDS,
   START_HOUR,
   LOW_FOOD_MINUTES,
+  PLANT,
   SIGHT_GLIMPSE,
 } from './balance';
 import { createScene, type Find } from './render/scene';
@@ -304,6 +305,13 @@ effect(() => {
 
 const reveals = computed(() => state.value.reveals);
 const cleared = computed(() => state.value.cleared);
+// Planted trees, each in quarters of its growth, so the land is drawn again a few times as they
+// grow, not on every tick (docs/LOOP.md, cycle 4).
+const planted = computed(() =>
+  Object.entries(state.value.planted)
+    .map(([k, at]) => `${k}:${Math.min(4, Math.floor(((state.value.time - at) / PLANT.grow) * 4))}`)
+    .join(' '),
+);
 // Plans rise as materials come in, in fifths, so they are drawn again a few times, not on
 // every tick.
 const plans = computed(() =>
@@ -345,8 +353,16 @@ effect(() => {
   );
 });
 effect(() => {
-  const { seed, origin } = state.peek();
-  const land = { seed, origin, reveals: reveals.value, cleared: cleared.value };
+  void planted.value;
+  const { seed, origin, planted: trees, time } = state.peek();
+  const land = {
+    seed,
+    origin,
+    reveals: reveals.value,
+    cleared: cleared.value,
+    planted: trees,
+    time,
+  };
   const tiles = revealed(land);
   view.setLand(revealedTiles(land, tiles), frontier(land, tiles), now.value);
 });

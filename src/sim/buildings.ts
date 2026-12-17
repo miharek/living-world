@@ -203,6 +203,8 @@ export function canBuild(
   if (state.buildings.some((b) => b.x === x && b.y === y)) return 'Something is already built here';
   if (state.plans.some((p) => p.x === x && p.y === y)) return 'Something is already planned here';
   if (findHere(state, x, y)) return 'Search here first';
+  if (state.planted[key(x, y)] !== undefined && terrain(state, x, y) === 'grass')
+    return 'Young trees grow here';
   const here = terrain(state, x, y);
   if (!def.placedOn.includes(here)) return `${aName(type)} goes on ${def.placedOn.join(' or ')}`;
   const needs = def.needsNearby;

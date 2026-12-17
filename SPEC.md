@@ -385,6 +385,18 @@ Rules:
   ever lost.
 - The card starts on the fullest store to give and the emptiest to get.
 
+## 11b. Planting trees (docs/LOOP.md, cycle 4)
+
+- Any explored, empty grass can be planted with trees for 8 food ("Plant trees", under the
+  building cards). The card says first what it does: they grow into forest in a day, for a
+  woodcutter to work, and nothing can be built there while they grow.
+- Saplings are the forest's own trees drawn small, growing in four steps over one game day
+  (8 minutes). Their card is "Young trees" and says how many minutes are left.
+- Grown, the cell is forest like any other: a woodcutter, sawmill or orchard can use it, and
+  it can be cleared again for wood. Clearing it leaves grass.
+- Saves from version 8 keep `planted`, cell to the game time it was planted. Older saves load
+  with nothing planted.
+
 ## 14b. Trails (docs/LOOP.md, cycle 3)
 
 - Old ruins, cairns and rings of standing stones, once looked at, point the way to a sight

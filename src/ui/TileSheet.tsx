@@ -1,10 +1,11 @@
 import type { Signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
-import { CLEAR, FINDS, GATHER, TRADE, TRAIL, WELL_FED } from '../balance';
+import { CLEAR, FINDS, GATHER, PLANT, TRADE, TRAIL, WELL_FED } from '../balance';
 import { cannotTrade, tradeRate } from '../sim/market';
 import {
   cannotClear,
   cannotGather,
+  cannotPlant,
   cannotRaise,
   cannotSearch,
   leftBehind,
@@ -46,7 +47,7 @@ import {
 } from '../sim/finds';
 import { season, type Season } from '../sim/time';
 import { known, RESOURCES, type Resource, type State } from '../sim/state';
-import { key, revealed, terrain } from '../sim/world';
+import { growth, key, revealed, terrain } from '../sim/world';
 import {
   amounts,
   capital,
@@ -283,7 +284,11 @@ export function TileSheet({ state, tile, notice, act, close, ledger, research }:
     const kind = terrain(s, t.x, t.y);
     // A sight, or a find already looked at, keeps its name and its story.
     const place = placeAt(s, t.x, t.y);
-    title = place ? placeName(s, place, t.x, t.y) : capital(kind);
+    // Saplings the player planted, still growing (docs/LOOP.md, cycle 4).
+    const young = growth(s, t.x, t.y);
+    const growing = young !== null && young < 1;
+    title = place ? placeName(s, place, t.x, t.y) : growing ? 'Young trees' : capital(kind);
+    const plantWhy = cannotPlant(s, t.x, t.y);
     const gives: Partial<Record<Resource, number>> | undefined =
       GATHER[kind as keyof typeof GATHER];
     // A rested tile or a full store disables the button, with the reason under it.
@@ -297,19 +302,27 @@ export function TileSheet({ state, tile, notice, act, close, ledger, research }:
     // What has been discovered, and no landmark that already stands.
     const fits = (Object.keys(BUILDINGS) as BuildingId[]).filter(
       (id) =>
+        !growing &&
         BUILDINGS[id].placedOn.includes(kind) &&
         unlocked(s, id) &&
         !(BUILDINGS[id].unique && s.buildings.some((b) => b.type === id)),
     );
     // What could stand here later, and how it is learned (the owner, 17 December 2026).
     const later = (Object.keys(BUILDINGS) as BuildingId[]).filter(
-      (id) => BUILDINGS[id].placedOn.includes(kind) && !unlocked(s, id),
+      (id) => !growing && BUILDINGS[id].placedOn.includes(kind) && !unlocked(s, id),
     );
     const site = s.found.includes(key(t.x, t.y)) ? siteOf(findAt(s, t.x, t.y)) : undefined;
     // Where an old place points, once it has been looked at (docs/LOOP.md, cycle 3).
     const trail = s.found.includes(key(t.x, t.y)) ? trailFrom(s, t.x, t.y) : null;
     body = (
       <>
+        {growing && (
+          <p class="status">
+            Saplings you planted. They will be forest in about{' '}
+            {Math.max(1, Math.ceil(((1 - young) * PLANT.grow) / 60))} minutes, and nothing can be
+            built here until then.
+          </p>
+        )}
         {place && (
           <p class="note">
             {placeLine(s, place, t.x, t.y)}
@@ -375,6 +388,23 @@ export function TileSheet({ state, tile, notice, act, close, ledger, research }:
               },
             )}
           </ul>
+        )}
+        {kind === 'grass' && young === null && (
+          <>
+            <button
+              class="secondary"
+              disabled={plantWhy !== null}
+              onClick={() => act({ type: 'plant', ...t })}
+            >
+              Plant trees <Cost cost={PLANT.cost} />
+            </button>
+            <p class="why">
+              {plantWhy?.startsWith('Waiting for')
+                ? readyText(readyIn(s, PLANT.cost), blocked(s, PLANT.cost))
+                : (plantWhy ??
+                  'They grow into forest in a day, for a woodcutter to work. Nothing can be built here while they grow.')}
+            </p>
+          </>
         )}
         {later.length > 0 && (
           <details class="details later" open>

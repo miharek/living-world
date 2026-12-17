@@ -1,4 +1,4 @@
-import { START, TERRAIN } from '../balance';
+import { PLANT, START, TERRAIN } from '../balance';
 import { hash2 } from './hash';
 import { layered } from './noise';
 
@@ -8,6 +8,8 @@ export interface Tile {
   x: number;
   y: number;
   terrain: Terrain;
+  /** How far young trees planted here have grown, 0 to 1; absent where none grow. */
+  growth?: number;
 }
 
 /** A reveal operation: every tile within `radius` of (x, y) becomes revealed land. */
@@ -21,6 +23,10 @@ export interface Land {
   reveals: Reveal[];
   /** Forest and rock tiles the player cleared to grass, as "x,y" (SPEC section 11a). */
   cleared?: string[];
+  /** Grass the player planted with trees, as "x,y" to the game time it was planted. */
+  planted?: Record<string, number>;
+  /** The game time, for how far planted trees have grown. */
+  time?: number;
 }
 
 export const MOISTURE_SALT = 0x5bd1e995;
@@ -53,9 +59,16 @@ function noiseTerrain(seed: number, x: number, y: number): Terrain {
 
 /** Terrain at game coordinates, after any clearing. */
 export function terrain(state: Land, x: number, y: number): Terrain {
+  if (growth(state, x, y) === 1) return 'forest';
   // shortcut: a list scan per lookup; a Set if worlds ever hold thousands of cleared tiles.
   if (state.cleared?.length && state.cleared.includes(key(x, y))) return 'grass';
   return natural(state, x, y);
+}
+
+/** How far trees planted at (x, y) have grown, 0 to 1, or null where none were planted. */
+export function growth(state: Land, x: number, y: number): number | null {
+  const at = state.planted?.[key(x, y)];
+  return at === undefined ? null : Math.min(1, Math.max(0, ((state.time ?? 0) - at) / PLANT.grow));
 }
 
 /** Terrain as the world was made, before any clearing. */
@@ -163,7 +176,10 @@ export function frontier(state: Land, land = revealed(state)): [number, number][
 export function revealedTiles(state: Land, land = revealed(state)): Tile[] {
   return [...land].map((k) => {
     const [x, y] = k.split(',').map(Number) as [number, number];
-    return { x, y, terrain: terrain(state, x, y) };
+    const grown = growth(state, x, y);
+    return grown !== null && grown < 1
+      ? { x, y, terrain: terrain(state, x, y), growth: grown }
+      : { x, y, terrain: terrain(state, x, y) };
   });
 }
 

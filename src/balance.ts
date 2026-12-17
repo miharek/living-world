@@ -45,6 +45,12 @@ export const CLEAR = {
 };
 
 /**
+ * Planting trees on grass (docs/LOOP.md, cycle 4): what it costs, and how long in game
+ * seconds the saplings take to grow into forest (one day).
+ */
+export const PLANT = { cost: { food: 8 }, grow: 8 * 60 } as const;
+
+/**
  * While plans wait, time away runs in steps this long, with stock moved into plans after
  * each. Short enough that a store never fills up within one (REWORK R2).
  */

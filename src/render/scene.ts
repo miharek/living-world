@@ -1471,7 +1471,7 @@ function layout(
   const center = new Vector3();
   const plain = new Color(1, 1, 1);
 
-  for (const { x, y, terrain: kind } of tiles) {
+  for (const { x, y, terrain: kind, growth } of tiles) {
     const r = (n: number) => hash2(seed + n, x, y);
     center.x += x / tiles.length;
     center.z += y / tiles.length;
@@ -1485,7 +1485,9 @@ function layout(
     ].some(([dx, dy]) => !open.has(`${x + dx!},${y + dy!}`));
     if (edge) put(roots, x, -0.96, y, r(1) * 6.28, 1, 0.35 + 0.75 * r(1));
 
-    if (kind === 'forest') {
+    // Saplings the player planted are the same trees the forest will have, drawn small.
+    if (kind === 'forest' || growth !== undefined) {
+      const young = 0.25 + 0.75 * (growth ?? 1);
       // Three or four trees, one to a quarter of the cell, jittered so some lean past its edge.
       const skip = r(2) < 0.45 ? -1 : Math.floor(r(3) * 4);
       [
@@ -1499,7 +1501,7 @@ function layout(
         const tz = y + qz! * 0.22 + (r(8 + i) - 0.5) * 0.36;
         const gy = land.ground(tx, tz);
         if (land.inside(tx, tz) < 0.56 || gy < WATER_LEVEL + 0.03) return;
-        const s = 0.8 + 0.35 * r(12 + i);
+        const s = (0.8 + 0.35 * r(12 + i)) * young;
         const pine = r(16 + i) < 0.45;
         const lean = r(20 + i) < 0.25 ? 0.14 : 0.03;
         const way = r(24 + i) * 6.28;

@@ -2,6 +2,20 @@
 
 A short log of decisions made while building. Newest milestone first.
 
+## Loop cycle 4, planting trees (Build), 17 December 2026
+
+- **Evolve:** the land could only be taken away (clearing), never shaped back. Planting lets
+  the player put forest where they want a woodcutter, at the cost of food and of building
+  room while it grows. It is the first of the land-shaping items in section 4b.
+- **Growth is worked out from the time planted**, not ticked, so time away grows trees with
+  no extra code, and a planted cell counts as forest only when fully grown.
+- **Food pays for it,** the one store every world has from the start, so it is a choice
+  against feeding people and plans.
+- **Plant trees sits under the building cards,** so on a 720 px desktop every card stays in
+  view (the wide-screen test), and on a phone it still shows without scrolling.
+- **Browser tests run on port 4319 and never reuse a server** (commit 6ede115): another
+  project's preview on 4173 was tested in place of this game.
+
 ## Loop cycle 3, trails (Explore), 17 December 2026
 
 - **Evolve:** the game lacked a reason to explore in a direction; the mist was the same all

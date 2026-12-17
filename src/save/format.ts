@@ -2,7 +2,7 @@ import { BUILDINGS } from '../sim/buildings';
 import { RESOURCES, type State } from '../sim/state';
 
 /** The save format version. Raising it needs a migration below and a sample in tests/sim/saves. */
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 export type Save = State & { version: number; savedAt: number };
 
@@ -30,6 +30,8 @@ const MIGRATIONS: Record<number, (old: Record<string, unknown>) => Record<string
     resources: { ...(old.resources as object), bricks: 0 },
     produced: { ...(old.produced as object), bricks: 0 },
   }),
+  // Version 8 adds trees the player planted (docs/LOOP.md, cycle 4): none yet.
+  7: (old) => ({ ...old, version: 8, planted: {} }),
 };
 
 export function toSave(state: State, savedAt: number): Save {
@@ -112,6 +114,8 @@ export function fromSave(raw: unknown): { state: State; savedAt: number } {
     s.found.every((k) => typeof k === 'string') &&
     Array.isArray(s.cleared) &&
     s.cleared.every((k) => typeof k === 'string') &&
+    isObj(s.planted) &&
+    Object.entries(s.planted).every(([k, t]) => /^-?\d+,-?\d+$/.test(k) && isNum(t)) &&
     isObj(s.gathered) &&
     isNum(s.gathered.day) &&
     Array.isArray(s.gathered.tiles) &&

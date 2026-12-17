@@ -1,4 +1,4 @@
-import { CLEAR, GATHER, RAISE_GROWTH, UPGRADE } from '../balance';
+import { CLEAR, GATHER, PLANT, RAISE_GROWTH, UPGRADE } from '../balance';
 import {
   article,
   BUILDINGS,
@@ -16,7 +16,7 @@ import { findAt, findGifts, findHere } from './finds';
 import { settle } from './progress';
 import { clock } from './time';
 import { RESOURCES, type Placed, type Resource, type State } from './state';
-import { AROUND, key, revealed, terrain } from './world';
+import { AROUND, key, natural, revealed, terrain } from './world';
 import { studyable } from './research';
 import { cannotTrade, trade } from './market';
 
@@ -34,6 +34,8 @@ export type Action =
   | { type: 'cancel'; x: number; y: number }
   /** Chooses what the schools' knowledge goes to (docs/EVOLVE.md, E2). */
   | { type: 'study'; project: string }
+  /** Plants young trees on grass; they grow into forest (docs/LOOP.md, cycle 4). */
+  | { type: 'plant'; x: number; y: number }
   /** Swaps a lot of one store for another at a market (docs/LOOP.md, cycle 2). */
   | { type: 'trade'; give: Resource; get: Resource };
 
@@ -71,6 +73,14 @@ function move(state: State, action: Action): Result {
       return first(state, action.x, action.y);
     case 'cancel':
       return cancel(state, action.x, action.y);
+    case 'plant': {
+      const why = cannotPlant(state, action.x, action.y);
+      if (why) return fail(why);
+      const paid = { ...state.resources };
+      for (const [res, n] of Object.entries(PLANT.cost) as [Resource, number][]) paid[res] -= n;
+      const planted = { ...state.planted, [key(action.x, action.y)]: state.time };
+      return { ok: true, state: { ...state, resources: paid, planted } };
+    }
     case 'trade': {
       const why = cannotTrade(state, action.give, action.get);
       return why ? fail(why) : { ok: true, state: trade(state, action.give, action.get) };
@@ -221,7 +231,29 @@ function clear(state: State, x: number, y: number): Result {
   const paid = { ...state.resources };
   for (const [res, n] of Object.entries(cost) as [Resource, number][]) paid[res] -= n;
   const after = addCapped({ ...state, resources: paid }, gives);
-  return { ok: true, state: { ...after, cleared: [...state.cleared, key(x, y)] } };
+  // Trees the player planted go, and the grass they grew on needs no mark to stay grass.
+  const k = key(x, y);
+  const planted = Object.fromEntries(Object.entries(state.planted).filter(([at]) => at !== k));
+  const cleared =
+    natural(state, x, y) === 'grass' || state.cleared.includes(k)
+      ? state.cleared
+      : [...state.cleared, k];
+  return { ok: true, state: { ...after, cleared, planted } };
+}
+
+/** Null if young trees can be planted at (x, y) now, otherwise the one reason they cannot. */
+export function cannotPlant(state: State, x: number, y: number): string | null {
+  if (!revealed(state).has(key(x, y))) return 'Explore this land first';
+  if (state.planted[key(x, y)] !== undefined && terrain(state, x, y) === 'grass')
+    return 'Young trees grow here already';
+  if (terrain(state, x, y) !== 'grass') return 'Trees grow only on grass';
+  if ([...state.buildings, ...state.plans].some((b) => b.x === x && b.y === y))
+    return 'Something is built here';
+  if (findHere(state, x, y)) return 'Search here first';
+  const short = (Object.entries(PLANT.cost) as [Resource, number][]).find(
+    ([res, n]) => state.resources[res] < n,
+  );
+  return short ? `Waiting for ${short[0]}` : null;
 }
 
 /** Null if (x, y) can be cleared now, otherwise the one reason it cannot. */

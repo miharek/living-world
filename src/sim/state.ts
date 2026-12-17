@@ -90,6 +90,8 @@ export interface State extends Land {
   found: string[];
   /** Forest and rock tiles cleared to grass, as "x,y" (SPEC section 11a). */
   cleared: string[];
+  /** Grass planted with trees, as "x,y" to the game time planted (docs/LOOP.md, cycle 4). */
+  planted: Record<string, number>;
   /** Tiles gathered on `day`; each grows back the next day (SPEC section 13). */
   gathered: { day: number; tiles: string[] };
   /** The year (0 is the first) of the latest winter the food ran out in; absent if never. */
@@ -135,6 +137,7 @@ export function newWorld(seed: number): State {
     age: 'first',
     found: [],
     cleared: [],
+    planted: {},
     gathered: { day: 0, tiles: [] },
     knowledge: 0,
     studying: null,

@@ -1097,6 +1097,25 @@ test('an old place, looked at, points the way to a sight out in the mist', async
   );
 });
 
+test('trees planted on grass say when they will be forest, and keep buildings off', async ({
+  page,
+}) => {
+  // docs/LOOP.md, cycle 4: shaping the land by planting trees.
+  await open(page);
+  const c = centre(page);
+  await page.mouse.click(c.x, c.y);
+  await expect(sheet(page).getByRole('heading')).toHaveText('Grass');
+  // Before planting, the card says what it does.
+  await expect(sheet(page)).toContainText('They grow into forest in a day');
+  await sheet(page)
+    .getByRole('button', { name: /^Plant trees/ })
+    .click();
+  await expect(sheet(page).getByRole('heading')).toHaveText('Young trees');
+  await expect(sheet(page)).toContainText('They will be forest in about 8 minutes');
+  await expect(sheet(page).getByRole('list', { name: 'Buildings' })).toHaveCount(0);
+  await expect(page.getByTestId('stock-food')).toContainText(/^Food22\//);
+});
+
 test('a store that plans are taking from says so in the bar', async ({ page }) => {
   // A woodcutter at work, no wood in store, and a hut planned that takes all it cuts.
   const { state } = grow(1, ['hut', 'woodcutter']);

@@ -1,12 +1,12 @@
 import { test, type Page } from '@playwright/test';
-import { DAY_SECONDS, START_HOUR } from '../../src/balance';
+import { DAY_SECONDS, PLANT, START_HOUR } from '../../src/balance';
 import { toSave } from '../../src/save/format';
 import { newWorld, noResources, type State } from '../../src/sim/state';
 import { apply } from '../../src/sim/actions';
 import { advance } from '../../src/sim/economy';
 import { canBuild } from '../../src/sim/buildings';
 import { findAt, findHere, trailFrom } from '../../src/sim/finds';
-import { disc, revealed } from '../../src/sim/world';
+import { disc, revealed, terrain } from '../../src/sim/world';
 import { play } from '../sim/bot';
 import { centre, open } from './helpers';
 
@@ -282,6 +282,35 @@ test.describe('phone', () => {
       await page.waitForSelector('[data-tile]');
       await page.waitForTimeout(400);
       await page.screenshot({ path: `screenshots/phone-${name}.png` });
+    });
+  }
+
+  // docs/LOOP.md, cycle 4: trees planted at different times, from saplings to forest.
+  for (const [name, hour] of [
+    ['planted-day', 12.5],
+    ['planted-night', 22],
+  ] as const) {
+    test(name, async ({ page }) => {
+      const base = newWorld(1);
+      const land = revealed(base);
+      const grass = [...land]
+        .map((k) => k.split(',').map(Number) as [number, number])
+        .filter(([x, y]) => terrain(base, x, y) === 'grass' && !findHere(base, x, y))
+        .sort((p, q) => Math.hypot(...p) - Math.hypot(...q))
+        .slice(0, 5);
+      // Planted one after another, so they stand at five stages of growing.
+      const planted = Object.fromEntries(
+        grass.map(([x, y], i) => [`${x},${y}`, base.time - (i / 4) * PLANT.grow + 1]),
+      );
+      const s: State = { ...base, planted };
+      await openSaved(page, at(s, hour));
+      await page.screenshot({ path: `screenshots/phone-${name}.png` });
+      if (name === 'planted-night') return;
+      const c = centre(page);
+      await page.touchscreen.tap(c.x, c.y);
+      await page.waitForSelector('[data-tile]');
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: 'screenshots/phone-planted-card.png' });
     });
   }
 
