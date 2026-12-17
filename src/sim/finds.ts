@@ -98,8 +98,12 @@ export function findHere(state: Land & { found: string[] }, x: number, y: number
 export function findGifts(find: FindId, x: number, y: number): Partial<Resources> {
   const far = Math.min(Math.hypot(x, y), FIND_GROWTH_UNTIL);
   const bonus = 1 + FIND_GROWTH * Math.max(0, far - FIND_MIN_DISTANCE);
+  // Supplies do not grow, so going far costs supplies rather than paying for itself.
   return Object.fromEntries(
-    Object.entries(FINDS[find].gives).map(([res, n]) => [res, Math.round(n * bonus)]),
+    Object.entries(FINDS[find].gives).map(([res, n]) => [
+      res,
+      res === 'supplies' ? n : Math.round(n * bonus),
+    ]),
   );
 }
 

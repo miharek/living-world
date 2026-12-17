@@ -215,14 +215,14 @@ export const HUNGER_FLOOR = 0.5;
  * gives, before the bonus for distance.
  */
 export const FINDS = {
-  ruins: { on: ['grass'], gives: { stone: 30, supplies: 8 } },
+  ruins: { on: ['grass'], gives: { stone: 30, supplies: 4 } },
   berries: { on: ['forest'], gives: { food: 40 } },
   driftwood: { on: ['sand'], gives: { wood: 40 } },
-  cairn: { on: ['rock'], gives: { supplies: 15 } },
+  cairn: { on: ['rock'], gives: { supplies: 8 } },
   // The rare far find: some of everything, so it makes every resource faster for good.
   stones: {
     on: ['grass', 'sand', 'forest', 'rock'],
-    gives: { wood: 60, stone: 60, food: 60, supplies: 20 },
+    gives: { wood: 60, stone: 60, food: 60, supplies: 10 },
   },
   spring: { on: ['grass'], gives: { food: 60 } },
   seam: { on: ['grass', 'sand'], gives: { stone: 60 } },

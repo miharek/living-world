@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FIND_CHANCE, FIND_MIN_DISTANCE, FINDS, RARE_FIND, SITES } from '../../src/balance';
 import { apply, cannotSearch, leftBehind } from '../../src/sim/actions';
+import { exploreCost } from '../../src/sim/explore';
 import { canBuild } from '../../src/sim/buildings';
 import {
   FIND_NAMES,
@@ -66,6 +67,39 @@ describe('finds', () => {
     expect(near.stone).toBeGreaterThanOrEqual(FINDS.ruins.gives.stone);
     expect(far.stone!).toBeGreaterThan(near.stone!);
     expect(Number.isInteger(far.stone)).toBe(true);
+  });
+
+  // Review 16: supplies in finds paid for exploring many times over (76 to 90 per explore
+  // with star paths, against a cost of 20 to 58), so camps stopped mattering. Supplies in finds
+  // are halved and do not grow with distance: exploring far costs supplies, finds soften it.
+  it('give supplies that do not grow with distance', () => {
+    expect(findGifts('cairn', 40, 0).supplies).toBe(FINDS.cairn.gives.supplies);
+    expect(findGifts('ruins', 30, 0).supplies).toBe(FINDS.ruins.gives.supplies);
+    expect(findGifts('ruins', 30, 0).stone).toBeGreaterThan(FINDS.ruins.gives.stone);
+  });
+
+  it('never pay for exploring: supplies found per explore are under its cost', () => {
+    for (const [lo, hi] of [
+      [15, 25],
+      [25, 40],
+      [40, 60],
+    ]) {
+      let tiles = 0;
+      let supplies = 0;
+      for (const seed of [1, 2, 3]) {
+        const w = newWorld(seed);
+        for (const [x, y] of disc(0, 0, hi!)) {
+          const d = Math.hypot(x, y);
+          if (d < lo! || d >= hi! || terrain(w, x, y) === 'water') continue;
+          tiles++;
+          const f = findAt(w, x, y);
+          if (f) supplies += findGifts(f, x, y).supplies ?? 0;
+        }
+      }
+      // An explore with star paths reveals about 44 new tiles. Measured: 9.5 against 10,
+      // 10.5 against 16 and 10.1 against 24 (it was 47, 76 and 87).
+      expect((supplies / tiles) * 44, `${lo}-${hi}`).toBeLessThan(exploreCost(lo!, 0));
+    }
   });
 
   // Review 15: gifts grew without end, so pushing straight out paid for itself many times

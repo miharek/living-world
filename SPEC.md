@@ -429,13 +429,17 @@ A gentle survival layer. Hard rule 4 still holds: nothing is ever lost.
   its resources, plus 10% for each tile of distance beyond the first 5, up to
   40 tiles out (4.5 times at most), up to the cap. Past 40 a find gives no more,
   while exploring keeps costing more, so going ever farther does not pay for
-  itself many times over. A full store never blocks a search: what does not fit is left
+  itself many times over. Supplies never grow with distance: ruins hold 4,
+  a cairn 8 and standing stones 10 (Review 16 found finds paid for exploring
+  many times over, 76 to 90 supplies per explore with star paths against a cost
+  of 20 to 58, so explorer camps stopped mattering). An explore's finds now give
+  back less than it costs at every distance, about 10 supplies against 10 to 34. A full store never blocks a search: what does not fit is left
   behind, and the sheet says so first ("The stone store is full, so that part
   would be left behind."). The lasting bonus counts either way. A store already
   above its cap from an older save keeps what it has.
 - Rare and far out: a ring of standing stones lies on about 0.8% of the land
   tiles at least 15 from the start that hold no other find. It gives 60 wood,
-  stone and food and 20 supplies before the distance bonus, so it makes every
+  stone and food before the distance bonus, and 10 supplies, so it makes every
   resource faster. It never takes another find's place, so no searched find
   changes kind in an old save.
 - A far site: a clear spring lies on about 0.6% of the grass tiles at least 25
@@ -577,7 +581,7 @@ Components:
     is a small extra; buildings are the game), and a horizontal row of
     buildings that fit this terrain, each with cost and, if blocked, the reason.
   - A find: its name and a search button that says what it gives as gains,
-    "Search · +30 stone, +8 supplies", so it does not read like a price.
+    "Search · +30 stone, +4 supplies", so it does not read like a price.
   - Building: name, status, rate, a rest or back-to-work button for buildings
     with workers, and a remove button.
 - **Toasts** for insights.

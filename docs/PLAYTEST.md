@@ -196,3 +196,13 @@ from real play.
 | Survival  | 2/5   | A calm builder was hungry 75% of winter and lost 18 minutes of output that nobody would notice.                               | Fixed: a winter the food lasts through makes the next spring 25% faster; the bot earns 14 of 16 springs.                                                                                   |
 
 Also fixed: one long `advance` missed a boost found at dawn (fish racks), so 10 minutes across that dawn gave 113 food in one step and 141 in small steps.
+
+## Review 16, 17 December 2026 (fourth depth review, unanchored, greedy and scripted players, 4-hour games)
+
+| Pillar    | Score | Finding                                                                                                                                              | Status                                                                                                     |
+| --------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Exploring | 2/5   | Finds paid for exploring until about 130 tiles out: a greedy explorer made 2,108 explores, all paid by finds, and maxed the find bonus by minute 60. | Fixed: supplies in finds halved and no longer grow; finds now give back about 10 of an explore's 10 to 34. |
+| Building  | 3/5   | Cost growth never binds; harbours fill every water tile; orchards and mason's yards are rarely worth it.                                             | Open.                                                                                                      |
+| Idle      | 3/5   | Storage sets time away as intended (2-3 h, 4-5.5 h with 6 more storehouses), but the bot comes back to 16-27k wood with nothing to spend it on.      | Open: a use for the stockpile.                                                                             |
+| Strategy  | 2/5   | The Age of Chisels out-produced Reeds 4x, since stone is the bottleneck; raising adds less than building more.                                       | Open.                                                                                                      |
+| Survival  | 2/5   | A prepared town is never hungry; a town that skips food stores loses little.                                                                         | Open: winter needs a cost to ignore.                                                                       |

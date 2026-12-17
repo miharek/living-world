@@ -126,13 +126,19 @@ A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hou
       checked in order after everything else, so the spring keeps its salt and every
       existing find stays (springs measure the same 3 to 19 within 45 as before). New
       find ids `seam`, `cove`.
-    - **"Needs room for 1600 food" now says which buildings hold more**, naming only
-      discovered ones. With food stored apart, a desktop check of a raised long hall
-      showed the reason alone did not say where room comes from.
-    - **Timber yards at 28 buildings, not 30.** With fewer full stores the bot builds fewer
-      storehouses and reached 30 too late on one seed; it now comes at minutes 88 to 104.
-    - **Lanterns no longer count toward great works and timber yards.** They house, work
-      and store nothing, and 15 of them were the cheapest way to 25 buildings.
+- **Review 16 (fourth depth review): exploring 2, building 3, idle 3, strategy 2, survival 2.** No correctness bug and no soft lock. Its first finding:
+  - **Finds no longer pay for exploring.** Supplies in finds are halved (ruins 4, cairn
+    8, stones 10) and do not grow with distance. Measured per explore with star paths:
+    47, 76 and 87 supplies found at 15, 25 and 40 tiles against costs of 10 to 34;
+    now 9.5, 10.5 and 10.1. Camps fund going far again, and a greedy explorer can no
+    longer explore without end. The bot still meets every insight on time.
+  - **"Needs room for 1600 food" now says which buildings hold more**, naming only
+    discovered ones. With food stored apart, a desktop check of a raised long hall
+    showed the reason alone did not say where room comes from.
+  - **Timber yards at 28 buildings, not 30.** With fewer full stores the bot builds fewer
+    storehouses and reached 30 too late on one seed; it now comes at minutes 88 to 104.
+  - **Lanterns no longer count toward great works and timber yards.** They house, work
+    and store nothing, and 15 of them were the cheapest way to 25 buildings.
   - **A building's sheet names each reason it makes more**, not one lumped "162.5% more for
     where it stands". Found in a phone playtest of a late world: with side-by-side boosts
     the player could not tell which neighbour earned what.
