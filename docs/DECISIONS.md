@@ -29,6 +29,10 @@ A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hou
   computer, the mouse wheel). The playtest found nothing hinted at it.
 - **The lighthouse is bigger:** a third wider and taller, so it stands above the houses
   as a landmark should. Its lamp's night light moved up with it.
+- **After exploring, the view moves only as far as needed** to put the new land well
+  inside the screen, instead of always centring it. Centring pulled the town away even
+  when the new land was already in sight. On a phone the revealed land nearly fills the
+  width, so it still ends up close to the middle there.
 
 ## The late game, 17 December 2026
 

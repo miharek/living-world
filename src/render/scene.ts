@@ -109,9 +109,11 @@ export interface WorldView {
   select(tile: { x: number; y: number } | null): void;
   /** Where a tile shows on the canvas, in CSS pixels. */
   screenOf(x: number, y: number): { x: number; y: number };
-  /** Pans, gently, so a tile shows between two heights of the screen. */
-  keepInView(tile: { x: number; y: number }, top: number, bottom: number): void;
-  /** Glides the view until the tile is in the middle of the screen. */
+  /**
+   * Pans, gently and only as far as needed, so a tile shows between two heights of the
+   * screen and at least `side` pixels in from either edge.
+   */
+  keepInView(tile: { x: number; y: number }, top: number, bottom: number, side?: number): void;
   /** Glides the view to put `tile` in the middle, or jumps there when `instant`. */
   centerOn(tile: { x: number; y: number }, instant?: boolean): void;
 }
@@ -273,11 +275,10 @@ export function createScene(
 
   return {
     screenOf: (x, y) => view.screenOf(x, y),
-    keepInView(tile, top, bottom) {
+    keepInView(tile, top, bottom, side = Math.min(80, container.clientWidth / 4)) {
       const { x, y } = view.screenOf(tile.x, tile.y);
       const shift = y > bottom ? y - bottom : y < top ? y - top : 0;
-      // Sideways too, with a margin wide enough to show the whole tile.
-      const side = Math.min(80, container.clientWidth / 4);
+      // Sideways too; the default margin is wide enough to show the whole tile.
       const right = container.clientWidth - side;
       const across = x > right ? x - right : x < side ? x - side : 0;
       glide(across, shift);

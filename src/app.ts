@@ -98,10 +98,12 @@ function act(action: Action) {
     saveNow();
   }
   notice.value = result.ok ? null : result.reason;
-  // New land is the reward for exploring: close the sheet and bring the land into view.
+  // New land is the reward for exploring: close the sheet and bring the land into view,
+  // moving only if it is not already well inside the screen.
   if (result.ok && action.type === 'explore') {
     selected.value = null;
-    view.centerOn(action);
+    const { innerWidth: w, innerHeight: h } = window;
+    view.keepInView(action, h * 0.25, h * 0.7, Math.min(w * 0.3, 220));
   }
   if (
     result.ok &&

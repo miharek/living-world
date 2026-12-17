@@ -458,6 +458,8 @@ Controls:
 - Tap a tile to select it. A drag longer than 6 px is not a tap.
 - A world with buildings opens with the middle of its buildings in the middle
   of the screen.
+- After exploring, the tile sheet closes and the view moves only as far as
+  needed to put the new land well inside the screen.
 - No camera rotation in 0.1.
 
 Components:

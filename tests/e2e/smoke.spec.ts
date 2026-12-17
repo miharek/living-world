@@ -177,14 +177,17 @@ test('exploring a frontier tile grows the land', async ({ page }) => {
   await page.mouse.click(at.x, at.y);
   await expect(sheet(page).getByRole('heading')).toHaveText('Unknown land');
   await sheet(page).getByRole('button', { name: 'Explore here · 6 supplies' }).click();
-  // The sheet closes and the view moves to the new land, which is no longer unknown.
+  // The sheet closes and the new land, no longer unknown, is well inside the screen.
   await expect(sheet(page)).toHaveCount(0);
   await expect(page.locator('.resource-bar li').nth(3)).toContainText('6/150');
   await page.waitForTimeout(400);
   const now = await page.evaluate(() => (window as unknown as Hooks).screenOf(4, 0));
-  const c = centre(page);
-  expect(Math.abs(now.x - c.x)).toBeLessThan(4);
-  expect(Math.abs(now.y - c.y)).toBeLessThan(4);
+  const { width, height } = page.viewportSize()!;
+  const side = Math.min(width * 0.3, 220);
+  expect(now.x).toBeGreaterThanOrEqual(side - 2);
+  expect(now.x).toBeLessThanOrEqual(width - side + 2);
+  expect(now.y).toBeGreaterThanOrEqual(height * 0.25 - 2);
+  expect(now.y).toBeLessThanOrEqual(height * 0.7 + 2);
   await page.mouse.click(now.x, now.y);
   await expect(sheet(page).getByRole('heading')).not.toHaveText('Unknown land');
 });
