@@ -71,6 +71,11 @@ export function usefulMoves(state: State, wants: BuildingId[]): Action[] {
     const plain = BUILDINGS[building].needsNearby ? 0 : 1;
     const special = (x: number, y: number) =>
       AROUND.filter(([dx, dy]) => terrain(state, x + dx, y + dy) !== 'grass').length * plain;
+    // The bot builds only what the stores can pay for now, so no plan ever waits: its
+    // timings measure the economy, as they did before plans (REWORK R2).
+    const cost = costOf(state, building);
+    if ((Object.keys(cost) as Resource[]).some((res) => state.resources[res] < cost[res]!))
+      continue;
     const free = tiles
       .filter(([x, y]) => canBuild(state, building, x, y, land) === null)
       .sort((a, b) => special(...a) - special(...b) || Math.hypot(...a) - Math.hypot(...b))[0];

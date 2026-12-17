@@ -323,6 +323,47 @@ export const buildingModels = {
     ),
 } satisfies Record<string, () => BufferGeometry>;
 
+// Stock (REWORK R2): one piece of a pile, resting on y = 0. Piles are built of these.
+
+/** One piece of each resource's pile, and how far apart pieces sit in a row and a layer. */
+export const pieces = {
+  wood: {
+    model: () =>
+      paint(
+        new CylinderGeometry(0.035, 0.035, 0.22, 7).rotateZ(Math.PI / 2).translate(0, 0.035, 0),
+        P.trunk,
+        P.plank,
+      ),
+    across: 0.072,
+    up: 0.062,
+  },
+  stone: {
+    model: () => box(0.1, 0.06, 0.08, 0, 0, 0, P.stone[0], P.rock),
+    across: 0.088,
+    up: 0.06,
+  },
+  food: {
+    model: () =>
+      merge(
+        paint(new CylinderGeometry(0.048, 0.038, 0.05, 8).translate(0, 0.025, 0), P.basket),
+        paint(
+          new SphereGeometry(0.04, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.046, 0),
+          P.produce,
+        ),
+      ),
+    across: 0.1,
+    up: 0.075,
+  },
+  supplies: {
+    model: () => box(0.08, 0.075, 0.08, 0, 0, 0, P.crate, P.plank),
+    across: 0.09,
+    up: 0.075,
+  },
+};
+
+/** A scaffold pole, half a tile tall, standing on y = 0. */
+export const pole = () => paint(new BoxGeometry(0.024, 0.5, 0.024).translate(0, 0.25, 0), P.plank);
+
 /** A helper at work: a tiny figure, 0.14 tall. */
 export const helper = () =>
   merge(

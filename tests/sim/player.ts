@@ -2,6 +2,7 @@ import { GATHER } from '../../src/balance';
 import { apply, type Action } from '../../src/sim/actions';
 import { BUILDINGS, canBuild, type BuildingId } from '../../src/sim/buildings';
 import { advance } from '../../src/sim/economy';
+import { needOf } from '../../src/sim/plans';
 import { newWorld, type Resource, type State } from '../../src/sim/state';
 import { AROUND, disc, key, revealed, terrain } from '../../src/sim/world';
 
@@ -9,9 +10,10 @@ import { AROUND, disc, key, revealed, terrain } from '../../src/sim/world';
 const WAIT_LIMIT = 480;
 
 /**
- * A simple scripted player on explored land only. It builds down a wish list, tapping tiles to
- * gather whatever it lacks and waiting when every tile has been gathered today, and skips a
- * wish no tile can take. Tiles in `keep` stay empty.
+ * A simple scripted player on explored land only. It plans each wish on its list, then taps
+ * tiles to gather what the plan still needs, waiting when every tile has been gathered today,
+ * until the plan stands. It skips a wish no tile can take, and cancels one it has waited a
+ * whole day for. Tiles in `keep` stay empty.
  */
 export function grow(seed: number, wishes: BuildingId[], keep: string[] = []) {
   let state: State = newWorld(seed);
@@ -41,22 +43,21 @@ export function grow(seed: number, wishes: BuildingId[], keep: string[] = []) {
   for (const building of wishes) {
     waitedFrom = state.time;
     const plain = BUILDINGS[building].needsNearby ? 0 : 1;
-    for (;;) {
-      const reasons = tiles.map(([x, y]) => ({ x, y, why: canBuild(state, building, x, y, land) }));
-      // Keep tiles beside forest, water and rock for the buildings that need them.
-      const free = reasons
-        .filter((r) => r.why === null)
-        .sort((a, b) => special(a.x, a.y) * plain - special(b.x, b.y) * plain)[0];
-      if (free) {
-        move({ type: 'build', building, x: free.x, y: free.y });
-        break;
-      }
-      const short = reasons.find((r) => r.why?.startsWith('Not enough '))?.why?.slice(11);
-      if (!short) break;
-      const at = source(short as Resource);
+    // Keep tiles beside forest, water and rock for the buildings that need them.
+    const free = tiles
+      .filter(([x, y]) => canBuild(state, building, x, y, land) === null)
+      .sort((a, b) => special(...a) * plain - special(...b) * plain)[0];
+    if (!free) continue;
+    move({ type: 'build', building, x: free[0], y: free[1] });
+    while (state.plans.length) {
+      const short = Object.keys(needOf(state, 0))[0] as Resource;
+      const at = source(short);
       // Every tile has been gathered today: wait for buildings to make it, at most a day.
       if (!at) {
-        if (state.time - waitedFrom > WAIT_LIMIT) break;
+        if (state.time - waitedFrom > WAIT_LIMIT) {
+          move({ type: 'cancel', x: free[0], y: free[1] });
+          break;
+        }
         state = advance(state, 30);
         continue;
       }

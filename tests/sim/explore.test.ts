@@ -6,7 +6,7 @@ import { advance, caps } from '../../src/sim/economy';
 import { newWorld, type State } from '../../src/sim/state';
 import { nights } from '../../src/sim/time';
 import { disc, frontier, key, revealed } from '../../src/sim/world';
-import { must, place, rich } from './helpers';
+import { must, place, rich, spot } from './helpers';
 
 describe('explore', () => {
   it('costs 4 supplies plus 2 for every 4 tiles from the start (SPEC section 14)', () => {
@@ -40,7 +40,7 @@ describe('explore', () => {
     const poor: State = { ...state, resources: { ...state.resources, supplies: 5 } };
     expect(apply(poor, { type: 'explore', x: 4, y: 0 })).toEqual({
       ok: false,
-      reason: 'Not enough supplies',
+      reason: 'Waiting for supplies',
     });
   });
 });
@@ -84,7 +84,22 @@ describe('away report', () => {
       full: ['wood'],
       filledAfter: 2250,
       idle: [],
+      finished: [],
     });
+  });
+
+  it('names the plans that were finished, in the order they were', () => {
+    let s = place(place(rich(), 'hut'), 'woodcutter');
+    s = { ...s, resources: { wood: 0, stone: 20, food: 500, supplies: 0 } };
+    const free = (w: State) =>
+      spot(
+        w,
+        (x, y, t) =>
+          t === 'grass' && ![...w.buildings, ...w.plans].some((b) => b.x === x && b.y === y),
+      );
+    s = must(s, { type: 'build', building: 'lantern', ...free(s) });
+    s = must(s, { type: 'build', building: 'hut', ...free(s) });
+    expect(awayReport(s, advance(s, 600)).finished).toEqual(['lantern', 'hut']);
   });
 
   it('says a store was full from the start, and nothing when none filled', () => {

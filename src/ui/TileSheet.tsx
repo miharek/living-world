@@ -19,6 +19,8 @@ import {
   surroundings,
   type BuildingId,
 } from '../sim/buildings';
+import { blocked, needOf, nextCost, planAt, planCost, planReady, readyIn } from '../sim/plans';
+import { Cost } from './Cost';
 import { cannotExplore, exploreCost } from '../sim/explore';
 import { boost, unlocked } from '../sim/insights';
 import { AGE_NAMES, ageBoost, type Age } from '../sim/lean';
@@ -45,6 +47,7 @@ import {
   listOf,
   num,
   placeReasons,
+  readyText,
   roomHint,
 } from './text';
 
@@ -57,20 +60,27 @@ interface Props {
   notice: Signal<string | null>;
   act: (action: Action) => void;
   close: () => void;
+  /** Opens the ledger: amounts, caps and rates. */
+  ledger: () => void;
 }
 
 /** The bottom sheet for the selected tile (SPEC section 17). */
-export function TileSheet({ state, tile, notice, act, close }: Props) {
+export function TileSheet({ state, tile, notice, act, close, ledger }: Props) {
   const t = tile.value;
   if (!t) return null;
   const s = state.value;
   const land = revealed(s);
   const index = s.buildings.findIndex((b) => b.x === t.x && b.y === t.y);
+  const planned = planAt(s, t.x, t.y);
   let title: string;
   let body;
   if (!land.has(key(t.x, t.y))) {
     title = 'Unknown land';
     const why = cannotExplore(s, t.x, t.y);
+    const cost = { supplies: exploreCost(t.x, t.y) };
+    // Short of supplies is said as when it will be ready, never as a refusal (REWORK R2).
+    const wait =
+      why === 'Waiting for supplies' ? readyText(readyIn(s, cost), blocked(s, cost)) : null;
     body = (
       <>
         <button
@@ -78,12 +88,48 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
           disabled={why !== null}
           onClick={() => act({ type: 'explore', ...t })}
         >
-          Explore here · {exploreCost(t.x, t.y)} supplies
+          Explore here <Cost cost={cost} />
         </button>
-        {why && <p class="why">{why}</p>}
-        {why === 'Not enough supplies' && !s.buildings.some((b) => b.type === 'camp') && (
-          <p class="why">An explorer camp makes supplies.</p>
-        )}
+        {why && <p class="why">{wait ?? why}</p>}
+      </>
+    );
+  } else if (planned >= 0) {
+    const plan = s.plans[planned]!;
+    title = `${BUILDINGS[plan.type].name}, planned`;
+    const need = needOf(s, planned);
+    const ready = readyText(planReady(s, planned), blocked(s, need, planned));
+    // Stock arrives in fractions; what the button promises is said in whole amounts.
+    const given = Object.fromEntries(
+      Object.entries(plan.delivered)
+        .filter(([, n]) => n >= 1)
+        .map(([res, n]) => [res, Math.floor(n)]),
+    ) as Partial<Record<Resource, number>>;
+    body = (
+      <>
+        <p class="status">
+          {BUILDINGS[plan.type].does} Materials go to it as they come in
+          {planned > 0 ? ', after the plans before it' : ''}.
+        </p>
+        <p class="why">{ready ?? 'Ready now'}</p>
+        <p class="note">
+          Has <Cost cost={plan.delivered} of={planCost(s, planned)} />
+        </p>
+        <div class="menu">
+          {planned > 0 && (
+            <button class="secondary" onClick={(e) => e.detail < 2 && act({ type: 'first', ...t })}>
+              Do this first
+            </button>
+          )}
+          <button class="secondary" onClick={(e) => e.detail < 2 && act({ type: 'cancel', ...t })}>
+            {Object.keys(given).length ? (
+              <>
+                Cancel and get back <Cost cost={given} />
+              </>
+            ) : (
+              'Cancel plan'
+            )}
+          </button>
+        </div>
       </>
     );
   } else if (index >= 0) {
@@ -126,6 +172,8 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
         }
         tile={t}
         act={act}
+        ledger={ledger}
+        wait={(cost) => readyText(readyIn(s, cost), blocked(s, cost))}
       />
     );
   } else if (findHere(s, t.x, t.y)) {
@@ -173,12 +221,12 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
     const gives: Partial<Record<Resource, number>> | undefined =
       GATHER[kind as keyof typeof GATHER];
     // A rested tile or a full store disables the button, with the reason under it.
-    const blocked = cannotGather(s, t.x, t.y);
+    const gatherWhy = cannotGather(s, t.x, t.y);
     const rested =
-      blocked === 'Already gathered today'
+      gatherWhy === 'Already gathered today'
         ? 'Gathered today. It grows back tomorrow.'
-        : blocked?.endsWith('storage is full')
-          ? blocked
+        : gatherWhy?.endsWith('storage is full')
+          ? gatherWhy
           : null;
     // Only what has been discovered, and no landmark that already stands: the player never
     // sees a list of what exists.
@@ -209,7 +257,11 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
           <ClearButton
             cost={CLEAR[kind].cost}
             gives={CLEAR[kind].gives}
-            why={cannotClear(s, t.x, t.y)}
+            why={
+              cannotClear(s, t.x, t.y)?.startsWith('Waiting for')
+                ? readyText(readyIn(s, CLEAR[kind].cost), blocked(s, CLEAR[kind].cost))
+                : cannotClear(s, t.x, t.y)
+            }
             note={clearingNote(s, kind, t)}
             onClear={() => act({ type: 'clear', ...t })}
           />
@@ -221,6 +273,9 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
                 // A building that needs a helper when none is free is allowed, but said.
                 const crew = helpers(s);
                 const lonely = !why && BUILDINGS[id].workers > crew.total - crew.used;
+                const cost = nextCost(s, id);
+                // Too little stock never blocks: the plan waits, and the card says how long.
+                const wait = why ? null : readyText(readyIn(s, cost), blocked(s, cost));
                 return (
                   <li key={id}>
                     <button
@@ -229,17 +284,13 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
                       onClick={() => act({ type: 'build', building: id, ...t })}
                     >
                       <strong>{BUILDINGS[id].name}</strong>
-                      <span>{amounts(costOf(s, id))}</span>
+                      <Cost cost={cost} />
                       {what(id) && <span class="here">{what(id)}</span>}
-                      {(!why || why.startsWith('Not enough') || why.startsWith('Needs room')) &&
-                        Object.keys(BUILDINGS[id].produces).length > 0 && (
-                          <span class="here">{yieldHere(s, id, t, land)}</span>
-                        )}
-                      {why && (
-                        <span class="why">
-                          {[why, roomHint(s, why)].filter(Boolean).join('. ')}
-                        </span>
+                      {!why && Object.keys(BUILDINGS[id].produces).length > 0 && (
+                        <span class="here">{yieldHere(s, id, t, land)}</span>
                       )}
+                      {why && <span class="why">{why}</span>}
+                      {wait && <span class="why">{wait}</span>}
                       {lonely && <span class="heads-up">Will stand idle: no free helper</span>}
                     </button>
                   </li>
@@ -299,14 +350,9 @@ function yieldHere(s: State, id: BuildingId, t: Tile, land: Set<string>): string
   return `${amounts(made)} a minute here${shared}`;
 }
 
-/**
- * The build row's order: what can be built now, then what needs only more resources, then what
- * can't go on this tile. Within each, the table's order.
- */
+/** The build row's order: what can be planned here first, then the rest, each in table order. */
 function byReach<T extends { why: string | null }>(cards: T[]): T[] {
-  const rank = (why: string | null) =>
-    why === null ? 0 : why.startsWith('Not enough') || why.startsWith('Needs room') ? 1 : 2;
-  return [...cards].sort((a, b) => rank(a.why) - rank(b.why));
+  return [...cards].sort((a, b) => Number(a.why !== null) - Number(b.why !== null));
 }
 
 /** Clearing forest or rock to grass, to make room for building (SPEC section 11a). */
@@ -317,11 +363,11 @@ function ClearButton(props: {
   note: string;
   onClear: () => void;
 }) {
-  const paid = Object.keys(props.cost).length ? `${amounts(props.cost)} · ` : '';
   return (
     <>
       <button class="secondary" disabled={props.why !== null} onClick={props.onClear}>
-        Clear to grass · {paid}+{amounts(props.gives)}
+        Clear to grass {Object.keys(props.cost).length > 0 && <Cost cost={props.cost} />} · +
+        {amounts(props.gives)}
       </button>
       <p class="why">{props.why ?? props.note}</p>
     </>
@@ -373,6 +419,9 @@ function BuildingInfo(props: {
   } | null;
   tile: Tile;
   act: Props['act'];
+  ledger: () => void;
+  /** When a cost would be in the stores, said calmly; null if it is there now. */
+  wait: (cost: Partial<Record<Resource, number>>) => string | null;
 }) {
   const { type, working, tile, act, now, foodShare, fireShare } = props;
   const pace = (res: Resource) =>
@@ -418,9 +467,32 @@ function BuildingInfo(props: {
   else status = 'A light at night';
   if (props.raise) status = `Level ${props.level} · ${status}`;
   if (props.level > 1) status += `, and ${island(def.raised, props.level - 1)}`;
+  // The sheet leads with what the building does and who works there; numbers wait under
+  // Details (REWORK R2).
+  const helper = def.workers > 1 ? `${def.workers} helpers` : 'a helper';
+  const who = !def.workers
+    ? ''
+    : props.resting
+      ? ` Resting: ${helper === 'a helper' ? 'its helper is' : 'its helpers are'} free for other work.`
+      : working
+        ? ` ${capital(helper)} ${def.workers > 1 ? 'work' : 'works'} here.`
+        : ` It waits for ${helper}: build a home${props.others ? ', or rest another building' : ''}.`;
+  const raiseWhy = props.raise?.why?.startsWith('Waiting for')
+    ? props.wait(props.raise.cost)
+    : props.raise?.why;
   return (
     <>
-      <p class="status">{status}</p>
+      <p class="status">
+        {def.does}
+        {who}
+      </p>
+      <details class="details">
+        <summary>Details</summary>
+        <p class="note">{status}</p>
+        {props.raise && (
+          <p class="note">Each level adds what the first one does, and {island(def.raised, 1)}.</p>
+        )}
+      </details>
       {props.raise && (
         <>
           <button
@@ -428,15 +500,17 @@ function BuildingInfo(props: {
             disabled={props.raise.why !== null}
             onClick={(e) => e.detail < 2 && act({ type: 'raise', ...tile })}
           >
-            Raise to level {props.level + 1} · {amounts(props.raise.cost)}
+            Raise to level {props.level + 1} <Cost cost={props.raise.cost} />
           </button>
-          {props.raise.why && (
-            <p class="why">{[props.raise.why, props.raise.hint].filter(Boolean).join('. ')}</p>
-          )}
-          <p class="note">Each level adds what the first one does, and {island(def.raised, 1)}.</p>
+          {raiseWhy && <p class="why">{[raiseWhy, props.raise.hint].filter(Boolean).join('. ')}</p>}
         </>
       )}
       <div class="menu">
+        {(Object.keys(def.storage).length > 0 || def.keeps > 0) && (
+          <button class="secondary" onClick={(e) => e.detail < 2 && props.ledger()}>
+            Open the ledger
+          </button>
+        )}
         {def.workers > 0 && (
           <button class="secondary" onClick={(e) => e.detail < 2 && act({ type: 'rest', ...tile })}>
             {props.resting ? 'Back to work' : 'Rest'}

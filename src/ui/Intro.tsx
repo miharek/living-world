@@ -10,7 +10,7 @@ export function Intro({ name, close }: { name: string; close: () => void }) {
         {touch ? 'Tap' : 'Click'} the land to build. Drag to look around, and{' '}
         {touch ? 'pinch' : 'use the mouse wheel'} to zoom.
       </p>
-      <p>Explore the faint tiles at the edge. Your helpers keep working while you are away.</p>
+      <p>Explore the mist at the edge. Your helpers keep working while you are away.</p>
     </Modal>
   );
 }

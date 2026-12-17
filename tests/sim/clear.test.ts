@@ -17,7 +17,7 @@ describe('clearing land', () => {
   it('turns forest into grass, gives 10 wood up to the cap, and lets you build there', () => {
     const s: State = { ...rich(), resources: { wood: 100, stone: 0, food: 0, supplies: 0 } };
     const at = plain(s, 'forest');
-    expect(canBuild(s, 'hut', at.x, at.y)).toBe("Hut can't be built on forest");
+    expect(canBuild(s, 'hut', at.x, at.y)).toBe('A hut goes on grass or sand');
     const after = must(s, { type: 'clear', ...at });
     expect(terrain(after, at.x, at.y)).toBe('grass');
     expect(after.resources.wood).toBe(110);
@@ -34,7 +34,7 @@ describe('clearing land', () => {
     expect(terrain(after, at.x, at.y)).toBe('grass');
     expect(after.resources).toMatchObject({ wood: 0, stone: 20 });
     const poor: State = { ...s, resources: { ...s.resources, wood: 29 } };
-    expect(reason(poor, at.x, at.y)).toBe('Not enough wood');
+    expect(reason(poor, at.x, at.y)).toBe('Waiting for wood');
   });
 
   it('refuses unexplored land, other terrain, and a find not yet searched', () => {

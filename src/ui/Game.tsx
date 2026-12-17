@@ -28,7 +28,8 @@ interface Props {
   act: (action: Action) => void;
 }
 
-const panel = signal(false);
+/** The world panel, open on one of its tabs, or closed. */
+const panel = signal<'world' | 'ledger' | null>(null);
 
 /** Everything on top of the scene. One modal at a time: intro, then away report, then panel. */
 export function Game(props: Props) {
@@ -46,12 +47,14 @@ export function Game(props: Props) {
   else if (panel.value)
     modal = (
       <WorldPanel
+        key={panel.value}
+        tab={panel.value}
         name={name}
         state={state.value}
         settings={props.settings}
         exportSave={props.exportSave}
         replace={props.replace}
-        close={() => (panel.value = false)}
+        close={() => (panel.value = null)}
       />
     );
   return (
@@ -61,7 +64,7 @@ export function Game(props: Props) {
         state={state}
         open={() => {
           selected.value = null;
-          panel.value = true;
+          panel.value = 'world';
         }}
       />
       <Toasts toasts={toasts} />
@@ -72,6 +75,10 @@ export function Game(props: Props) {
         notice={notice}
         act={act}
         close={() => (selected.value = null)}
+        ledger={() => {
+          selected.value = null;
+          panel.value = 'ledger';
+        }}
       />
       {modal}
     </>

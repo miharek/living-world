@@ -1,5 +1,6 @@
 import { CLEAR, GATHER, RAISE_GROWTH } from '../balance';
 import { BUILDINGS, canBuild, costOf, level, type BuildingId } from './buildings';
+import { deliver, planAt } from './plans';
 import { addCapped, caps } from './economy';
 import { cannotExplore, explore } from './explore';
 import { findAt, findGifts, findHere } from './finds';
@@ -17,17 +18,22 @@ export type Action =
   | { type: 'search'; x: number; y: number }
   | { type: 'clear'; x: number; y: number }
   | { type: 'rest'; x: number; y: number }
-  | { type: 'raise'; x: number; y: number };
+  | { type: 'raise'; x: number; y: number }
+  | { type: 'first'; x: number; y: number }
+  | { type: 'cancel'; x: number; y: number };
 
 export type Result = { ok: true; state: State } | { ok: false; reason: string };
 
 const fail = (reason: string): Result => ({ ok: false, reason });
 const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 
-/** Applies a player move, returning the new state or one clear reason it cannot be done. */
+/**
+ * Applies a player move, returning the new state or one clear reason it cannot be done.
+ * Whatever the move brings in goes on to waiting plans at once.
+ */
 export function apply(state: State, action: Action): Result {
   const result = move(state, action);
-  return result.ok ? { ok: true, state: settle(result.state) } : result;
+  return result.ok ? { ok: true, state: settle(deliver(result.state)) } : result;
 }
 
 function move(state: State, action: Action): Result {
@@ -46,6 +52,10 @@ function move(state: State, action: Action): Result {
       return rest(state, action.x, action.y);
     case 'raise':
       return raise(state, action.x, action.y);
+    case 'first':
+      return first(state, action.x, action.y);
+    case 'cancel':
+      return cancel(state, action.x, action.y);
     case 'explore': {
       const reason = cannotExplore(state, action.x, action.y);
       return reason ? fail(reason) : { ok: true, state: explore(state, action.x, action.y) };
@@ -53,15 +63,29 @@ function move(state: State, action: Action): Result {
   }
 }
 
+/** Places a plan; with the stock in the stores it becomes the building at once (REWORK R2). */
 function build(state: State, type: BuildingId, x: number, y: number): Result {
   const reason = canBuild(state, type, x, y);
   if (reason) return fail(reason);
+  return { ok: true, state: { ...state, plans: [...state.plans, { type, x, y, delivered: {} }] } };
+}
+
+/** Moves a plan to the front, so stock goes to it before any other. */
+function first(state: State, x: number, y: number): Result {
+  const i = planAt(state, x, y);
+  if (i < 0) return fail('Nothing is planned here');
+  const plans = [state.plans[i]!, ...state.plans.filter((_, j) => j !== i)];
+  return { ok: true, state: { ...state, plans } };
+}
+
+/** Drops a plan and gives back everything delivered to it, even past the cap. */
+function cancel(state: State, x: number, y: number): Result {
+  const i = planAt(state, x, y);
+  if (i < 0) return fail('Nothing is planned here');
   const resources = { ...state.resources };
-  for (const [res, n] of Object.entries(costOf(state, type))) resources[res as Resource] -= n;
-  return {
-    ok: true,
-    state: { ...state, resources, buildings: [...state.buildings, { type, x, y }] },
-  };
+  for (const [res, n] of Object.entries(state.plans[i]!.delivered) as [Resource, number][])
+    resources[res] += n;
+  return { ok: true, state: { ...state, resources, plans: state.plans.filter((_, j) => j !== i) } };
 }
 
 /**
@@ -109,7 +133,7 @@ export function cannotRaise(state: State, x: number, y: number): string | null {
   // A price the stores can never hold comes first: waiting won't fix it.
   const big = short.find((res) => price[res]! > cap[res]);
   if (big) return `Needs room for ${price[big]} ${big}`;
-  return short.length ? `Not enough ${short[0]}` : null;
+  return short.length ? `Waiting for ${short[0]}` : null;
 }
 
 /** Raises a landmark one level, for its price (Review 14: a use for the late surplus). */
@@ -171,8 +195,8 @@ export function cannotClear(state: State, x: number, y: number): string | null {
   const kind = terrain(state, x, y);
   if (kind !== 'forest' && kind !== 'rock') return 'Only forest and rock can be cleared';
   if (findHere(state, x, y)) return 'Search here first';
-  // A building keeps the last tile of the kind it was placed beside.
-  const needy = state.buildings.find((b) => {
+  // A building, or a plan, keeps the last tile of the kind it was placed beside.
+  const needy = [...state.buildings, ...state.plans].find((b) => {
     if (BUILDINGS[b.type].needsNearby !== kind) return false;
     if (Math.max(Math.abs(b.x - x), Math.abs(b.y - y)) !== 1) return false;
     return !AROUND.some(([dx, dy]) => {
@@ -184,7 +208,7 @@ export function cannotClear(state: State, x: number, y: number): string | null {
   const short = (Object.entries(CLEAR[kind].cost) as [Resource, number][]).find(
     ([res, n]) => state.resources[res] < n,
   );
-  return short ? `Not enough ${short[0]}` : null;
+  return short ? `Waiting for ${short[0]}` : null;
 }
 
 function gather(state: State, x: number, y: number): Result {
@@ -203,6 +227,7 @@ function gather(state: State, x: number, y: number): Result {
 export function cannotGather(state: State, x: number, y: number): string | null {
   if (!revealed(state).has(key(x, y))) return 'Explore this land first';
   if (state.buildings.some((b) => b.x === x && b.y === y)) return 'Something is built here';
+  if (planAt(state, x, y) >= 0) return 'Something is planned here';
   const gives: Partial<Record<Resource, number>> | undefined =
     GATHER[terrain(state, x, y) as keyof typeof GATHER];
   if (!gives) return 'Nothing to gather here';

@@ -18,6 +18,9 @@ export const PALETTE = {
   /** The long hall's roof, in a colour no other building has. */
   hallRoof: '#5A8C72',
   light: '#FFD66B',
+  basket: '#C8A165',
+  produce: '#E0A040',
+  crate: '#B98C55',
   idle: '#9AA3AE',
   shirt: '#3E6E9E',
   frontier: '#8FB0C8',

@@ -6,7 +6,10 @@ import { Modal } from './Modal';
 import { BUILDINGS } from '../sim/buildings';
 import { duration, effectText, listOf, seasonNews } from './text';
 
-/** What happened while the player was away (SPEC section 13). */
+/**
+ * What happened while the player was away (SPEC section 13): what happened first, plans
+ * finished, things learned, seasons turned; the amounts after (REWORK R2).
+ */
 export function AwayModal({
   report,
   age,
@@ -27,11 +30,51 @@ export function AwayModal({
       : report.nights === 1
         ? ', and a night passed'
         : `, and ${report.nights} nights passed`;
+  const built = report.finished.map((id) => BUILDINGS[id].name.toLowerCase());
   return (
     <Modal title="While you were away" close={close} action="Carry on">
       <p>
         {duration(report.seconds)} went by{nights}.
       </p>
+      {built.length > 0 && (
+        <p>
+          {built.length === 1
+            ? `The ${built[0]} you planned was finished.`
+            : `The ${listOf(built)} you planned were finished.`}
+        </p>
+      )}
+      {INSIGHTS.filter((i) => report.learned.includes(i.id)).map((i) => (
+        <p key={i.id} class="hint">
+          {i.toast} {effectText(i.effect)}
+        </p>
+      ))}
+      {report.winters > 0 && (
+        <p>
+          {report.winters === 1
+            ? 'A winter came while you were away.'
+            : `${report.winters} winters came while you were away.`}
+        </p>
+      )}
+      {report.season && <p>{seasonNews(report.season, report.fed, age)}</p>}
+      {report.idle.length > 0 && (
+        <p>
+          Your {listOf(report.idle.map((id) => BUILDINGS[id].name.toLowerCase()))}{' '}
+          {report.idle.length > 1
+            ? 'stood idle: they need helpers.'
+            : 'stood idle: it needs a helper.'}{' '}
+          A hut houses two.
+        </p>
+      )}
+      {report.eaten >= 1 && (
+        <p>
+          Your people ate {Math.floor(report.eaten)} food
+          {report.burned >= 1 && ` and burned ${Math.floor(report.burned)} wood`}
+          {report.hungry || report.cold
+            ? `. The ${report.hungry && report.cold ? 'food and firewood' : report.hungry ? 'food' : 'firewood'} ran out, so work is slower until there is more.`
+            : '.'}
+        </p>
+      )}
+      <h3>In the stores</h3>
       {gains.length ? (
         <ul class="gains">
           {gains.map((res) => (
@@ -53,37 +96,6 @@ export function AwayModal({
           {filled(report.filledAfter ?? 0)}. {roomFor(report.full)}
         </p>
       )}
-      {report.idle.length > 0 && (
-        <p>
-          Your {listOf(report.idle.map((id) => BUILDINGS[id].name.toLowerCase()))}{' '}
-          {report.idle.length > 1
-            ? 'stood idle: they need helpers.'
-            : 'stood idle: it needs a helper.'}{' '}
-          A hut houses two.
-        </p>
-      )}
-      {report.winters > 0 && (
-        <p>
-          {report.winters === 1
-            ? 'A winter came while you were away.'
-            : `${report.winters} winters came while you were away.`}
-        </p>
-      )}
-      {report.season && <p>{seasonNews(report.season, report.fed, age)}</p>}
-      {report.eaten >= 1 && (
-        <p>
-          Your people ate {Math.floor(report.eaten)} food
-          {report.burned >= 1 && ` and burned ${Math.floor(report.burned)} wood`}
-          {report.hungry || report.cold
-            ? `. The ${report.hungry && report.cold ? 'food and firewood' : report.hungry ? 'food' : 'firewood'} ran out, so work is slower until there is more.`
-            : '.'}
-        </p>
-      )}
-      {INSIGHTS.filter((i) => report.learned.includes(i.id)).map((i) => (
-        <p key={i.id} class="hint">
-          {i.toast} {effectText(i.effect)}
-        </p>
-      ))}
     </Modal>
   );
 }

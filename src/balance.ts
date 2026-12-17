@@ -44,6 +44,12 @@ export const CLEAR = {
   rock: { cost: { wood: 30 }, gives: { stone: 20 } },
 };
 
+/**
+ * While plans wait, time away runs in steps this long, with stock moved into plans after
+ * each. Short enough that a store never fills up within one (REWORK R2).
+ */
+export const PLAN_STEP_SECONDS = 30;
+
 /** Real seconds in one game day (SPEC section 9). */
 export const DAY_SECONDS = 8 * 60;
 

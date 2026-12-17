@@ -2,6 +2,7 @@ import { test, type Page } from '@playwright/test';
 import { DAY_SECONDS, START_HOUR } from '../../src/balance';
 import { toSave } from '../../src/save/format';
 import type { State } from '../../src/sim/state';
+import { canBuild } from '../../src/sim/buildings';
 import { findHere } from '../../src/sim/finds';
 import { disc, revealed } from '../../src/sim/world';
 import { play } from '../sim/bot';
@@ -117,6 +118,43 @@ test.describe('phone', () => {
       await page.waitForTimeout(400);
     }
     await page.screenshot({ path: 'screenshots/phone-find.png' });
+  });
+
+  test('town', async ({ page }) => {
+    // Nothing selected: the main screen as it is most of the time.
+    await openSaved(page, at(grown, 12.5));
+    await page.screenshot({ path: 'screenshots/phone-town.png' });
+  });
+
+  test('ledger', async ({ page }) => {
+    await openSaved(page, at(grown, 16));
+    await page.locator('.title-card').tap();
+    await page.getByRole('button', { name: 'Ledger' }).tap();
+    await page.screenshot({ path: 'screenshots/phone-ledger.png' });
+  });
+
+  test('plan', async ({ page }) => {
+    // A storehouse planned near the middle, waiting for stone, its scaffold part way up.
+    const land = revealed(grown);
+    const [x, y] = disc(0, 0, 6).find(
+      ([cx, cy]) => land.has(`${cx},${cy}`) && canBuild(grown, 'storehouse', cx!, cy!) === null,
+    )!;
+    await openSaved(page, {
+      ...at(grown, 12.5),
+      resources: { ...grown.resources, stone: 0 },
+      plans: [{ type: 'storehouse', x: x!, y: y!, delivered: { wood: 30, stone: 6 } }],
+    });
+    const p = await page.evaluate(
+      ([px, py]) =>
+        (
+          window as unknown as { screenOf: (x: number, y: number) => { x: number; y: number } }
+        ).screenOf(px!, py!),
+      [x, y],
+    );
+    await page.touchscreen.tap(p.x, p.y);
+    await page.waitForSelector('[data-tile]');
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: 'screenshots/phone-plan.png' });
   });
 
   test('away report', async ({ page }) => {

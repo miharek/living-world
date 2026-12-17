@@ -80,7 +80,7 @@ describe('raising a landmark', () => {
       reason: 'Needs room for 1400 stone',
     });
     const roomy = { ...broke, buildings: [...broke.buildings, ...stores(4)] };
-    expect(cannotRaise(roomy, at.x, at.y)).toBe('Not enough stone');
+    expect(cannotRaise(roomy, at.x, at.y)).toBe('Waiting for stone');
   });
 
   it('does not count as another building for insights', () => {
@@ -99,7 +99,7 @@ describe('room hints', () => {
     );
     expect(roomHint(s, 'Needs room for 1400 stone')).toBe('Storehouses hold more stone.');
     expect(roomHint({ ...s, insights: [] }, 'Needs room for 1600 food')).toBeNull();
-    expect(roomHint(s, 'Not enough stone')).toBeNull();
+    expect(roomHint(s, 'Waiting for stone')).toBeNull();
     expect(roomHint(s, null)).toBeNull();
   });
 });

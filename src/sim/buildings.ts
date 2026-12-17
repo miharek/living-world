@@ -5,7 +5,7 @@ import {
   PRODUCER_STORE_MINUTES,
   SURROUNDINGS,
 } from '../balance';
-import { RESOURCES, type Placed, type Resource, type State } from './state';
+import type { Placed, Resource, State } from './state';
 import { findHere } from './finds';
 import { unlocked } from './insights';
 import { AROUND, key, revealed, terrain, type Terrain } from './world';
@@ -15,6 +15,8 @@ export type BuildingId = keyof typeof BUILDING_NUMBERS;
 
 interface Rules {
   name: string;
+  /** One plain sentence of what it does, said first on its sheet (REWORK R2). */
+  does: string;
   placedOn: readonly Terrain[];
   /** What must be on one of the 8 tiles around, on explored land; land is anything but water. */
   needsNearby?: Terrain | 'land';
@@ -24,24 +26,82 @@ interface Rules {
 }
 
 const RULES: Record<BuildingId, Rules> = {
-  hut: { name: 'Hut', placedOn: ['grass', 'sand'] },
-  woodcutter: { name: 'Woodcutter', placedOn: ['grass', 'sand'], needsNearby: 'forest' },
-  quarry: { name: 'Quarry', placedOn: ['grass', 'sand'], needsNearby: 'rock' },
-  dock: { name: 'Fishing dock', placedOn: ['grass', 'sand'], needsNearby: 'water' },
-  farm: { name: 'Farm', placedOn: ['grass'] },
-  camp: { name: 'Explorer camp', placedOn: ['grass', 'sand'] },
-  storehouse: { name: 'Storehouse', placedOn: ['grass', 'sand'] },
-  'stilt-house': { name: 'Stilt house', placedOn: ['water'], needsNearby: 'land' },
-  sawmill: { name: 'Sawmill', placedOn: ['grass', 'sand'], needsNearby: 'forest' },
-  'stone-house': { name: 'Stone house', placedOn: ['grass', 'sand'] },
-  mason: { name: "Mason's yard", placedOn: ['grass', 'sand'], needsNearby: 'rock' },
-  orchard: { name: 'Orchard', placedOn: ['grass'], needsNearby: 'forest' },
-  lantern: { name: 'Lantern', placedOn: ['grass', 'sand'] },
-  smokehouse: { name: 'Smokehouse', placedOn: ['grass', 'sand'], needsNearby: 'water' },
-  granary: { name: 'Granary', placedOn: ['grass', 'sand'] },
-  harbour: { name: 'Harbour', placedOn: ['water'], needsNearby: 'land' },
+  hut: { name: 'Hut', does: 'A small home where two helpers live.', placedOn: ['grass', 'sand'] },
+  woodcutter: {
+    name: 'Woodcutter',
+    does: 'Cuts wood in the forest beside it.',
+    placedOn: ['grass', 'sand'],
+    needsNearby: 'forest',
+  },
+  quarry: {
+    name: 'Quarry',
+    does: 'Cuts stone from the rock beside it.',
+    placedOn: ['grass', 'sand'],
+    needsNearby: 'rock',
+  },
+  dock: {
+    name: 'Fishing dock',
+    does: 'Fishes the water beside it.',
+    placedOn: ['grass', 'sand'],
+    needsNearby: 'water',
+  },
+  farm: { name: 'Farm', does: 'Grows food in the fields around it.', placedOn: ['grass'] },
+  camp: {
+    name: 'Explorer camp',
+    does: 'Packs the supplies explorers take with them.',
+    placedOn: ['grass', 'sand'],
+  },
+  storehouse: {
+    name: 'Storehouse',
+    does: 'Keeps wood, stone and supplies dry.',
+    placedOn: ['grass', 'sand'],
+  },
+  'stilt-house': {
+    name: 'Stilt house',
+    does: 'A home over the water where three helpers live.',
+    placedOn: ['water'],
+    needsNearby: 'land',
+  },
+  sawmill: {
+    name: 'Sawmill',
+    does: 'Saws wood from the forest beside it, faster than an axe.',
+    placedOn: ['grass', 'sand'],
+    needsNearby: 'forest',
+  },
+  'stone-house': {
+    name: 'Stone house',
+    does: 'A sturdy home where four helpers live.',
+    placedOn: ['grass', 'sand'],
+  },
+  mason: {
+    name: "Mason's yard",
+    does: 'Cuts stone into clean blocks from the rock beside it.',
+    placedOn: ['grass', 'sand'],
+    needsNearby: 'rock',
+  },
+  orchard: {
+    name: 'Orchard',
+    does: 'Grows fruit at the forest edge, with a little wood from the pruning.',
+    placedOn: ['grass'],
+    needsNearby: 'forest',
+  },
+  lantern: { name: 'Lantern', does: 'A light that burns all night.', placedOn: ['grass', 'sand'] },
+  smokehouse: {
+    name: 'Smokehouse',
+    does: 'Smokes fish so it keeps, even through winter.',
+    placedOn: ['grass', 'sand'],
+    needsNearby: 'water',
+  },
+  granary: { name: 'Granary', does: 'Keeps grain dry and safe.', placedOn: ['grass', 'sand'] },
+  harbour: {
+    name: 'Harbour',
+    does: 'Boats fish far out and bring back supplies.',
+    placedOn: ['water'],
+    needsNearby: 'land',
+  },
   lighthouse: {
     name: 'Lighthouse',
+    does: 'Its light guides boats home and explorers out.',
     placedOn: ['grass', 'sand'],
     needsNearby: 'water',
     unique: true,
@@ -49,12 +109,14 @@ const RULES: Record<BuildingId, Rules> = {
   },
   'long-hall': {
     name: 'Long hall',
+    does: 'Eight helpers live here, and everyone gathers in the evenings.',
     placedOn: ['grass', 'sand'],
     unique: true,
     news: 'The long hall stands. Your people gather there in the evenings.',
   },
   tower: {
     name: 'Stone tower',
+    does: 'Seen from far away, it keeps a great store at its foot.',
     placedOn: ['grass', 'sand'],
     unique: true,
     news: 'The stone tower stands. It can be seen from far away.',
@@ -94,7 +156,14 @@ export const BUILDINGS = Object.fromEntries(
   ]),
 ) as Record<BuildingId, BuildingDef>;
 
-/** Null if `type` can be built at (x, y), otherwise the one reason it cannot. */
+/** "A farm", "An orchard": a building named in a sentence. */
+export const aName = (type: BuildingId) =>
+  `${/^[AEIOU]/.test(BUILDINGS[type].name) ? 'An' : 'A'} ${BUILDINGS[type].name.toLowerCase()}`;
+
+/**
+ * Null if `type` can be planned at (x, y), otherwise the one reason it cannot. Cost is never
+ * a reason: a plan waits for its materials (REWORK R2).
+ */
 export function canBuild(
   state: State,
   type: BuildingId,
@@ -104,12 +173,14 @@ export function canBuild(
 ): string | null {
   const def = BUILDINGS[type];
   if (!unlocked(state, type)) return 'Not discovered yet';
-  if (def.unique && state.buildings.some((b) => b.type === type)) return 'Only one can be built';
+  if (def.unique && [...state.buildings, ...state.plans].some((b) => b.type === type))
+    return 'Only one can be built';
   if (!land.has(key(x, y))) return 'Explore this land first';
   if (state.buildings.some((b) => b.x === x && b.y === y)) return 'Something is already built here';
+  if (state.plans.some((p) => p.x === x && p.y === y)) return 'Something is already planned here';
   if (findHere(state, x, y)) return 'Search here first';
   const here = terrain(state, x, y);
-  if (!def.placedOn.includes(here)) return `${def.name} can't be built on ${here}`;
+  if (!def.placedOn.includes(here)) return `${aName(type)} goes on ${def.placedOn.join(' or ')}`;
   const needs = def.needsNearby;
   if (
     needs &&
@@ -119,15 +190,9 @@ export function canBuild(
       return needs === 'land' ? t !== 'water' : t === needs;
     })
   ) {
-    return `Needs ${needs} next to it`;
+    return `${aName(type)} needs ${needs} beside it`;
   }
-  const price = costOf(state, type);
-  const short = RESOURCES.filter((res) => state.resources[res] < (price[res] ?? 0));
-  // Of what is short, a cost the stores can never hold comes first: waiting won't fix it.
-  const cap = caps(state);
-  const big = short.find((res) => price[res]! > cap[res]);
-  if (big) return `Needs room for ${price[big]} ${big}`;
-  return short.length ? `Not enough ${short[0]}` : null;
+  return null;
 }
 
 /**

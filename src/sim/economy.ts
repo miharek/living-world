@@ -1,4 +1,5 @@
 import {
+  PLAN_STEP_SECONDS,
   AGE_WINTER,
   EAT_PER_MINUTE,
   FUEL_PER_MINUTE,
@@ -11,6 +12,7 @@ import { BUILDINGS, caps, level, staffed, surroundings, type BuildingId } from '
 import { findBonus, siteBoost } from './finds';
 import { boost } from './insights';
 import { ageBoost, type Age } from './lean';
+import { deliver } from './plans';
 import { settle } from './progress';
 import { revealed } from './world';
 import { noResources, RESOURCES, type Resources, type State } from './state';
@@ -167,9 +169,15 @@ export function advance(state: State, seconds: number): State {
   let left = seconds;
   // Rates hold still within a season, and insights that count nights fire at dawn, so run
   // each part up to the next season or dawn on its own and settle after it, as small steps do.
+  // While plans wait, stock goes to them every few seconds, as it would in play.
   while (left > 0) {
-    const step = Math.min(left, untilNextSeason(s), untilNextDawn(s));
-    s = settle(run(s, step));
+    const step = Math.min(
+      left,
+      untilNextSeason(s),
+      untilNextDawn(s),
+      s.plans.length ? PLAN_STEP_SECONDS : Infinity,
+    );
+    s = settle(deliver(run(s, step)));
     left -= step;
   }
   return settle(s);

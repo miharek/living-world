@@ -1,4 +1,4 @@
-import { AGE, WELL_FED } from '../balance';
+import { AGE } from '../balance';
 import { FIND_NAMES, findAt, siteBoost } from '../sim/finds';
 import { BUILDINGS, surroundings, type BuildingId } from '../sim/buildings';
 import { placeBoosts, unlocked, type Effect } from '../sim/insights';
@@ -43,12 +43,36 @@ export const short = (n: number) =>
       ? `${num(Math.floor(n / 100) / 10)}k`
       : `${Math.floor(n / 1000)}k`;
 
-/** What a new season brings, said when it comes (SPEC section 13a). */
-const FED = `${Math.round((WELL_FED - 1) * 100)}%`;
+/** What makes each resource, said when a plan waits for one nothing makes yet. */
+const MAKERS: Record<Resource, string> = {
+  wood: 'A woodcutter cuts it.',
+  stone: 'A quarry cuts it.',
+  food: 'A fishing dock or a farm makes it.',
+  supplies: 'An explorer camp makes them.',
+};
 
+/**
+ * When something waiting for stock would be ready, said calmly (REWORK R2): "Ready in about
+ * 3 minutes". Null when it is ready now.
+ */
+export function readyText(seconds: number, waits: Resource | null): string | null {
+  if (seconds <= 0) return null;
+  if (seconds === Infinity)
+    return waits ? `Ready once ${waits} comes in. ${MAKERS[waits]}` : 'Ready once more comes in.';
+  const minutes = Math.round(seconds / 60);
+  if (seconds < 45) return 'Ready in under a minute';
+  if (minutes < 90) return `Ready in about ${Math.max(1, minutes)} minute${minutes > 1 ? 's' : ''}`;
+  return `Ready in about ${Math.round(minutes / 60)} hours`;
+}
+
+/**
+ * What a new season brings, said when it comes (SPEC section 13a). No numbers: these are
+ * said on the main screen (CLAUDE.md screen rule 2).
+ */
 const SEASON_NEWS = {
   summer: 'Summer has come. Farms grow more.',
-  autumn: `Autumn has come. In winter everyone eats from the store and burns firewood: if both last all winter, everyone works ${FED} faster in spring.`,
+  autumn:
+    'Autumn has come. In winter everyone eats from the store and burns firewood: if both last all winter, everyone works faster in spring.',
   winter:
     'Winter has come. Everyone eats from the store and burns firewood, and farms and docks make less.',
 } as const;
@@ -69,7 +93,7 @@ export function seasonNews(now: Season, fed: boolean, age: Age): string {
   if (now === 'winter') return WINTER_NEWS[age];
   if (now !== 'spring') return SEASON_NEWS[now];
   return fed
-    ? `Spring has come after a well-fed winter: everyone works ${FED} faster until summer.`
+    ? 'Spring has come after a well-fed winter: everyone works faster until summer.'
     : 'Spring has come. Food or firewood ran out last winter. If both last through the next one, everyone works faster in spring.';
 }
 
@@ -93,8 +117,11 @@ export function effectText(effect: Effect): string {
 /** "quarries", "fishing docks" */
 export const plural = (name: string) => name.toLowerCase().replace(/([^aeiou])y$/, '$1ie') + 's';
 
-/** What the world's age gives, naming only buildings already discovered: "" in the first days. */
-export function ageText(state: State): string {
+/**
+ * What the world's age gives, naming only buildings already discovered: "" in the first days.
+ * `plain` leaves out the numbers, for the toast on the main screen.
+ */
+export function ageText(state: State, plain = false): string {
   const names = favoured(state.age as Age)
     // Landmarks too lean, but there is only one of each: the age is about the many.
     .filter(
@@ -103,8 +130,9 @@ export function ageText(state: State): string {
     )
     .map((id) => plural(BUILDINGS[id].name));
   const age = state.age as Age;
+  const more = plain ? 'do better' : `make ${Math.round(AGE.bonus * 100)}% more`;
   return names.length
-    ? `${capital(listOf(names))} make ${Math.round(AGE.bonus * 100)}% more. ${AGE_WINTER_TEXT[age as Exclude<Age, 'first'>]}`
+    ? `${capital(listOf(names))} ${more}. ${AGE_WINTER_TEXT[age as Exclude<Age, 'first'>]}`
     : '';
 }
 

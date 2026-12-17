@@ -238,6 +238,11 @@ Four resources: wood, stone, food, supplies.
 - Production stops at the cap. Nothing is lost when a storehouse is removed, but
   production stays stopped until the amount is under the cap.
 - Lifetime totals produced are tracked separately for insights.
+- Stock is drawn where it is kept (REWORK R2): log stacks, stone blocks, baskets
+  of food and crates of supplies beside storehouses, granaries, smokehouses, the
+  tower, and each producer for what it makes. A pile has five sizes, from empty
+  to full, by how much of the cap is in store. Buildings on the water keep none.
+  The amounts, caps and rates are in the ledger (section 17).
 
 ## 11. Buildings
 
@@ -274,11 +279,36 @@ Rules:
 
 - One building per tile. Forest and rock tiles cannot be built on, but they
   can be cleared to grass first (section 11a).
-- `canBuild` returns either ok or one clear reason, such as "Needs forest next
-  to it" or "Not enough wood". The UI shows that reason.
-- When a cost is more than the stores can hold, the reason says so: "Needs
-  room for 700 stone", not "Not enough stone". The sheet adds which discovered
-  buildings hold more of it: "Smokehouses and granaries hold more food."
+- `canBuild` returns either ok or one clear reason about the place, never the
+  cost, such as "A fishing dock needs water beside it" or "A farm goes on
+  grass". The UI shows that reason in the normal text colour.
+- Plans (REWORK R2): `build` never fails for cost. It places a plan on the cell,
+  drawn as the building, faint, rising inside a scaffold of poles as materials
+  come in. Stock moves into plans in the order they were placed, each resource
+  to the first plan that still needs it, after every move and every step of
+  time, in play and while away. A plan whose cost is met becomes the building,
+  at the end of the build order; with the stock in store that happens at once,
+  so building with enough stock is as before.
+- A plan's cost is what the next of its kind would cost, counting the plans of
+  its kind ahead of it. A plan holds its cell, and a landmark's plan counts as
+  its one, but a plan is no building for any other rule: no helpers, homes,
+  storage, output or insights. The forest or rock a plan was placed beside
+  cannot be cleared, as for a building.
+- Food and wood go into plans a little at a time only while more is made than
+  eaten and burned; otherwise only all at once, when the store holds all the
+  plan still needs, as paying did before. So a plan never empties the food or
+  firewood people live on bit by bit.
+- `{ type: 'first', x, y }` moves a plan to the front. `{ type: 'cancel', x,
+  y }` drops it and gives back everything delivered, even past the cap.
+- The plan's sheet says what it will be, when it would be ready at the current
+  rates ("Ready in about 3 minutes", or "Ready once stone comes in. A quarry
+  cuts it."), what it has so far as icons ("8/15 wood"), and Do this first and
+  Cancel buttons.
+- Raising a landmark, clearing rock and exploring still take their cost at
+  once. Short of it, the button waits and says when it would be ready, never
+  that the player cannot afford it. A raise whose cost is more than the stores
+  can hold says "Needs room for 2800 stone" and which discovered buildings hold
+  more of it.
 - A landmark that already stands gives "Only one can be built" on every tile,
   and its card leaves the build row. Building one is told in a toast, from its
   `news` in the buildings table: "The lighthouse is lit. Its light reaches far
@@ -304,9 +334,12 @@ Rules:
   size, and gives storage a purpose.
 - Removing a building refunds half of what the last one of its kind cost,
   rounded down, and lowers the next price again.
-- Each build card says its cost now, and what the building is for: what it
-  would make a minute on that tile, "Home for 2", "Holds 400 food", or
-  "Landmark".
+- Each build card says its cost as small icons, and what the building is for:
+  what it would make a minute on that tile, "Home for 2", "Holds 400 food", or
+  "Landmark". Short of stock, it says when it would be ready.
+- A building's sheet leads with one plain sentence of what it does and who
+  works there: "Cuts wood in the forest beside it. A helper works here." Rates
+  and bonuses are under a Details control, closed by default.
 
 ## 11a. Clearing land
 
@@ -394,8 +427,12 @@ Production:
 Time away:
 
 - On load, compute the seconds since the last save, capped at 8 hours, and call
-  the same `advance` function once.
-- Show a report: time away, amount gained per resource, and nights passed.
+  the same `advance` function once. While plans wait, it runs in steps of 30
+  seconds and moves stock into plans after each, so plans finish while away in
+  the order they would in play.
+- Show a report: what happened first (time away and nights, plans finished,
+  things learned, seasons turned, idle buildings, what was eaten), then the
+  amount gained per resource under "In the stores".
 - A property test checks that one large `advance` call gives the same result as
   many small ones, within rounding. To keep that true, `advance` runs each part
   up to the next season or dawn on its own and brings insights up to date after
@@ -614,29 +651,36 @@ Controls:
 
 Components:
 
-- **Title card**, top left: world name, day, phase and age. Tapping it opens the
-  world panel.
-- **Resource bar**, top: the four resources with amount and cap, the rate per
-  minute in small text, and helpers used out of total. On a wide screen it
-  sits in the middle of the screen, in larger text from 1280 px.
+- **Title card**, top left: world name, day, season, phase and age. Tapping it
+  opens the world panel. When food or firewood has run out it says "Out of
+  food: work is slower". With nothing selected, the day is the only number on
+  the main screen (REWORK R2): there is no resource bar, and toasts carry no
+  numbers.
 - **Tile sheet**, a bottom sheet that appears on selection. From 1024 px wide it
   is a panel at the bottom right instead, with the buildings in two columns so
   every card shows at once:
   - Unknown land: explore button with cost.
+  - A plan: what it will be, when it would be ready, what it has so far, and
+    Do this first and Cancel.
   - Empty tile: terrain name, a gather button styled as secondary (gathering
     is a small extra; buildings are the game), and a horizontal row of
     buildings that fit this terrain, each with cost and, if blocked, the reason.
   - A find: its name and a search button that says what it gives as gains,
     "Search · +30 stone, +4 supplies", so it does not read like a price.
-  - Building: name, status, rate, a rest or back-to-work button for buildings
-    with workers, and a remove button.
+  - Building: name, one plain sentence, a Details control with status and
+    rates, a rest or back-to-work button for buildings with workers, Open the
+    ledger for storage buildings, and a remove button.
 - **Toasts** for insights.
 - **Away report**, a modal on return. When stores filled, it says about when,
   from the rates at leaving: "The wood store was full about 37 min after you
   left. A storehouse makes room for more." When food filled, it names granaries
   and smokehouses instead.
 - **Intro**, a modal on first run, three short lines.
-- **World panel**: lean bars, discovered insights, one hint.
+- **World panel**: two tabs. Your world: lean bars, discovered insights, one
+  hint. Ledger: each resource's amount, cap and rate a minute, helpers at work
+  out of all, and the plans in line with when each would be ready. The title
+  card opens it on Your world; a storage building's sheet opens it on the
+  ledger.
 - **Menu**: export save, import save, new world, with a built-in confirm step.
 
 Text is sentence case, plain and short. The browser's alert, confirm and prompt
@@ -735,8 +779,9 @@ Performance of the scene:
 
 - Local first. Store the save in IndexedDB, falling back to localStorage.
 - The save is a versioned JSON object: version, seed, start offset, reveal
-  operations, buildings in build order, resources, lifetime totals, insights,
-  game clock, and the real time of the last save.
+  operations, buildings in build order, plans in order with what each was
+  given (version 4), resources, lifetime totals, insights, game clock, and the
+  real time of the last save.
 - Autosave every 5 seconds when something changed, and when the page is hidden.
 - Each version change adds a migration function and a test with a sample save
   of the old version. Old saves must always load.

@@ -4,7 +4,8 @@ import { findHere } from '../../src/sim/finds';
 import { INSIGHTS } from '../../src/sim/insights';
 import { AROUND, disc, revealed, revealedTiles, terrain } from '../../src/sim/world';
 import { apply } from '../../src/sim/actions';
-import { canBuild } from '../../src/sim/buildings';
+import { canBuild, idle } from '../../src/sim/buildings';
+import { helpers } from '../../src/sim/economy';
 import { newWorld, type State } from '../../src/sim/state';
 import { START_RESOURCES } from '../../src/balance';
 import { toSave } from '../../src/save/format';
@@ -73,26 +74,32 @@ test('tapping the centre opens the tile sheet, and a hut adds two helpers', asyn
   const lateRequests: string[] = [];
   page.on('request', (r) => lateRequests.push(r.url()));
 
-  const helpers = page.getByTestId('helpers');
-  await expect(helpers).toHaveText('0/0');
   const c = centre(page);
   await page.mouse.click(c.x, c.y);
   await expect(sheet(page)).toHaveAttribute('data-tile', '0,0');
   await expect(sheet(page).getByRole('heading')).toHaveText('Grass');
 
   await sheet(page).getByRole('button', { name: /^Hut/ }).click();
-  await expect(helpers).toHaveText('0/2');
   await expect(sheet(page).getByRole('heading')).toHaveText('Hut');
-  await expect(sheet(page)).toContainText('Home for 2 helpers');
-  await expect(page.locator('.resource-bar li').first()).toContainText(
-    `${START_RESOURCES.wood - 15}/150`,
-  );
+  await expect(sheet(page)).toContainText('A small home where two helpers live.');
 
+  // The ledger counts what the world shows.
+  await page.locator('.title-card').click();
+  const panel = page.getByRole('dialog', { name: 'Mossford' });
+  await panel.getByRole('button', { name: 'Ledger' }).click();
+  await expect(panel.getByTestId('helpers')).toHaveText('0/2');
+  await expect(panel.locator('.ledger tbody tr').first()).toContainText(
+    `Wood${START_RESOURCES.wood - 15}150`,
+  );
+  await panel.getByRole('button', { name: 'Close' }).click();
+
+  await page.mouse.click(c.x, c.y);
   await sheet(page).getByRole('button', { name: 'Remove' }).click();
   await sheet(page)
     .getByRole('button', { name: /^Remove and get back 7 wood/ })
     .click();
-  await expect(helpers).toHaveText('0/0');
+  await expect(sheet(page).getByRole('heading')).toHaveText('Grass');
+  expect(await crew(page)).toBe('0/0');
 
   expect(lateRequests).toEqual([]);
   expect(errors).toEqual([]);
@@ -112,13 +119,13 @@ test('a double click on Remove does not remove the building', async ({ page }) =
   const c = centre(page);
   await page.mouse.click(c.x, c.y);
   await sheet(page).getByRole('button', { name: /^Hut/ }).click();
-  const helpers = page.getByTestId('helpers');
-  await expect(helpers).toHaveText('0/2');
+  await expect(sheet(page).getByRole('heading')).toHaveText('Hut');
   // The first click asks to be sure; the second lands on the question and is not an answer.
   await sheet(page).getByRole('button', { name: 'Remove' }).dblclick();
   await expect(sheet(page).getByRole('button', { name: /^Remove and get back/ })).toBeVisible();
   await page.waitForTimeout(200);
-  await expect(helpers).toHaveText('0/2');
+  await expect(sheet(page).getByRole('heading')).toHaveText('Hut');
+  expect(await crew(page)).toBe('0/2');
 });
 
 test('with a mouse: a right click selects nothing, and land shows a pointer', async ({ page }) => {
@@ -322,6 +329,15 @@ test.describe('on a phone', () => {
 type Hooks = {
   act: (a: Action) => void;
   screenOf: (x: number, y: number) => { x: number; y: number };
+  peek: () => State;
+};
+
+/** The world as the game holds it now. */
+const current = (page: Page) => page.evaluate(() => (window as unknown as Hooks).peek());
+/** Helpers at work out of all, as the ledger counts them. */
+const crew = async (page: Page) => {
+  const { used, total } = helpers(await current(page));
+  return `${used}/${total}`;
 };
 
 test('a click on rock picks that cell, though the rock rises above the ground', async ({
@@ -371,10 +387,10 @@ test('exploring a frontier tile grows the land', async ({ page }) => {
   const at = await page.evaluate(() => (window as unknown as Hooks).screenOf(4, 0));
   await page.mouse.click(at.x, at.y);
   await expect(sheet(page).getByRole('heading')).toHaveText('Unknown land');
-  await sheet(page).getByRole('button', { name: 'Explore here · 6 supplies' }).click();
+  await sheet(page).getByRole('button', { name: 'Explore here 6 supplies' }).click();
   // The sheet closes and the new land, no longer unknown, is well inside the screen.
   await expect(sheet(page)).toHaveCount(0);
-  await expect(page.locator('.resource-bar li').nth(3)).toContainText('6/150');
+  expect((await current(page)).resources.supplies).toBe(6);
   await page.waitForTimeout(400);
   const now = await page.evaluate(() => (window as unknown as Hooks).screenOf(4, 0));
   const { width, height } = page.viewportSize()!;
@@ -420,22 +436,23 @@ test('a building with no free helper is said to stand idle, before and after', a
   const camp = sheet(page).getByRole('button', { name: /^Explorer camp/ });
   await expect(camp).toContainText('Will stand idle: no free helper');
   await camp.click();
-  await expect(page.getByTestId('idle')).toHaveText('1 idle');
-  await expect(sheet(page)).toContainText('Needs a helper');
+  await expect(sheet(page)).toContainText('It waits for a helper: build a home');
+  expect(idle(await current(page))).toEqual([true]);
 });
 
 test('a reload keeps the world, and a later return reports the time away', async ({ page }) => {
   await open(page, 8, false);
   const { moves } = grow(1, ['hut', 'woodcutter']);
   await page.evaluate((list) => list.forEach((m) => (window as unknown as Hooks).act(m)), moves);
-  await expect(page.getByTestId('helpers')).toHaveText('1/2');
+  expect(await crew(page)).toBe('1/2');
 
   // A plain address, as a player opens it; ?seed= would ask the test build for a fresh world.
   await page.goto('/');
-  await expect(page.getByTestId('helpers')).toHaveText('1/2');
+  await page.waitForSelector('#scene canvas[data-frames]');
+  expect(await crew(page)).toBe('1/2');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  const wood = await page.locator('.resource-bar .amount').first().textContent();
-  expect(Number(wood!.split('/')[0])).toBeGreaterThanOrEqual(15);
+  const wood = (await current(page)).resources.wood;
+  expect(wood).toBeGreaterThanOrEqual(15);
 
   await page.goto('about:blank');
   await page.clock.setSystemTime(Date.now() + 2 * 60 * 60 * 1000);
@@ -443,19 +460,21 @@ test('a reload keeps the world, and a later return reports the time away', async
   const report = page.getByRole('dialog', { name: 'While you were away' });
   await expect(report).toContainText('2 h went by, and 15 nights passed.');
   // The woodcutter keeps 2 hours of its table output (Review 15), and the forest beside it may
-  // make it faster, so the store may fill: the bar shows what was there plus what the report
-  // says was gained, up to the cap.
+  // make it faster, so the store may fill: the store holds what was there plus what the
+  // report says was gained, up to the cap.
   const gained = Number((await report.textContent())!.match(/\+(\d+) wood/)![1]);
   expect(gained).toBeGreaterThan(300);
   await report.getByRole('button', { name: 'Carry on' }).click();
   await expect(report).toHaveCount(0);
-  const after = await page.locator('.resource-bar .amount').first().textContent();
   const cap = 150 + 8 * 120;
-  expect(Number(after!.replace('k', 'e3').split('/')[0])).toBeCloseTo(
-    Math.min(cap, Number(wood!.split('/')[0]) + gained),
+  expect((await current(page)).resources.wood).toBeCloseTo(
+    Math.min(cap, Math.floor(wood) + gained),
     -2,
   );
-  expect(after).toMatch(/\/1\.1k$/);
+  // The ledger says the same, the short way.
+  await page.locator('.title-card').click();
+  await page.getByRole('button', { name: 'Ledger' }).click();
+  await expect(page.locator('.ledger tbody tr').first()).toContainText('1.1k');
 });
 
 test('resting a building frees its helper for one that stands idle', async ({ page }) => {
@@ -477,8 +496,8 @@ test('resting a building frees its helper for one that stands idle', async ({ pa
     moves.push(move);
   }
   await page.evaluate((list) => list.forEach((m) => (window as unknown as Hooks).act(m)), moves);
-  await expect(page.getByTestId('helpers')).toHaveText('2/2');
-  await expect(page.getByTestId('idle')).toHaveText('1 idle');
+  expect(await crew(page)).toBe('2/2');
+  expect(idle(await current(page)).filter(Boolean)).toHaveLength(1);
 
   const last = moves[2]!;
   const at = await page.evaluate(
@@ -487,18 +506,20 @@ test('resting a building frees its helper for one that stands idle', async ({ pa
   );
   await page.keyboard.press('Escape');
   await page.mouse.click(at.x, at.y);
-  await expect(sheet(page)).toContainText('Needs a helper: build a home, or rest another building');
+  await expect(sheet(page)).toContainText(
+    'It waits for a helper: build a home, or rest another building.',
+  );
 
   await page.keyboard.press('Escape');
   await page.mouse.click(c.x, c.y);
   await sheet(page).getByRole('button', { name: 'Rest' }).click();
-  await expect(sheet(page)).toContainText('Resting · its helper is free for other work');
-  // The slot stays, blank, so the bar does not jump.
-  await expect(page.getByTestId('idle')).not.toContainText('idle');
-  await expect(page.getByTestId('helpers')).toHaveText('2/2');
+  await expect(sheet(page)).toContainText('Resting: its helper is free for other work.');
+  expect(idle(await current(page)).filter(Boolean)).toHaveLength(0);
+  expect(await crew(page)).toBe('2/2');
 
   await sheet(page).getByRole('button', { name: 'Back to work' }).click();
-  await expect(page.getByTestId('idle')).toHaveText('1 idle');
+  await expect(sheet(page)).toContainText('A helper works here.');
+  expect(idle(await current(page)).filter(Boolean)).toHaveLength(1);
 });
 
 test('the world panel shows the leans, what was learned and a hint', async ({ page }) => {
@@ -636,7 +657,8 @@ test('the title card names the season and says when the food has run out', async
   await page.waitForSelector('#scene canvas[data-frames]');
   const card = page.locator('.title-card');
   await expect(card).toContainText('Day 10 · winter · midday');
-  await expect(card).toContainText('Out of food · work at 50%');
+  // No number on the main screen (screen rule 2): the ledger has the details.
+  await expect(card).toContainText('Out of food: work is slower');
 });
 
 test('clearing a forest tile turns it to grass you can build on', async ({ page }) => {
@@ -739,7 +761,7 @@ test('a find on explored land is searched once, from its sheet', async ({ page }
   await expect(page.getByRole('dialog')).toContainText(/3% faster, from 1 find\./);
 });
 
-test('a nudge comes minutes before the food runs out', async ({ page }) => {
+test('a nudge comes a few minutes before the food runs out', async ({ page }) => {
   // The woodcutter eats 0.75 a minute, so 2 food lasts under three minutes.
   const { state } = grow(1, ['hut', 'woodcutter']);
   await page.addInitScript(
@@ -749,7 +771,7 @@ test('a nudge comes minutes before the food runs out', async ({ page }) => {
   await page.goto('/?still');
   await page.waitForSelector('#scene canvas[data-frames]');
   await expect(page.getByRole('status')).toHaveText(
-    'Food will run out in about 3 minutes. A fishing dock or a farm makes more.',
+    'Food is running low. A fishing dock or a farm makes more.',
   );
 });
 
@@ -771,9 +793,58 @@ test('a landmark can be raised a level, and then holds twice as much', async ({ 
   const at = await page.evaluate(() => (window as unknown as Hooks).screenOf(0, 0));
   await page.mouse.click(at.x, at.y);
   await expect(sheet(page)).toContainText('Level 1 · Holds 500 more wood, stone and supplies');
-  await sheet(page)
-    .getByRole('button', { name: 'Raise to level 2 · 1400 stone, 600 wood' })
-    .click();
+  await sheet(page).getByRole('button', { name: 'Raise to level 2 1400 stone, 600 wood' }).click();
   await expect(sheet(page)).toContainText('Level 2 · Holds 1000 more wood, stone and supplies');
   await expect(sheet(page)).toContainText('Needs room for 2800 stone');
+});
+
+test('a building short of stock is planned, waits in its scaffold, and can be cancelled', async ({
+  page,
+}) => {
+  await open(page);
+  const c = centre(page);
+  await page.mouse.click(c.x, c.y);
+  // 10 stone of the 15 a storehouse needs, and no quarry yet: the card says so, calmly.
+  const card = sheet(page).getByRole('button', { name: /^Storehouse/ });
+  await expect(card).toBeEnabled();
+  await expect(card).toContainText('Ready once stone comes in. A quarry cuts it.');
+  await card.click();
+  await expect(sheet(page).getByRole('heading')).toHaveText('Storehouse, planned');
+  await expect(sheet(page)).toContainText('30/30 wood');
+  await expect(sheet(page)).toContainText('10/15 stone');
+  expect((await current(page)).plans).toHaveLength(1);
+  await expect(page.locator('#scene canvas')).toHaveAttribute('data-calls', /\d+/);
+  await sheet(page).getByRole('button', { name: 'Cancel and get back 30 wood, 10 stone' }).click();
+  await expect(sheet(page).getByRole('heading')).toHaveText('Grass');
+  expect((await current(page)).resources).toMatchObject({ wood: 60, stone: 10 });
+});
+
+test('no message anywhere says the player cannot afford something', async ({ page }) => {
+  await open(page);
+  // Every card on the start cell, with almost nothing in store: none refuses for cost.
+  await page.evaluate(() => {
+    const hooks = window as unknown as Hooks;
+    hooks.act({ type: 'build', building: 'camp', x: 0, y: 0 });
+  });
+  const near = await page.evaluate(() => (window as unknown as Hooks).screenOf(1, 0));
+  await page.mouse.click(near.x, near.y);
+  const text = (await sheet(page).textContent()) ?? '';
+  expect(text).not.toMatch(/not enough/i);
+  for (const why of await sheet(page).locator('.why').all())
+    expect(await why.evaluate((e) => getComputedStyle(e).color)).not.toBe('rgb(181, 72, 47)');
+});
+
+test('with nothing selected, the only number on screen is the day', async ({ page }) => {
+  await open(page, 8, false);
+  // A small town, a plan waiting, and the clock running for a while.
+  const { moves } = grow(1, ['hut', 'woodcutter', 'dock', 'hut', 'quarry']);
+  await page.evaluate((list) => list.forEach((m) => (window as unknown as Hooks).act(m)), moves);
+  await page.evaluate(() => {
+    const hooks = window as unknown as Hooks;
+    hooks.act({ type: 'build', building: 'storehouse', x: 0, y: 1 });
+  });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(1500);
+  const text = await page.evaluate(() => document.body.innerText);
+  expect(text.replace(/Day \d+/, '')).not.toMatch(/\d/);
 });

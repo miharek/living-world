@@ -37,6 +37,22 @@ describe('save', () => {
     expect(fromSave(sample(3)).state.gathered).toEqual({ day: 1, tiles: ['0,1'] });
   });
 
+  it('gives a version 3 world no plans, and keeps a plan with what it was given', () => {
+    expect(fromSave(sample(3)).state.plans).toEqual([]);
+    expect(fromSave(sample(4)).state.plans).toEqual([
+      { type: 'quarry', x: 2, y: 0, delivered: { wood: 6 } },
+    ]);
+  });
+
+  it('refuses a plan of an unknown kind, or one given something that is not stock', () => {
+    const save = sample(4);
+    save.plans[0].type = 'castle';
+    expect(() => fromSave(save)).toThrow('This save could not be read');
+    const odd = sample(4);
+    odd.plans[0].delivered = { gold: 3 };
+    expect(() => fromSave(odd)).toThrow('This save could not be read');
+  });
+
   it('refuses what is not a save, and saves from a newer game', () => {
     expect(() => fromSave('nope')).toThrow('This save could not be read');
     expect(() => fromSave({ ...sample(1), buildings: 'x' })).toThrow('This save could not be read');

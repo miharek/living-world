@@ -8,16 +8,22 @@ Play it at https://miharek.github.io/living-world/
 
 ## What works so far
 
-Milestones M0 to M9, and step R1 of the direction change (`docs/REWORK.md`):
+Milestones M0 to M9, and steps R1 and R2 of the direction change (`docs/REWORK.md`):
 
 - A world generated from a seed: grass, sand, water, forest and rock, with a start area
   that always has room for a woodcutter, a quarry and a fishing dock. The first visit makes a new
   random world, and it is saved on this device.
 - Tap a tile to open its sheet: gather from it, or build one of seven buildings (hut,
   woodcutter, quarry, fishing dock, farm, explorer camp, storehouse), and four more once
-  discovered (stilt house, sawmill, stone house, lantern). A blocked building
-  says why. Each card says what the building is for, and what it would make on that tile.
-  Tap a building to see what it does, or to remove it for half its price back.
+  discovered (stilt house, sawmill, stone house, lantern). A building that cannot go on a
+  tile says why, calmly. Each card shows its cost as small icons, what the building is for,
+  and what it would make on that tile.
+- Nothing is refused for cost: a building you cannot pay for yet becomes a plan, a faint
+  scaffold that rises as materials come in, in the order you placed them, even while you are
+  away. Tap it to see when it will be ready, move it to the front, or cancel it for
+  everything back.
+- Tap a building for one plain sentence of what it does and who works there; the numbers
+  are under Details. Remove it for half its price back.
 - Where you build matters: a building that needs forest, rock or water nearby makes up to
   75% more with more of it around.
 - Each building of a kind costs 15% more than the one before, so there is always something
@@ -25,8 +31,10 @@ Milestones M0 to M9, and step R1 of the direction change (`docs/REWORK.md`):
 - Helpers live in huts and work in buildings in the order they were built. A building
   without one is idle. Rest a building to free its helpers for the next in line, and send
   it back to work when you want it again.
-- The resource bar shows wood, stone, food and supplies with their caps and rates, and
-  helpers in use. Production runs on a real clock: one day lasts 8 minutes.
+- Stock is drawn in the world: log stacks, stone blocks, baskets and crates beside the
+  stores and producers, growing from empty to full. The ledger in the world panel has the
+  amounts, caps, rates, helpers and plans. With nothing selected, the only number on screen
+  is the day. Production runs on a real clock: one day lasts 8 minutes.
 - Tap the mist at the edge to explore with supplies: the land grows, and exploring
   further from the start costs more.
 - Your people learn as you play: two docks teach them to build on water, enough wood and

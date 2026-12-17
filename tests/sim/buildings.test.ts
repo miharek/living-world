@@ -1,7 +1,9 @@
+import { needOf } from '../../src/sim/plans';
 import { describe, expect, it } from 'vitest';
 import { PRODUCER_STORE_MINUTES } from '../../src/balance';
 import { apply } from '../../src/sim/actions';
 import {
+  aName,
   BUILDINGS,
   canBuild,
   costOf,
@@ -110,8 +112,8 @@ describe.each(Object.entries(SPEC))('%s', (id, row) => {
       const at = spot(state, (_x, _y, t) => t === kind);
       const reason = canBuild(state, building, at.x, at.y) ?? '';
       // On its own terrains any refusal is about something else, such as the nearby rule.
-      if (row.on.includes(kind)) expect(reason, kind).not.toMatch(/can't be built on/);
-      else expect(reason, kind).toMatch(/can't be built on/);
+      if (row.on.includes(kind)) expect(reason, kind).not.toMatch(/ goes on /);
+      else expect(reason, kind).toMatch(new RegExp(` goes on ${row.on.join(' or ')}$`));
     }
   });
 
@@ -120,7 +122,9 @@ describe.each(Object.entries(SPEC))('%s', (id, row) => {
       const state = rich();
       const kind = row.near!;
       const lonely = spot(state, (x, y, t) => t === row.on[0] && !near(state, x, y, kind));
-      expect(canBuild(state, building, lonely.x, lonely.y)).toBe(`Needs ${kind} next to it`);
+      expect(canBuild(state, building, lonely.x, lonely.y)).toBe(
+        `${aName(building)} needs ${kind} beside it`,
+      );
     });
   }
 
@@ -145,29 +149,12 @@ describe.each(Object.entries(SPEC))('%s', (id, row) => {
 });
 
 describe('canBuild', () => {
-  it('says what is missing', () => {
-    const state: State = { ...rich(), resources: { wood: 14, stone: 0, food: 0, supplies: 0 } };
+  it('never refuses for cost, even one the stores could never hold at once (REWORK R2)', () => {
+    // A plan waits for its materials instead; the tower's 700 stone arrives a little at a time.
+    const state: State = { ...rich(), resources: { wood: 0, stone: 0, food: 0, supplies: 0 } };
     const at = spot(state, (_x, _y, t) => t === 'grass');
-    expect(canBuild(state, 'hut', at.x, at.y)).toBe('Not enough wood');
-    expect(canBuild(state, 'farm', at.x, at.y)).toBe('Not enough stone');
-  });
-
-  it('says when the store is too small for the cost, not only that there is too little', () => {
-    const state: State = { ...rich(), resources: { wood: 999, stone: 100, food: 0, supplies: 0 } };
-    const at = spot(state, (_x, _y, t) => t === 'grass');
-    expect(canBuild(state, 'tower', at.x, at.y)).toBe('Needs room for 700 stone');
-    const roomy = place(place(place(rich(), 'storehouse'), 'storehouse'), 'storehouse');
-    const short: State = { ...roomy, resources: { wood: 999, stone: 100, food: 0, supplies: 0 } };
-    const free = spot(short, (_x, _y, t) => t === 'grass');
-    expect(canBuild(short, 'tower', free.x, free.y)).toBe('Not enough stone');
-  });
-
-  it('names the cost that cannot fit before one that is merely short', () => {
-    // A store of 350: the tower's 300 wood fits, its 700 stone never will.
-    const roomy = place(rich(), 'storehouse');
-    const state: State = { ...roomy, resources: { wood: 0, stone: 0, food: 0, supplies: 0 } };
-    const at = spot(state, (_x, _y, t) => t === 'grass');
-    expect(canBuild(state, 'tower', at.x, at.y)).toBe('Needs room for 700 stone');
+    expect(canBuild(state, 'hut', at.x, at.y)).toBeNull();
+    expect(canBuild(state, 'tower', at.x, at.y)).toBeNull();
   });
 
   it.each(LANDMARKS)('lets only one %s stand in a world', (landmark) => {
@@ -189,7 +176,7 @@ describe('canBuild', () => {
     const at = spot(state, (x, y, t) => t === 'grass' && near(state, x, y, 'forest'));
     expect(canBuild(state, 'woodcutter', at.x, at.y)).toBeNull();
     const alone: State = { ...state, reveals: [[at.x, at.y, 0]] };
-    expect(canBuild(alone, 'woodcutter', at.x, at.y)).toBe('Needs forest next to it');
+    expect(canBuild(alone, 'woodcutter', at.x, at.y)).toBe('A woodcutter needs forest beside it');
   });
 });
 
@@ -313,7 +300,7 @@ describe('rising costs (SPEC section 11)', () => {
     expect(costOf(s, 'woodcutter').wood).toBe(13);
   });
 
-  it('are what the build check asks for', () => {
+  it('are what a plan waits for', () => {
     const s = place(place(rich(), 'woodcutter'), 'woodcutter');
     const poor: State = { ...s, resources: { ...s.resources, wood: 12 } };
     const at = spot(
@@ -323,10 +310,19 @@ describe('rising costs (SPEC section 11)', () => {
         near(poor, x, y, 'forest') &&
         !poor.buildings.some((b) => b.x === x && b.y === y),
     );
-    expect(canBuild(poor, 'woodcutter', at.x, at.y)).toBe('Not enough wood');
-    expect(
-      canBuild({ ...poor, resources: { ...poor.resources, wood: 13 } }, 'woodcutter', at.x, at.y),
-    ).toBeNull();
+    const planned = must(poor, { type: 'build', building: 'woodcutter', ...at });
+    expect(planned.plans).toEqual([{ type: 'woodcutter', ...at, delivered: { wood: 12 } }]);
+    expect(needOf(planned, 0).wood).toBeCloseTo(1);
+    const paid = must(
+      { ...poor, resources: { ...poor.resources, wood: 13 } },
+      {
+        type: 'build',
+        building: 'woodcutter',
+        ...at,
+      },
+    );
+    expect(paid.plans).toEqual([]);
+    expect(paid.resources.wood).toBe(0);
   });
 });
 

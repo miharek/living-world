@@ -2,7 +2,10 @@ import type { Signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
 import type { Settings } from '../save/settings';
 import { importText } from '../save/transfer';
-import { BUILDINGS, type BuildingId } from '../sim/buildings';
+import { BUILDINGS, idle, type BuildingId } from '../sim/buildings';
+import { caps, effectiveRates, helpers } from '../sim/economy';
+import { blocked, needOf, planReady } from '../sim/plans';
+import { Icon } from './Cost';
 import { findBonus } from '../sim/finds';
 import { INSIGHTS, nextHint } from '../sim/insights';
 import { AGE_NAMES, lean, type Age } from '../sim/lean';
@@ -10,7 +13,7 @@ import { RESOURCES, type State } from '../sim/state';
 import { clock } from '../sim/time';
 import { worldName } from '../sim/world';
 import { Modal } from './Modal';
-import { ageText, capital, effectText, listOf, num } from './text';
+import { ageText, capital, effectText, listOf, num, readyText, short } from './text';
 
 const LEANS = [
   ['water', 'Water'],
@@ -19,6 +22,8 @@ const LEANS = [
 ] as const;
 
 interface Props {
+  /** The tab it opens on. */
+  tab: 'world' | 'ledger';
   name: string;
   state: State;
   settings: Signal<Settings>;
@@ -28,13 +33,27 @@ interface Props {
   replace: (next: ReturnType<typeof importText> | 'new') => void;
 }
 
-type View = 'main' | 'export' | 'import' | 'new';
+type View = 'main' | 'ledger' | 'export' | 'import' | 'new';
 
-/** Lean bars, insights, one hint, settings and the save menu (SPEC section 17). */
+/**
+ * Lean bars, insights, one hint, settings and the save menu (SPEC section 17), and the ledger
+ * of amounts, caps and rates (REWORK R2).
+ */
 export function WorldPanel(props: Props) {
-  const [view, setView] = useState<View>('main');
+  const [view, setView] = useState<View>(props.tab === 'ledger' ? 'ledger' : 'main');
   return (
     <Modal title={props.name} action="Close" close={props.close}>
+      {(view === 'main' || view === 'ledger') && (
+        <div class="tabs" role="group" aria-label="Panel">
+          <button class="tab" aria-pressed={view === 'main'} onClick={() => setView('main')}>
+            Your world
+          </button>
+          <button class="tab" aria-pressed={view === 'ledger'} onClick={() => setView('ledger')}>
+            Ledger
+          </button>
+        </div>
+      )}
+      {view === 'ledger' && <Ledger {...props} />}
       {view === 'main' && <Overview {...props} />}
       {view === 'main' && <Menu {...props} go={setView} />}
       {view === 'export' && <Export {...props} back={() => setView('main')} />}
@@ -81,6 +100,57 @@ function Overview({ state: s }: Props) {
       <h3>What your finds gave for good</h3>
       <p>{lastingText(s)}</p>
       <p class="hint">{hint ? capital(hint.hint) : whatNext(s)}</p>
+    </>
+  );
+}
+
+/** Amounts, caps and rates of every resource, the helpers, and the plans in line. */
+function Ledger({ state: s }: Props) {
+  const cap = caps(s);
+  const rate = effectiveRates(s);
+  const crew = helpers(s);
+  const waiting = idle(s).filter(Boolean).length;
+  return (
+    <>
+      <table class="ledger">
+        <thead>
+          <tr>
+            <th />
+            <th>In store</th>
+            <th>Holds</th>
+            <th>A minute</th>
+          </tr>
+        </thead>
+        <tbody>
+          {RESOURCES.map((res) => (
+            <tr key={res}>
+              <th>
+                <Icon res={res} /> {capital(res)}
+              </th>
+              <td class="amount">{short(Math.floor(s.resources[res]))}</td>
+              <td>{short(cap[res])}</td>
+              <td>{rate[res] ? `${rate[res] > 0 ? '+' : '−'}${num(Math.abs(rate[res]))}` : '–'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>
+        Helpers at work <strong data-testid="helpers">{`${crew.used}/${crew.total}`}</strong>
+        {waiting > 0 && <span data-testid="idle">{`, ${waiting} idle`}</span>}
+      </p>
+      {s.plans.length > 0 && (
+        <>
+          <h3>Plans, in the order they get materials</h3>
+          <ol class="plans">
+            {s.plans.map((p, i) => (
+              <li key={`${p.x},${p.y}`}>
+                {BUILDINGS[p.type].name}:{' '}
+                {readyText(planReady(s, i), blocked(s, needOf(s, i), i)) ?? 'ready now'}
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
     </>
   );
 }

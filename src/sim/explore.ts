@@ -20,7 +20,7 @@ export function cannotExplore(state: State, x: number, y: number): string | null
   if (land.has(key(x, y))) return 'Already explored';
   if (!frontier(state, land).some(([fx, fy]) => fx === x && fy === y))
     return 'Explore next to land you know';
-  if (state.resources.supplies < exploreCost(x, y)) return 'Not enough supplies';
+  if (state.resources.supplies < exploreCost(x, y)) return 'Waiting for supplies';
   return null;
 }
 
@@ -62,6 +62,8 @@ export interface AwayReport {
   filledAfter: number | null;
   /** Kinds of building standing idle for want of a helper, once each, in build order. */
   idle: BuildingId[];
+  /** Plans that became buildings in the meantime, in the order they were finished. */
+  finished: BuildingId[];
 }
 
 function wintersBetween(from: number, to: number): number {
@@ -106,5 +108,8 @@ export function awayReport(before: State, after: State): AwayReport {
         )
       : null,
     idle: [...new Set(after.buildings.filter((_, i) => standing[i]).map((b) => b.type))],
+    finished: after.buildings
+      .filter((b) => before.plans.some((p) => p.x === b.x && p.y === b.y && p.type === b.type))
+      .map((b) => b.type),
   };
 }

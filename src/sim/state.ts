@@ -17,6 +17,18 @@ export interface Placed {
   level?: number;
 }
 
+/**
+ * A building waiting for its materials (REWORK R2). It holds its cell and counts as no
+ * building for any other rule until what it was given meets its cost.
+ */
+export interface Plan {
+  type: BuildingId;
+  x: number;
+  y: number;
+  /** What the stores have moved into it so far. */
+  delivered: Partial<Resources>;
+}
+
 /** The whole game state: one plain, serializable object. */
 export interface State extends Land {
   /** Real seconds the world has run since it began. */
@@ -26,6 +38,8 @@ export interface State extends Land {
   produced: Resources;
   /** Buildings in the order they were built; helpers are handed out in this order. */
   buildings: Placed[];
+  /** Plans in the order stock goes to them. */
+  plans: Plan[];
   /** Insight ids in the order they were discovered. */
   insights: string[];
   /** The age the world is in; ties between leans keep it (SPEC section 16). */
@@ -52,6 +66,7 @@ export function newWorld(seed: number): State {
     resources: { ...START_RESOURCES },
     produced: noResources(),
     buildings: [],
+    plans: [],
     insights: [],
     age: 'first',
     found: [],

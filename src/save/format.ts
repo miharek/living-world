@@ -2,7 +2,7 @@ import { BUILDINGS } from '../sim/buildings';
 import { RESOURCES, type State } from '../sim/state';
 
 /** The save format version. Raising it needs a migration below and a sample in tests/sim/saves. */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export type Save = State & { version: number; savedAt: number };
 
@@ -11,6 +11,8 @@ const MIGRATIONS: Record<number, (old: Record<string, unknown>) => Record<string
   // Version 2 adds finds (M7): nothing has been searched in an older world.
   1: (old) => ({ ...old, version: 2, found: [] }),
   2: (old) => ({ ...old, version: 3, cleared: [], gathered: { day: 0, tiles: [] } }),
+  // Version 4 adds plans (REWORK R2): an older world has none waiting.
+  3: (old) => ({ ...old, version: 4, plans: [] }),
 };
 
 export function toSave(state: State, savedAt: number): Save {
@@ -34,6 +36,11 @@ export function fromSave(raw: unknown): { state: State; savedAt: number } {
   const s = save;
   const resources = (r: unknown) =>
     isObj(r) && RESOURCES.every((res) => isNum(r[res]) && (r[res] as number) >= 0);
+  const some = (r: unknown) =>
+    isObj(r) &&
+    Object.entries(r).every(
+      ([res, n]) => (RESOURCES as string[]).includes(res) && isNum(n) && n >= 0,
+    );
   const point = (p: unknown) => isObj(p) && isInt(p.x) && isInt(p.y);
   const ok =
     isInt(s.seed) &&
@@ -53,6 +60,11 @@ export function fromSave(raw: unknown): { state: State; savedAt: number } {
         Object.hasOwn(BUILDINGS, b.type as string) &&
         (b.resting === undefined || b.resting === true) &&
         (b.level === undefined || (Number.isInteger(b.level) && (b.level as number) >= 2)),
+    ) &&
+    Array.isArray(s.plans) &&
+    s.plans.every(
+      (p) =>
+        point(p) && isObj(p) && Object.hasOwn(BUILDINGS, p.type as string) && some(p.delivered),
     ) &&
     Array.isArray(s.insights) &&
     s.insights.every((i) => typeof i === 'string') &&

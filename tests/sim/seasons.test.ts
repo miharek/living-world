@@ -277,7 +277,8 @@ describe('firewood', () => {
 describe('the spring news', () => {
   it('says whether the winter was well fed, and what earns it when not', () => {
     expect(seasonNews('spring', true, 'first')).toBe(
-      'Spring has come after a well-fed winter: everyone works 25% faster until summer.',
+      // No number: season news is a toast on the main screen (screen rule 2).
+      'Spring has come after a well-fed winter: everyone works faster until summer.',
     );
     expect(seasonNews('spring', false, 'first')).toBe(
       'Spring has come. Food or firewood ran out last winter. If both last through the next one, everyone works faster in spring.',

@@ -17,11 +17,12 @@ import { awayReport, type AwayReport } from './sim/explore';
 import { newWorld, type State } from './sim/state';
 import { clock, season } from './sim/time';
 import { frontier, key, revealed, revealedTiles, worldName } from './sim/world';
-import { BUILDINGS, idle } from './sim/buildings';
+import { BUILDINGS, caps, idle } from './sim/buildings';
+import { planCost } from './sim/plans';
 import { findAt, findHere, siteOf } from './sim/finds';
 import { INSIGHTS, unlocked } from './sim/insights';
 import { AGE_NAMES, type Age } from './sim/lean';
-import { RESOURCES } from './sim/state';
+import { RESOURCES, type Placed, type Resource } from './sim/state';
 import { loadSettings, saveSettings } from './save/settings';
 import { exportText } from './save/transfer';
 import { Game } from './ui/Game';
@@ -89,9 +90,6 @@ let popId = 0;
 function act(action: Action) {
   const before = state.value;
   const result = apply(before, action);
-  // A landmark is a moment: say so, before any news its building sets off, like a new age.
-  const news = action.type === 'build' && result.ok ? BUILDINGS[action.building].news : undefined;
-  if (news) toasts.value = [...toasts.peek(), news];
   // Saved at once, so a move is kept even if the page closes right after it.
   if (result.ok) {
     state.value = result.state;
@@ -164,10 +162,23 @@ const view = createScene(
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !document.querySelector('[role="dialog"]')) selected.value = null;
 });
-// Screenshots and tests make moves through the same door as the UI, and find tiles on screen.
-if (hooks) Object.assign(window, { act, screenOf: view.screenOf });
+// Screenshots and tests make moves through the same door as the UI, find tiles on screen,
+// and read the world, which the main screen no longer counts out.
+if (hooks) Object.assign(window, { act, screenOf: view.screenOf, peek: () => state.peek() });
 
-// Each insight gets a toast as it is found; those found while away are in the report.
+// A landmark is a moment: said when it stands, whether its plan finished now or while away.
+const buildings = computed(() => state.value.buildings);
+let standing = new Set(buildings.peek().map((b) => b.type));
+effect(() => {
+  const now = buildings.value;
+  const news = now.filter((b) => !standing.has(b.type)).map((b) => BUILDINGS[b.type].news);
+  standing = new Set(now.map((b) => b.type));
+  const told = news.filter((n): n is string => n !== undefined);
+  if (told.length) toasts.value = [...toasts.peek(), ...told];
+});
+
+// Each insight gets a toast as it is found; those found while away are in the report. Only
+// what it unlocks is said with it: numbers stay off the main screen (screen rule 2).
 const insights = computed(() => state.value.insights);
 let known = insights.peek();
 effect(() => {
@@ -175,7 +186,10 @@ effect(() => {
   const fresh = INSIGHTS.filter((i) => now.includes(i.id) && !known.includes(i.id));
   known = now;
   if (fresh.length)
-    toasts.value = [...toasts.peek(), ...fresh.map((i) => `${i.toast} ${effectText(i.effect)}`)];
+    toasts.value = [
+      ...toasts.peek(),
+      ...fresh.map((i) => ('unlock' in i.effect ? `${i.toast} ${effectText(i.effect)}` : i.toast)),
+    ];
 });
 
 // A toast when the age changes while playing.
@@ -186,7 +200,7 @@ effect(() => {
   if (next !== lastAge && !report.peek())
     toasts.value = [
       ...toasts.peek(),
-      `Your world has entered ${AGE_NAMES[next as Age]}. ${ageText(state.peek())}`.trim(),
+      `Your world has entered ${AGE_NAMES[next as Age]}. ${ageText(state.peek(), true)}`.trim(),
     ];
   lastAge = next;
 });
@@ -225,10 +239,7 @@ effect(() => {
       : unlocked(s, 'smokehouse')
         ? 'In winter a smokehouse makes as much as in summer.'
         : 'When it runs out, work slows until there is food again.';
-  toasts.value = [
-    ...toasts.peek(),
-    `Food will run out in about ${Math.max(1, Math.round(left))} ${left < 1.5 ? 'minute' : 'minutes'}. ${help}`,
-  ];
+  toasts.value = [...toasts.peek(), `Food is running low. ${help}`];
 });
 
 // The same nudge for firewood, which only burns in winter.
@@ -241,19 +252,47 @@ effect(() => {
   const left = minutesOfWood.value;
   if (left > LOW_FOOD_MINUTES || warnedWood) return;
   warnedWood = true;
-  toasts.value = [
-    ...toasts.peek(),
-    `Firewood will run out in about ${Math.max(1, Math.round(left))} ${left < 1.5 ? 'minute' : 'minutes'}. A woodcutter cuts more.`,
-  ];
+  toasts.value = [...toasts.peek(), 'Firewood is running low. A woodcutter cuts more.'];
 });
 
 const reveals = computed(() => state.value.reveals);
 const cleared = computed(() => state.value.cleared);
-const buildings = computed(() => state.value.buildings);
-// Idle depends only on the buildings, so this runs when they change, not on every tick. Before
-// the land, so the land's first drawing already has the buildings' pads.
+// Plans rise as materials come in, in fifths, so they are drawn again a few times, not on
+// every tick.
+const plans = computed(() =>
+  state.value.plans
+    .map((p, i) => {
+      const cost = Object.values(planCost(state.value, i)).reduce((a, n) => a + n, 0);
+      const given = Object.values(p.delivered).reduce((a, n) => a + n, 0);
+      return `${p.type} ${p.x} ${p.y} ${Math.floor((given / cost) * 5) / 5}`;
+    })
+    .join('|'),
+);
+// Idle depends only on the buildings, so this runs when they or the plans change, not on
+// every tick. Before the land, so the land's first drawing already has the buildings' pads.
 effect(() => {
-  view.setBuildings(buildings.value, idle(state.peek()));
+  const list = plans.value
+    .split('|')
+    .filter(Boolean)
+    .map((line) => {
+      const [type, x, y, progress] = line.split(' ');
+      return { type: type as Placed['type'], x: +x!, y: +y!, progress: +progress! };
+    });
+  view.setBuildings(buildings.value, idle(state.peek()), list);
+});
+// Stock is drawn where it is kept, in five sizes from empty to full (REWORK R2).
+const stock = computed(() => {
+  const s = state.value;
+  const cap = caps(s);
+  return RESOURCES.map((res) =>
+    s.resources[res] < 1 ? 0 : Math.min(4, Math.ceil((4 * s.resources[res]) / cap[res])),
+  ).join(' ');
+});
+effect(() => {
+  const sizes = stock.value.split(' ').map(Number);
+  view.setStock(
+    Object.fromEntries(RESOURCES.map((res, i) => [res, sizes[i]!])) as Record<Resource, number>,
+  );
 });
 effect(() => {
   const { seed, origin } = state.peek();

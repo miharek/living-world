@@ -25,7 +25,7 @@ import {
 } from 'three';
 import { BUILDINGS } from '../sim/buildings';
 import { hash2 } from '../sim/hash';
-import type { Placed } from '../sim/state';
+import { RESOURCES, type Placed, type Resource } from '../sim/state';
 import type { Season } from '../sim/time';
 import { key, type Terrain, type Tile } from '../sim/world';
 import { createCamera, START_YAW } from './camera';
@@ -163,12 +163,39 @@ interface Batch {
   castShadow: boolean;
 }
 
+/** A plan drawn in the world: its building, rising as `progress` goes from 0 to 1. */
+export type PlanView = Placed & { progress: number };
+
+/** Where a building keeps its pile of each resource, from its centre (REWORK R2). */
+const PILE_SPOT: [number, number, number] = [-0.34, 0, 0.3];
+const STORE_SPOTS: [Resource, [number, number, number]][] = [
+  ['wood', [-0.34, 0, 0.3]],
+  ['stone', [0.34, 0, 0.3]],
+  ['supplies', [-0.34, 0, -0.3]],
+];
+/** The pieces in a pile of each size, from empty to full. */
+const PILE_PIECES = [0, 1, 3, 5, 6];
+
+/** The piles a building keeps: what it stores, or else the first thing it makes. */
+function pilesOf(type: Placed['type']): [Resource, [number, number, number]][] {
+  const def = BUILDINGS[type];
+  const stores = Object.keys(def.storage) as Resource[];
+  if (stores.length > 1) return STORE_SPOTS.filter(([res]) => stores.includes(res));
+  const res = stores[0] ?? (Object.keys(def.produces)[0] as Resource | undefined);
+  return res ? [[res, PILE_SPOT]] : [];
+}
+
 export interface WorldView {
   /** Redraws the land. Call when revealed land changes. */
   setLand(tiles: Tile[], frontier: [number, number][], season: Season): void;
   setHour(hour: number): void;
-  /** Redraws the buildings, with a grey marker over each idle one. Call when either changes. */
-  setBuildings(buildings: Placed[], idle: boolean[]): void;
+  /**
+   * Redraws the buildings, with a grey marker over each idle one, and the plans in their
+   * scaffolds. Call when any of them changes.
+   */
+  setBuildings(buildings: Placed[], idle: boolean[], plans: PlanView[]): void;
+  /** Draws each resource's piles at the size given, 0 for empty to 4 for full. */
+  setStock(sizes: Record<Resource, number>): void;
   setShadows(on: boolean): void;
   /** Draws the finds not yet searched on explored land. */
   setFinds(finds: Find[]): void;
@@ -258,6 +285,8 @@ export function createScene(
   let padKey = '';
   let placed: Placed[] = [];
   let idleNow: boolean[] = [];
+  let plansNow: PlanView[] = [];
+  let stockNow: Record<Resource, number> = { wood: 0, stone: 0, food: 0, supplies: 0 };
   let findsNow: Find[] = [];
   let chosen: { x: number; y: number } | null = null;
   let hoverTile: { x: number; y: number } | null = null;
@@ -577,6 +606,24 @@ export function createScene(
   const buildingGeometry = new Map<Placed['type'], BufferGeometry>();
   let buildingMeshes: InstancedMesh[] = [];
   let findMeshes: InstancedMesh[] = [];
+  // A plan is its building drawn faint, rising inside a scaffold of poles.
+  const ghostMaterial = new MeshLambertMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.45,
+    depthWrite: false,
+  });
+  let ghostMeshes: InstancedMesh[] = [];
+  let poles = empty(models.pole(), buildingMaterial);
+  poles.castShadow = true;
+  // One mesh of pieces for each resource's piles.
+  const piles = Object.fromEntries(
+    RESOURCES.map((res) => {
+      const mesh = empty(models.pieces[res].model(), buildingMaterial);
+      mesh.castShadow = mesh.receiveShadow = true;
+      return [res, mesh];
+    }),
+  ) as Record<Resource, InstancedMesh>;
   const findGeometry = new Map<keyof typeof models.findModels, BufferGeometry>();
   const dummy = new Object3D();
   const up = new Vector3(0, 1, 0);
@@ -608,7 +655,7 @@ export function createScene(
     }
     terrainOf = new Map(tilesNow.map((t) => [key(t.x, t.y), t.terrain]));
     frontierSet = new Set(frontierNow.map(([x, y]) => key(x, y)));
-    const pads = placed.filter(
+    const pads = [...placed, ...plansNow].filter(
       (b) => terrainOf.has(key(b.x, b.y)) && terrainOf.get(key(b.x, b.y)) !== 'water',
     );
     padKey = pads
@@ -752,6 +799,93 @@ export function createScene(
       return mesh;
     });
     if (buildingMeshes.length) scene.add(...buildingMeshes);
+    placePlans();
+    placePiles();
+  }
+
+  /** Each plan's building, faint and as tall as its progress, inside four poles. */
+  function placePlans() {
+    for (const mesh of ghostMeshes) {
+      scene.remove(mesh);
+      mesh.dispose();
+    }
+    const byType = new Map<Placed['type'], PlanView[]>();
+    for (const p of plansNow) byType.set(p.type, [...(byType.get(p.type) ?? []), p]);
+    ghostMeshes = [...byType].map(([type, list]) => {
+      let geometry = buildingGeometry.get(type);
+      if (!geometry) buildingGeometry.set(type, (geometry = models.buildingModels[type]()));
+      const mesh = new InstancedMesh(geometry, ghostMaterial, list.length);
+      list.forEach((p, i) => {
+        dummy.position.set(p.x, baseOf(p), p.y);
+        dummy.rotation.set(0, turnOf(p), 0);
+        dummy.scale.set(1, Math.max(0.12, p.progress), 1);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+      });
+      dummy.scale.set(1, 1, 1);
+      return mesh;
+    });
+    if (ghostMeshes.length) scene.add(...ghostMeshes);
+    const corners = plansNow.flatMap((p) =>
+      [
+        [-0.28, 0, -0.28],
+        [0.28, 0, -0.28],
+        [-0.28, 0, 0.28],
+        [0.28, 0, 0.28],
+      ].map((c) => {
+        const at = around(p, c as [number, number, number], turnOf(p));
+        return { ...at, y: baseOf(p) };
+      }),
+    );
+    if (corners.length > poles.instanceMatrix.count) {
+      poles = grow(poles, corners.length * 2);
+      poles.castShadow = true;
+    }
+    corners.forEach((c, i) => {
+      dummy.position.set(c.x, c.y, c.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      poles.setMatrixAt(i, dummy.matrix);
+    });
+    poles.count = corners.length;
+    poles.instanceMatrix.needsUpdate = true;
+  }
+
+  /** Stock where it is kept: a pile at each store and producer, sized by how full it is. */
+  function placePiles() {
+    const spots: Record<Resource, Matrix4[]> = { wood: [], stone: [], food: [], supplies: [] };
+    for (const b of placed) {
+      // Buildings on the water keep nothing on deck.
+      if (terrainOf.get(key(b.x, b.y)) === 'water') continue;
+      const t = turnOf(b);
+      for (const [res, spot] of pilesOf(b.type)) {
+        const { across, up } = models.pieces[res];
+        const layout: [number, number][] = [
+          [0, 0],
+          [-across, 0],
+          [across, 0],
+          [-across / 2, up],
+          [across / 2, up],
+          [0, up * 2],
+        ];
+        for (const [dz, dy] of layout.slice(0, PILE_PIECES[stockNow[res]])) {
+          const p = around(b, [spot[0], 0, spot[2] + dz], t);
+          dummy.position.set(p.x, baseOf(b) + dy, p.z);
+          dummy.rotation.set(0, t, 0);
+          dummy.updateMatrix();
+          spots[res].push(dummy.matrix.clone());
+        }
+      }
+    }
+    for (const res of RESOURCES) {
+      if (spots[res].length > piles[res].instanceMatrix.count) {
+        piles[res] = grow(piles[res], spots[res].length * 2);
+        piles[res].castShadow = piles[res].receiveShadow = true;
+      }
+      spots[res].forEach((m, i) => piles[res].setMatrixAt(i, m));
+      piles[res].count = spots[res].length;
+      piles[res].instanceMatrix.needsUpdate = true;
+    }
   }
 
   return {
@@ -777,16 +911,22 @@ export function createScene(
       sun.castShadow = on;
       requestRender();
     },
-    setBuildings(buildings, idle) {
+    setBuildings(buildings, idle, plans) {
       placed = buildings;
       idleNow = idle;
+      plansNow = plans;
       if (!land) return;
-      // Building on new ground flattens a pad there, so the land is drawn again.
-      const pads = buildings
+      // Building or planning on new ground flattens a pad there, so the land is drawn again.
+      const pads = [...buildings, ...plans]
         .filter((b) => terrainOf.has(key(b.x, b.y)) && terrainOf.get(key(b.x, b.y)) !== 'water')
         .map((b) => key(b.x, b.y));
       if (pads.sort().join(' ') !== padKey) buildLand();
       else placeBuildings();
+      requestRender();
+    },
+    setStock(sizes) {
+      stockNow = sizes;
+      if (land) placePiles();
       requestRender();
     },
     setHour(h) {

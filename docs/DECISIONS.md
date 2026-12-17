@@ -2,6 +2,47 @@
 
 A short log of decisions made while building. Newest milestone first.
 
+## R2, numbers into the world, 17 December 2026
+
+- **The owner's "finish the game" was taken as a go-ahead to build R2 to R4 without a phone
+  test between steps.** R5 still waits for its own go-ahead, as REWORK says.
+- **A plan takes stock after every move and every step of time.** In play that is twice a
+  second. While away, time runs in 30-second steps when plans wait (`PLAN_STEP_SECONDS`),
+  so a plan finishes in the same order as in play; with no plans, time away runs exactly as
+  before. Eight hours away with a plan that can never finish costs about 90 ms on load.
+- **Each resource goes to the first plan that still needs it**, so a farm behind a hut that
+  waits for wood can take stone meanwhile.
+- **Food and wood trickle into plans only while more is made than used.** Otherwise a plan
+  takes them only all at once, when the store holds all it still needs, as paying did. A
+  first rule (never take them while more is used than made) left a camp plan waiting
+  forever beside 1,000 stored food; the test that names idle buildings caught it.
+- **A plan holds its cell and protects the forest or rock it was placed beside**, and a
+  landmark's plan counts as its one, so no plan can become a building in a place the rules
+  would refuse. Otherwise a plan is no building: no helpers, output, storage or insights.
+- **A plan's cost counts the plans of its kind ahead of it.** Plans of one kind finish in
+  order, so the price shown when it was placed is the price it waits for.
+- **Raising, clearing rock and exploring still pay at once.** Short of stock, the button
+  waits and says when it will be ready. Explore waits for scouts in R3; raise and clear
+  were small enough to leave.
+- **The sim's short-stock reason reads "Waiting for wood"**; the UI shows when it will be
+  ready instead. A test reads every source file for "not enough".
+- **Toasts carry no numbers** (screen rule 2): an insight toast keeps what it unlocks and
+  drops its percentage, season news says "faster" without the 25%, the food warning says
+  "running low", and the title card says "work is slower" without the share. The numbers
+  stay in the world panel, the sheets' Details and the away report.
+- **Refusals are in the normal text colour.** The amber stays for a store falling in the
+  away report and for "Out of food" on the title card: those are news, not costs.
+- **The ledger is a tab of the world panel**, with helpers and the plans in line. A storage
+  building's sheet opens it.
+- **Piles show each resource's share of its cap, in five sizes** (none, then 1, 3, 5 and 6
+  pieces), at every store and producer of that resource; all piles of a resource are the
+  same size. Buildings on the water keep none.
+- **Every building got a `does` sentence** in its rules, said first on its sheet.
+- **The test build gains a read-only `peek` hook**, so browser tests check the world's
+  state without a resource bar. The ledger has its own checks.
+- **The intro's last line now says "the mist at the edge"**, left over from R1.
+- **Save version 4** adds `plans`; a version 3 save gets none.
+
 ## R1, the land, 17 December 2026
 
 - **Height follows the class, not raw elevation.** Each cell's height comes from its class
