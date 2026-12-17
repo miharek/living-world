@@ -3,6 +3,8 @@ import { apply, type Action } from '../../src/sim/actions';
 import { advance, caps, rates } from '../../src/sim/economy';
 import { newWorld, type State } from '../../src/sim/state';
 import { clock } from '../../src/sim/time';
+import { canBuild } from '../../src/sim/buildings';
+import { AROUND } from '../../src/sim/world';
 import { must, place, rich, spot } from './helpers';
 import { grow } from './player';
 
@@ -97,6 +99,24 @@ describe('advance', () => {
       expect(large.resources[res], res).toBeCloseTo(small.resources[res], 6);
       expect(large.produced[res], res).toBeCloseTo(small.produced[res], 6);
     }
+  });
+
+  // A boost discovered at dawn (fish racks, after 12 nights) must count from dawn in one large
+  // step too, not only from its end (Review 15 found large and small steps drifting apart).
+  it('lets a boost found at dawn count from dawn in one large step', () => {
+    let s: State = { ...place(place(rich(), 'hut'), 'dock'), insights: ['preserving'] };
+    const dock = s.buildings.at(-1)!;
+    const [dx, dy] = AROUND.find(
+      ([x, y]) => canBuild(s, 'smokehouse', dock.x + x, dock.y + y) === null,
+    )!;
+    s = must(s, { type: 'build', building: 'smokehouse', x: dock.x + dx, y: dock.y + dy });
+    const dawn = ((12 * 24 + 5 - 8) / 24) * 480;
+    s = { ...s, time: dawn - 120, resources: { ...s.resources, food: 0 } };
+    let small = s;
+    for (let i = 0; i < 600; i++) small = advance(small, 1);
+    const large = advance(s, 600);
+    expect(large.insights).toContain('fish-racks');
+    expect(large.resources.food).toBeCloseTo(small.resources.food, 1);
   });
 
   it('does not change the state it is given', () => {

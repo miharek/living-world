@@ -356,7 +356,10 @@ Time away:
   the same `advance` function once.
 - Show a report: time away, amount gained per resource, and nights passed.
 - A property test checks that one large `advance` call gives the same result as
-  many small ones, within rounding.
+  many small ones, within rounding. To keep that true, `advance` runs each part
+  up to the next season or dawn on its own and brings insights up to date after
+  each, so a boost found at dawn (fish racks) counts from dawn in a long absence
+  too.
 
 ### 13a. Seasons and upkeep (added after 0.1, milestone M6)
 

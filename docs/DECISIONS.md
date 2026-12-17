@@ -83,6 +83,10 @@ A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hou
       found nothing far out worth building on; this gives an outpost a reason. Checked
       after common finds and the stones with its own salt, so no existing find moves.
       Not a new effect kind for insights: a find property, in `siteBoost`.
+    - **Review 15 (third depth review): exploring 3, building 3, idle 3, strategy 2,
+      survival 2.** It found that one long `advance` missed a boost found at dawn: fish
+      racks counted only from the end of the step. Reproduced (113 against 141 food over
+      10 minutes) and fixed by splitting at each dawn and settling after each part.
     - **"Needs room for 1600 food" now says which buildings hold more**, naming only
       discovered ones. With food stored apart, a desktop check of a raised long hall
       showed the reason alone did not say where room comes from.

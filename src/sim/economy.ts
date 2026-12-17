@@ -6,7 +6,7 @@ import { ageBoost } from './lean';
 import { settle } from './progress';
 import { revealed } from './world';
 import { noResources, RESOURCES, type Resources, type State } from './state';
-import { season, untilNextSeason } from './time';
+import { season, untilNextDawn, untilNextSeason } from './time';
 
 /** The storage cap every resource shares (SPEC section 10). */
 export { caps };
@@ -98,10 +98,11 @@ export function addCapped(state: State, gains: Partial<Resources>): State {
 export function advance(state: State, seconds: number): State {
   let s = state;
   let left = seconds;
-  // Rates hold still within a season, so run each season's part on its own.
+  // Rates hold still within a season, and insights that count nights fire at dawn, so run
+  // each part up to the next season or dawn on its own and settle after it, as small steps do.
   while (left > 0) {
-    const step = Math.min(left, untilNextSeason(s));
-    s = run(s, step);
+    const step = Math.min(left, untilNextSeason(s), untilNextDawn(s));
+    s = settle(run(s, step));
     left -= step;
   }
   return settle(s);

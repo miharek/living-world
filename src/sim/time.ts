@@ -38,3 +38,11 @@ export function untilNextSeason(state: { time: number }): number {
   const next = (Math.floor(hours / SEASON_HOURS) + 1) * SEASON_HOURS;
   return ((next - hours) / 24) * DAY_SECONDS;
 }
+
+/** Real seconds until the next dawn, when another night has passed; a full day at dawn itself. */
+export function untilNextDawn(state: { time: number }): number {
+  const hours = START_HOUR + (state.time / DAY_SECONDS) * 24;
+  const dawn = PHASE_ENDS[0].until;
+  const next = (Math.floor((hours - dawn) / 24) + 1) * 24 + dawn;
+  return ((next - hours) / 24) * DAY_SECONDS;
+}
