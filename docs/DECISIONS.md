@@ -4,6 +4,10 @@ A short log of decisions made while building. Newest milestone first.
 
 ## R3, scouts and finds, 17 December 2026
 
+- **An empty store that plans take from says "into plans" in the resource bar.** The owner
+  asked why they made no food: a plan taking food as it came in kept the store at 0 while
+  the bar showed it being made.
+
 - **Explore keeps its action name**: `{ type: 'explore' }` now sends a scout. Saves never
   hold actions, so nothing old changes meaning.
 - **Explorations are counted as trips that reached their place** (`explored` in the save),

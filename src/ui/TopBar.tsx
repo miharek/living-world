@@ -2,6 +2,7 @@ import type { Signal } from '@preact/signals';
 import { idle as idleOf } from '../sim/buildings';
 import { caps, effectiveRates, helpers, hunger, warmth } from '../sim/economy';
 import { AGE_NAMES, type Age } from '../sim/lean';
+import { needOf } from '../sim/plans';
 import { RESOURCES, type State } from '../sim/state';
 import { clock, phaseAt, season } from '../sim/time';
 import { Icon } from './Cost';
@@ -46,6 +47,9 @@ export function TopBar(props: {
       <button class="card resource-bar" onClick={props.ledger}>
         {RESOURCES.map((res) => {
           const amount = Math.floor(s.resources[res]);
+          // An empty store that plans are taking from is filling them, not idle: say so.
+          const toPlans =
+            amount < 1 && rate[res] > 0 && s.plans.some((_, i) => (needOf(s, i)[res] ?? 0) > 0);
           return (
             <span
               key={res}
@@ -61,9 +65,11 @@ export function TopBar(props: {
                 <small>/{short(cap[res])}</small>
               </span>
               <span class={rate[res] < 0 ? 'rate is-falling' : 'rate'}>
-                {rate[res]
-                  ? `${rate[res] > 0 ? '+' : '−'}${num(Math.abs(rate[res]))}/min`
-                  : '\u00a0'}
+                {toPlans
+                  ? 'into plans'
+                  : rate[res]
+                    ? `${rate[res] > 0 ? '+' : '−'}${num(Math.abs(rate[res]))}/min`
+                    : '\u00a0'}
               </span>
             </span>
           );

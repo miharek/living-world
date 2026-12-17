@@ -694,7 +694,9 @@ Components:
   food: work is slower". Toasts carry no numbers.
 - **Resource bar**, top: the four resources, each with its icon, amount and
   cap, and the rate a minute in small text, and helpers at work out of all,
-  with how many buildings stand idle. On a wide screen it sits in the middle
+  with how many buildings stand idle. A store at 0 that plans are taking
+  from says "into plans" in place of its rate, so stock going into a
+  scaffold never looks like nothing being made. On a wide screen it sits in the middle
   of the screen, in larger text from 1280 px. Tapping it opens the ledger.
   REWORK R2 took it away; the owner brought it back the same day, wanting it
   all at a glance. With nothing selected, the day and the bar are the numbers

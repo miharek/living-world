@@ -855,6 +855,24 @@ test('a building short of stock is planned, waits in its scaffold, and can be ca
   expect((await current(page)).resources).toMatchObject({ wood: 60, stone: 10 });
 });
 
+test('a store that plans are taking from says so in the bar', async ({ page }) => {
+  // A woodcutter at work, no wood in store, and a hut planned that takes all it cuts.
+  const { state } = grow(1, ['hut', 'woodcutter']);
+  const world: State = {
+    ...state,
+    resources: { ...state.resources, wood: 0 },
+    plans: [{ type: 'hut', x: -2, y: 2, delivered: { wood: 3 } }],
+  };
+  await page.addInitScript(
+    (save) => localStorage.setItem('living-world.save', JSON.stringify(save)),
+    toSave(world, Date.now()),
+  );
+  await page.goto('/?still');
+  await page.waitForSelector('#scene canvas[data-frames]');
+  await expect(page.getByTestId('stock-wood')).toContainText('into plans');
+  await expect(page.getByTestId('stock-food')).not.toContainText('into plans');
+});
+
 test('no message anywhere says the player cannot afford something', async ({ page }) => {
   await open(page);
   // Every card on the start cell, with almost nothing in store: none refuses for cost.
@@ -885,7 +903,7 @@ test('the resource bar shows the stores and helpers, and nothing else is a numbe
   await page.waitForTimeout(1500);
   // The owner wants it all at a glance: amount, cap and rate, and helpers at work.
   await expect(page.getByTestId('stock-wood')).toHaveText(
-    /^Wood\d+\/\d+(\.\d)?k?\+\d+(\.\d)?\/min$/,
+    /^Wood\d+\/\d+(\.\d)?k?(\+\d+(\.\d)?\/min|into plans)$/,
   );
   const { used, total } = helpers(await current(page));
   await expect(page.getByTestId('bar-helpers')).toHaveText(`${used}/${total}`);
