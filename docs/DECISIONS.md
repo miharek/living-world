@@ -2,6 +2,35 @@
 
 A short log of decisions made while building. Newest milestone first.
 
+## What things are for, and a UX review every cycle, 17 December 2026
+
+The owner, during cycle 3: "i basicalyu finished the game? i leqarned everythig whic hdidnt
+open anything for me? now i am just looking and seeing howi gahter resource idle". Then:
+"Currently i just watch for resources to gather. I add building to just speed up
+gathering." `docs/PLAYTEST.md` agrees: strategy 2 of 5, "building anything is always right".
+The owner asked for this to come before more content.
+
+- **`docs/LOOP.md` changed as the owner wrote it.** Section 3: every cycle has three parts,
+  evolve, build and review the UX. Evolve starts with two lines on what the game lacks most
+  and what new choice the addition gives. The UX review answers Find, What, Why, Next, Fit
+  and Look with screenshots, phone at 390 px first, and fails block shipping.
+- **Section 4: what things are for.** Resources are a means. A building counts only if it
+  opens something new; one addition in five at most may be a producer or a store. Old
+  buildings get purposes beyond their rate, things worth saving up for open something, and
+  the town's state shows as what people have and wish for, never as a penalty.
+- **Section 4b: always something to do.** Three things to do now and one real choice at
+  minutes 5, 20, 60 and 180. Built first, in order: shaping the land by touch, exploring the
+  player steers, scarce land, helpers and research, short things to do.
+- **Reviews every fifth cycle, not eighth**, starting with a full UX pass by taps on a new
+  and a late world, read by a fresh subagent that sees only the screenshots, with tap counts
+  and the top three findings fixed.
+- **The owner's past complaints are test cases**: stock not found, more to build not
+  visible, details hidden, upgrade effect unknown, no food with no reason given.
+- **Trails (cycle 3) still ship**: they were built before this message, and they are a first
+  step of exploring the player steers. They get the new UX review first.
+- **The research complaint** goes in the backlog under UX: a study that opens only known
+  buildings says so, and there is always a next study.
+
 ## Loop cycle 2, the market (Build), 17 December 2026
 
 - **A trade always loses.** 20 for 10, 13 or 15 by level, so no loop of trades makes stock

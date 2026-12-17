@@ -43,13 +43,32 @@ This is the picture to grow toward. It comes from the owner's own requests.
 
 ## 3. One cycle
 
+Every cycle has three parts: evolve, build, review the UX.
+
 1. Read this file, the last five log lines, and any new message from the owner.
-2. Pick one addition from the lane served least recently (section 5). Take it
-   from the backlog (section 7) or use a better idea that fits section 2.
-3. Write a plan of five lines or fewer, and the tests that will prove it.
-4. Build the smallest version a player would notice. Tests first.
-5. Run `npm run shots`. Look at the images that show the new thing, phone and
+2. **Evolve.** Pick one addition. Take the first open item in section 4b while any
+   is open, otherwise one from the lane served least recently (section 5), from the
+   backlog (section 7) or a better idea that fits section 2. Before building, say
+   in two lines what the game lacks most right now and what new choice this
+   addition gives the player.
+3. **Build.** Write a plan of five lines or fewer, and the tests that will prove
+   it. Build the smallest version a player would notice. Tests first.
+4. Run `npm run shots`. Look at the images that show the new thing, phone and
    desktop, day and night. Fix what looks wrong.
+5. **Review the UX** before shipping, on a phone at 390 px first, then desktop.
+   For the new thing and every screen it touched, answer with screenshots:
+   - Find: can a player who was not told find it, and in how many taps?
+   - What: before they act, does the screen say what will happen?
+   - Why: when something waits or cannot happen, does the screen say why,
+     right there?
+   - Next: is it clear what to do next?
+   - Fit: no cut-off or overlapping text, touch targets at least 44 px, nothing
+     covering what is being placed.
+   - Look: same card style, spacing, icons and type sizes as the rest. Nothing
+     looks like a debug panel.
+
+   Fix what fails before the cycle counts as shipped.
+
 6. Run `npm run typecheck`, `npm run lint`, `npm test`, `npm run e2e` and
    `npm run build`, and show the result of each.
 7. Commit, push to main, and check the deploy went through. Say how you
@@ -58,9 +77,20 @@ This is the picture to grow toward. It comes from the owner's own requests.
    (section 11). Print the count:
    `grep -c '^- \[shipped\]' docs/LOOP.md`
 
-Every eighth cycle is a review, not an addition (section 6).
+Every fifth cycle is a review, not an addition (section 6).
+
+The owner's past complaints are test cases for every review. They could not
+find their stock. They could not tell there was more to build. Details were
+hidden. They did not know what an upgrade does. They did not know why no food
+was made. The owner should never have to ask where something is, what it does
+or why something is happening.
 
 ## 4. What counts as an addition
+
+The owner, 17 December 2026: "Currently i just watch for resources to gather. I
+add building to just speed up gathering." `docs/PLAYTEST.md` says the same:
+strategy 2 of 5, "building anything is always right". This section and 4b come
+before more content.
 
 An addition gives the player one of these:
 
@@ -68,6 +98,24 @@ An addition gives the player one of these:
 - a new place or thing to find,
 - a new step for the world to grow into,
 - a new way the world lives.
+
+What things are for:
+
+- Resources are a means. They buy new abilities, new places and a better town,
+  not mainly more resources.
+- A new building counts as an addition only if it lets the player do something
+  they could not do before, reach somewhere new, or change how the world looks
+  or lives. A building whose main effect is a faster rate does not count.
+- At most one addition in five may be a producer or a store.
+- Give the buildings already in the game a purpose beyond their rate, one at a
+  time. For example: a dock lets a scout cross water, a quarry opens the rock
+  for a mine, a lantern lets work go on at night nearby.
+- Add things worth saving up for that open something: a bridge, a ship to an
+  island, a mine into the island, an observatory, later a rocket.
+- Show the state of the town in a way that is not a counter: what the people
+  have and what they wish for, such as a home near work, a place to meet, light
+  at night. Meeting a wish changes how they live and who arrives. A wish is
+  never a penalty.
 
 Each addition must:
 
@@ -80,6 +128,23 @@ Each addition must:
 
 These do not count and get no log line: a change that is only a number, a
 balance tweak, a refactor, a rename, a document. Do them when needed.
+
+## 4b. Always something to do
+
+- At any moment there are at least three things the player can do now without
+  waiting, and one real choice where picking one thing gives up another. Check
+  at minutes 5, 20, 60 and 180 of a new world in every review.
+- Build these first, in order. Each is split into cycles as small as section 3
+  needs:
+  1. Shaping the land by touch: plant trees that grow, dig a channel that
+     carries water, level or raise ground, lay a path.
+  2. Exploring the player steers: they pick the way at a fork, and each find
+     asks a choice with different results.
+  3. Scarce land, helpers and research, so different plans end clearly
+     different.
+  4. Short things to do: a helper's request, a traveller's offer, getting ready
+     for a season. The player may ignore any of them.
+- Nothing may destroy the player's work or force them to act.
 
 ## 5. Lanes
 
@@ -97,25 +162,44 @@ Serve the lanes in turn, so the game grows evenly.
 
 ## 6. Reviews
 
-Every eighth cycle, add nothing. Instead:
+Every fifth cycle, add nothing. Instead:
 
-1. Answer the five review questions at the top of `docs/PLAYTEST.md`, with a
+1. A full UX pass, on a phone at 390 px, by taps only, through the real UI.
+   - Play as a new player: start, first build, a plan that waits, a scout, a
+     find, the journal, an upgrade, research, the ledger, coming back after time
+     away. Screenshot each step.
+   - Do the same on a late world with everything unlocked, to check the bar and
+     the build row are not crowded.
+   - Give only the screenshots to a fresh subagent that has not seen the code.
+     Ask what each screen is, what it would tap next and what it does not
+     understand.
+   - Count taps for the ten most common actions. Anything over three is a
+     finding.
+   - Fix the top three findings, with before and after screenshots. Put the
+     rest in the backlog under UX.
+2. Check section 4b at minutes 5, 20, 60 and 180 of a new world: three things to
+   do now without waiting, and one real choice.
+3. Answer the five review questions at the top of `docs/PLAYTEST.md`, with a
    screenshot or a number for each.
-2. Play a new world for its first thirty minutes with the scripted player and
-   screenshots. The first ten minutes must still be simple and uncrowded.
-3. Run the scripted player over a long game. It must meet something new at
+4. Run the scripted player over a long game. It must meet something new at
    least every twenty minutes for as far as the ladder now reaches. Where it
    does not, that gap is the next thing to fill.
-4. Check the quality bars in `SPEC.md` section 20: frame time, draw calls,
+5. Check the quality bars in `SPEC.md` section 20: frame time, draw calls,
    size of the JavaScript.
-5. Fix the worst thing found before the next addition.
 
 Log a review as `- [review]` with what was found and fixed.
 
 ## 7. Backlog
 
-A starting list, not an order. Keep it current: remove what ships, add what
-reviews and the owner bring up. Split anything too large for one cycle.
+A starting list, not an order; section 4b comes first. Keep it current: remove
+what ships, add what reviews and the owner bring up. Split anything too large for
+one cycle.
+
+UX:
+
+- A study that would open only buildings already known says so before it is
+  picked. The Research tab always shows a next study (the owner, 17 December
+  2026: "i learned everything which didnt open anything for me").
 
 Evolve:
 
