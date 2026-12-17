@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIND_CHANCE, FIND_MIN_DISTANCE, FINDS } from '../../src/balance';
+import { FIND_CHANCE, FIND_MIN_DISTANCE, FINDS, RARE_FIND } from '../../src/balance';
 import { apply } from '../../src/sim/actions';
 import { canBuild } from '../../src/sim/buildings';
 import { findAt, findBonus, findGifts } from '../../src/sim/finds';
@@ -135,5 +135,37 @@ describe('lasting finds (SPEC section 14a)', () => {
     expect(findBonus(fromSave(JSON.parse(JSON.stringify(toSave(s, 1)))).state)).toEqual(
       findBonus(s),
     );
+  });
+});
+
+describe('standing stones, the rare far find (SPEC section 14a)', () => {
+  const ring = (seed: number) =>
+    findsNear(newWorld(seed), 40).filter((f) => f.find === RARE_FIND.kind);
+
+  it('lie only far out, on land, and only where no other find would be', () => {
+    let land = 0;
+    let rings = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const s = newWorld(seed);
+      for (const { x, y } of ring(seed)) {
+        expect(Math.hypot(x, y)).toBeGreaterThanOrEqual(RARE_FIND.distance);
+        expect(terrain(s, x, y)).not.toBe('water');
+      }
+      rings += ring(seed).length;
+      for (const [x, y] of disc(0, 0, 40))
+        if (Math.hypot(x, y) >= RARE_FIND.distance && terrain(s, x, y) !== 'water') land++;
+    }
+    expect(rings / land).toBeGreaterThan(RARE_FIND.chance * 0.5);
+    expect(rings / land).toBeLessThan(RARE_FIND.chance * 1.5);
+  });
+
+  it('make every resource 3% faster, for good, once searched', () => {
+    const [stones] = ring(1);
+    const s = {
+      ...rich(1, 1000),
+      reveals: [[stones!.x, stones!.y, 1]] as [number, number, number][],
+    };
+    const searched = must(s, { type: 'search', x: stones!.x, y: stones!.y });
+    expect(findBonus(searched)).toEqual({ wood: 0.03, stone: 0.03, food: 0.03, supplies: 0.03 });
   });
 });

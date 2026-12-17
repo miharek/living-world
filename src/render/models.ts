@@ -413,4 +413,22 @@ export const findModels = {
       pebble(0.075, 0.01, 0.15, 0, P.rock),
       pebble(0.05, 0, 0.27, 0.01, P.stone[0]),
     ),
+  // Five tall grey stones in a ring around a flat, mossy one.
+  stones: () =>
+    merge(
+      ...[0, 1, 2, 3, 4].map((i) => {
+        const a = (i / 5) * Math.PI * 2;
+        return box(
+          0.1,
+          0.32 + (i % 2) * 0.1,
+          0.07,
+          Math.cos(a) * 0.28,
+          0,
+          Math.sin(a) * 0.28,
+          P.rock,
+          P.stone[0],
+        );
+      }),
+      box(0.2, 0.04, 0.14, 0, 0, 0, P.stone[1], P.tree),
+    ),
 } as const;

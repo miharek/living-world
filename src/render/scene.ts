@@ -335,7 +335,8 @@ export function createScene(
           dummy.updateMatrix();
           mesh.setMatrixAt(i, dummy.matrix);
         });
-        mesh.castShadow = mesh.receiveShadow = true;
+        // Small props: a shadow barely shows and would cost a draw call per kind.
+        mesh.receiveShadow = true;
         return mesh;
       });
       if (findMeshes.length) scene.add(...findMeshes);

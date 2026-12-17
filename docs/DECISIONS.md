@@ -36,6 +36,11 @@ and building homes only cost food. These changes answer that.
 - **The long hall looks like a landmark:** a timber hall on a stone base with posts, a
   tall moss-green roof no other building has, horns on the ridge and a red banner. It had
   been a yellow-roofed box like the woodcutter.
+- **A rare far find, the ring of standing stones,** gives far land something near land
+  never has: some of every resource, so every resource gets the lasting 3%. It lies only
+  15 or more tiles out and only on tiles with no other find, chosen by its own hash, so
+  no find in an existing world changes kind and no bonus already earned shifts. Find props
+  no longer cast shadows: a fifth kind took the big world to 42 draw calls, over its 40.
 - **Building a landmark is told in a toast.** The text lives in the buildings table as
   `news`, so a new landmark needs no new code; a test checks every landmark has one.
 

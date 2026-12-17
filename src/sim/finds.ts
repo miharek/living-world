@@ -1,4 +1,11 @@
-import { FIND_BOOST, FIND_CHANCE, FIND_GROWTH, FIND_MIN_DISTANCE, FINDS } from '../balance';
+import {
+  FIND_BOOST,
+  FIND_CHANCE,
+  FIND_GROWTH,
+  FIND_MIN_DISTANCE,
+  FINDS,
+  RARE_FIND,
+} from '../balance';
 import { hash2 } from './hash';
 import type { Resource, Resources } from './state';
 import { key, natural, type Land, type Terrain } from './world';
@@ -11,18 +18,24 @@ export const FIND_NAMES: Record<FindId, string> = {
   berries: 'A berry thicket',
   driftwood: 'Driftwood',
   cairn: 'A stone cairn',
+  stones: 'A ring of standing stones',
 };
 
 const FIND_SALT = 0x2c1b3c6d;
 const KIND_SALT = 0x7f4a7c15;
-const KINDS = Object.keys(FINDS) as FindId[];
+const RARE_SALT = 0x5bd1e995;
+const KINDS = (Object.keys(FINDS) as FindId[]).filter((k) => k !== RARE_FIND.kind);
 
 /** The find on a tile, from the seed alone, or null. Searched finds still count here. */
 export function findAt(land: Land, x: number, y: number): FindId | null {
-  if (Math.hypot(x, y) < FIND_MIN_DISTANCE) return null;
-  if (hash2(land.seed ^ FIND_SALT, x, y) >= FIND_CHANCE) return null;
+  const far = Math.hypot(x, y);
+  if (far < FIND_MIN_DISTANCE) return null;
   // Where the find is fixed by the world as made, so clearing never moves one.
   const here = natural(land, x, y);
+  if (hash2(land.seed ^ FIND_SALT, x, y) >= FIND_CHANCE) {
+    const rare = far >= RARE_FIND.distance && here !== 'water';
+    return rare && hash2(land.seed ^ RARE_SALT, x, y) < RARE_FIND.chance ? RARE_FIND.kind : null;
+  }
   const fits = KINDS.filter((k) => (FINDS[k].on as readonly Terrain[]).includes(here));
   if (!fits.length) return null;
   return fits[Math.floor(hash2(land.seed ^ KIND_SALT, x, y) * fits.length)]!;

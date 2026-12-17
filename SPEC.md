@@ -375,6 +375,11 @@ A gentle survival layer. Hard rule 4 still holds: nothing is ever lost.
   its resources, plus 10% for each tile of distance beyond the first 5. A find
   fills the store past its cap, so it is never wasted; the cap never takes back
   what is above it.
+- Rare and far out: a ring of standing stones lies on about 0.8% of the land
+  tiles at least 15 from the start that hold no other find. It gives 60 wood,
+  stone and food and 20 supplies before the distance bonus, so it makes every
+  resource faster. It never takes another find's place, so no searched find
+  changes kind in an old save.
 - A find blocks building on its tile until it is searched.
 - Each find searched also makes each resource it gives 3% faster to make, for
   good: a ruin makes stone and supplies 3% faster. The steps add up. This keeps

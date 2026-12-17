@@ -166,7 +166,18 @@ export const FINDS = {
   berries: { on: ['forest'], gives: { food: 40 } },
   driftwood: { on: ['sand'], gives: { wood: 40 } },
   cairn: { on: ['rock'], gives: { supplies: 15 } },
+  // The rare far find: some of everything, so it makes every resource faster for good.
+  stones: {
+    on: ['grass', 'sand', 'forest', 'rock'],
+    gives: { wood: 60, stone: 60, food: 60, supplies: 20 },
+  },
 } as const;
+
+/**
+ * Standing stones lie only this far out, on this share of the land tiles that hold no other
+ * find. Never in place of another find, so no searched find changes kind.
+ */
+export const RARE_FIND = { kind: 'stones', distance: 15, chance: 0.008 } as const;
 
 /** Each find searched makes each resource it gives this much faster to make, for good. */
 export const FIND_BOOST = 0.03;
