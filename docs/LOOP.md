@@ -236,7 +236,7 @@ Explore:
   and an underground lake.
 - Kinds of land far out: snow, marsh, dry land, hot ground. Each has its own
   finds and one thing that can only be built there.
-- Finds that point to other finds, so a trail leads far from home.
+- Trails that lead on: a sight at a trail's end that points farther still.
 - Other islands in the mist, reached by ship and later by balloon.
 - Travellers who arrive with a story and a seed or a tool. They build nothing.
 - A map of every world visited, once there is more than one.
@@ -323,3 +323,4 @@ One line for each cycle, newest last:
 
 - [shipped] 2026-12-17 · Evolve · fire bricks in a kiln by the water and build brick houses; materials join the bar once known · 35fca15
 - [shipped] 2026-12-17 · Build · trade 20 of a full store for 10 of a short one at a market, more once upgraded · 7edcf52
+- [shipped] 2026-12-17 · Explore · follow trails from ruins, cairns and standing stones to a named sight, marked by an amber ring at the edge of the mist · 1728cf7
