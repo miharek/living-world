@@ -3,6 +3,7 @@ import {
   FIND_BOOST_MAX,
   FIND_CHANCE,
   FIND_GROWTH,
+  FIND_GROWTH_UNTIL,
   FIND_MIN_DISTANCE,
   FINDS,
   RARE_FIND,
@@ -80,7 +81,8 @@ export function findHere(state: Land & { found: string[] }, x: number, y: number
 
 /** What searching a find at (x, y) gives: more the farther it is from the start. */
 export function findGifts(find: FindId, x: number, y: number): Partial<Resources> {
-  const bonus = 1 + FIND_GROWTH * Math.max(0, Math.hypot(x, y) - FIND_MIN_DISTANCE);
+  const far = Math.min(Math.hypot(x, y), FIND_GROWTH_UNTIL);
+  const bonus = 1 + FIND_GROWTH * Math.max(0, far - FIND_MIN_DISTANCE);
   return Object.fromEntries(
     Object.entries(FINDS[find].gives).map(([res, n]) => [res, Math.round(n * bonus)]),
   );

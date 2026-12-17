@@ -226,5 +226,9 @@ export const FIND_MIN_DISTANCE = 5;
 /** Each tile of distance from the start adds this share to what a find gives. */
 export const FIND_GROWTH = 0.1;
 
+/** Finds stop growing this far out (4.5 times what they hold), so going ever farther no
+ * longer pays for itself many times over (Review 15). */
+export const FIND_GROWTH_UNTIL = 40;
+
 /** When the food will run out within this many minutes, the player gets one nudge a season. */
 export const LOW_FOOD_MINUTES = 3;

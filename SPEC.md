@@ -406,7 +406,9 @@ A gentle survival layer. Hard rule 4 still holds: nothing is ever lost.
   sand, a stone cairn on rock. A gold marker floats above each.
 - `{ type: 'search', x, y }` searches a find once, on explored land. It gives
   its resources, plus 10% for each tile of distance beyond the first 5, up to
-  the cap. A full store never blocks a search: what does not fit is left
+  40 tiles out (4.5 times at most), up to the cap. Past 40 a find gives no more,
+  while exploring keeps costing more, so going ever farther does not pay for
+  itself many times over. A full store never blocks a search: what does not fit is left
   behind, and the sheet says so first ("The stone store is full, so that part
   would be left behind."). The lasting bonus counts either way. A store already
   above its cap from an older save keeps what it has.

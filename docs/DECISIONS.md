@@ -87,6 +87,10 @@ A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hou
       survival 2.** It found that one long `advance` missed a boost found at dawn: fish
       racks counted only from the end of the step. Reproduced (113 against 141 food over
       10 minutes) and fixed by splitting at each dawn and settling after each part.
+    - **Finds stop growing 40 tiles out** (4.5 times at most). A straight-out explorer
+      reached 700+ tiles by minute 30, where a ruin gave 2,178 stone for a 364-supply
+      exploration; finds made over 80% of its stone and it raised every landmark to level
+      4 or 5 by minute 30. Past 40 the explore cost keeps rising, which bounds it.
     - **"Needs room for 1600 food" now says which buildings hold more**, naming only
       discovered ones. With food stored apart, a desktop check of a raised long hall
       showed the reason alone did not say where room comes from.

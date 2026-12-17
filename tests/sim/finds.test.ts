@@ -60,6 +60,14 @@ describe('finds', () => {
     expect(far.stone!).toBeGreaterThan(near.stone!);
     expect(Number.isInteger(far.stone)).toBe(true);
   });
+
+  // Review 15: gifts grew without end, so pushing straight out paid for itself many times
+  // over (a ruin 721 tiles out gave 2,178 stone). They stop growing 40 tiles out.
+  it('stop growing 40 tiles out, at 4.5 times what they hold', () => {
+    expect(findGifts('ruins', 40, 0).stone).toBe(FINDS.ruins.gives.stone * 4.5);
+    expect(findGifts('ruins', 721, 0)).toEqual(findGifts('ruins', 40, 0));
+    expect(findGifts('ruins', 30, 0).stone!).toBeLessThan(findGifts('ruins', 40, 0).stone!);
+  });
 });
 
 describe('searching', () => {
