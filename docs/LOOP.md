@@ -119,7 +119,7 @@ reviews and the owner bring up. Split anything too large for one cycle.
 
 Evolve:
 
-- Clay and a kiln: bricks and pots, brick homes that look different.
+- Pots from the kiln: stores that keep food longer, a potter's look on the kiln.
 - Charcoal and ore: a smelter, metal tools, and workers who visibly carry them.
 - Wind and water power: a windmill and a waterwheel that turn.
 - Glass from sand: windows that glow at night, a greenhouse.
@@ -236,3 +236,5 @@ Nothing yet.
 One line for each cycle, newest last:
 
 `- [shipped] date · lane · what the player can now do · commit`
+
+- [shipped] 2026-12-17 · Evolve · fire bricks in a kiln by the water and build brick houses; materials join the bar once known · 35fca15
