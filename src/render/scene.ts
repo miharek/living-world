@@ -277,9 +277,10 @@ export function createScene(
   const land = (t: { x: number; y: number }) => height.has(key(t.x, t.y));
   // The frame shows for keyboard focus only: a tap or click also focuses the canvas.
   let keyed = false;
+  let chosen: { x: number; y: number } | null = null;
   const showCursor = () => {
     const middle = view.tileAt(container.clientWidth / 2, container.clientHeight / 2);
-    cursor = land(middle) ? middle : { x: 0, y: 0 };
+    cursor = chosen ?? (land(middle) ? middle : { x: 0, y: 0 });
     keyed = true;
     hoverAt(cursor);
   };
@@ -559,6 +560,7 @@ export function createScene(
       requestRender();
     },
     select(tile) {
+      chosen = tile;
       highlight.visible = tile !== null;
       if (tile)
         highlight.position.set(tile.x, (height.get(key(tile.x, tile.y)) ?? 0) + 0.01, tile.y);

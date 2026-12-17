@@ -43,6 +43,8 @@ A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hou
     report. Tab gives the map focus: then the arrows move the hover frame a tile at a time,
     to the neighbour that shows most nearly in the arrow's direction, and Enter opens it.
     The frame shows only for keyboard focus, since a tap or click also focuses the map.
+    When a move leaves focus on the page (the button pressed is gone), focus goes back to
+    the map, framing the tile that was open.
   - Find markers are larger and glow more. They do not bob: the scene draws on demand,
     and bobbing would mean drawing every frame.
   - The away report says a store "filled up", not that what was made "was lost", and the

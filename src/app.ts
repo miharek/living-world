@@ -98,6 +98,12 @@ function act(action: Action) {
     saveNow();
   }
   notice.value = result.ok ? null : result.reason;
+  // The button pressed may be gone once the sheet redraws; focus goes back to the map
+  // rather than the page, so the keyboard carries on from the tile it was on.
+  requestAnimationFrame(() => {
+    if (document.activeElement === document.body)
+      document.querySelector<HTMLElement>('#scene canvas')?.focus({ preventScroll: true });
+  });
   // New land is the reward for exploring: close the sheet and bring the land into view,
   // moving only if it is not already well inside the screen.
   if (result.ok && action.type === 'explore') {

@@ -160,6 +160,17 @@ test('with a keyboard alone: Tab to the map, arrows pick a tile, Enter opens it'
   const next = await at({ x: x!, y: y! });
   expect(next.x).toBeGreaterThan(start.x + 20);
   expect(Math.abs(next.y - start.y)).toBeLessThan(12);
+  // Building from the sheet by keyboard hands focus back to the map, on the same tile.
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Enter');
+  await expect(sheet(page)).toHaveAttribute('data-tile', `${x},${y}`);
+  // Focused directly: WebKit, like Safari by default, does not Tab to buttons.
+  await sheet(page).getByRole('button', { name: /^Hut/ }).focus();
+  await page.keyboard.press('Enter');
+  await expect(sheet(page).getByRole('heading')).toHaveText('Hut');
+  await expect(page.locator('#scene canvas')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(sheet(page)).toHaveAttribute('data-tile', `${x},${y}`);
 });
 
 test('on a wide screen the sheet is a panel at the side showing every building', async ({
