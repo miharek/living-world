@@ -29,6 +29,9 @@ A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hou
   computer, the mouse wheel). The playtest found nothing hinted at it.
 - **The lighthouse is bigger:** a third wider and taller, so it stands above the houses
   as a landmark should. Its lamp's night light moved up with it.
+- **Phone guards in CSS:** no pull-to-refresh while dragging, no double-tap page zoom on
+  buttons (pinch still zooms the map), and no selection loupe or callout on a long press of
+  the map on iOS. Found by audit, not on a device.
 - **Escape closes the tile sheet** on a computer, as it already closed dialogs, and the
   canvas is labelled for screen readers ("Your island. Tap a tile to select it.").
 - **After exploring, the view moves only as far as needed** to put the new land well
