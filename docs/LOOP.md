@@ -139,8 +139,8 @@ Build:
 - Paths, fences, bridges, piers, gardens, planted trees, lamp posts, wells and
   benches, placed at any position and angle (R5a).
 - Turning a building freely when placing it.
-- Town buildings: a market, a well, a workshop, a bakery, an inn. (The school shipped
-  before the loop.)
+- Town buildings: a well, a workshop, a bakery, an inn. (The school shipped before the
+  loop, the market in cycle 2.)
 - One landmark more for each lean.
 - Things made from finds: a statue, a restored ruin, a garden around a great
   tree.
@@ -238,3 +238,4 @@ One line for each cycle, newest last:
 `- [shipped] date · lane · what the player can now do · commit`
 
 - [shipped] 2026-12-17 · Evolve · fire bricks in a kiln by the water and build brick houses; materials join the bar once known · 35fca15
+- [shipped] 2026-12-17 · Build · trade 20 of a full store for 10 of a short one at a market, more once upgraded · 7edcf52
