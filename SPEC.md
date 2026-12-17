@@ -335,7 +335,9 @@ for example to grow a town into the woods or level a rock outcrop.
   them together does not. Only the bonus is shared; no building ever makes less
   than its base. The build card counts the new building as if it stood there.
   A building's sheet says "12.5% more for the rock it shares", or "nothing more
-  for the forest it shares" when sharing leaves no bonus. Added because Review
+  for the forest it shares" when sharing leaves no bonus. A build card also
+  says what the buildings beside it would lose: "16 wood a minute here, 3.5
+  wood less from those beside it", so the player sees the net gain. Added because Review
   16 found producers packed side by side all counted the same tiles; the
   scripted player, which does not spread out, makes 6 to 10% less over 4
   hours, with 7 to 9 buildings sharing.

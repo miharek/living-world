@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { surroundings } from '../../src/sim/buildings';
 import { rates } from '../../src/sim/economy';
-import { placeReasons } from '../../src/ui/text';
+import { crowding, placeReasons } from '../../src/ui/text';
 import { findHere } from '../../src/sim/finds';
 import type { State } from '../../src/sim/state';
 import { AROUND, key, revealed, terrain } from '../../src/sim/world';
@@ -169,5 +169,27 @@ describe('the sheet says when terrain is shared', () => {
     expect(placeReasons(packed, wc, revealed(packed))).toEqual([
       'nothing more for the forest it shares',
     ]);
+  });
+});
+
+describe('a build card says what the buildings beside it would lose', () => {
+  it('is what the island makes less, not counting the new building itself', () => {
+    const s = base();
+    const a = spot(s, (x, y, t) => t === 'grass' && around(s, x, y, 'forest') === 4);
+    const one = must(s, { type: 'build', building: 'woodcutter', ...a });
+    const forestsOf = (x: number, y: number) =>
+      AROUND.filter(([dx, dy]) => terrain(one, x + dx, y + dy) === 'forest').map(
+        ([dx, dy]) => `${x + dx},${y + dy}`,
+      );
+    const mine = new Set(forestsOf(a.x, a.y));
+    const b = spot(
+      one,
+      (x, y, t) =>
+        (t === 'grass' || t === 'sand') && forestsOf(x, y).filter((k) => mine.has(k)).length === 2,
+    );
+    // A's four forests become three: 8 * 1.75 = 14 falls to 8 * 1.5 = 12.
+    expect(crowding(one, { type: 'woodcutter', ...b })).toEqual({ wood: 2 });
+    expect(crowding(one, { type: 'quarry', ...b })).toEqual({});
+    expect(crowding(s, { type: 'woodcutter', ...b })).toEqual({});
   });
 });

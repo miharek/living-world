@@ -36,7 +36,17 @@ import {
 import { season, type Season } from '../sim/time';
 import { RESOURCES, type Resource, type State } from '../sim/state';
 import { key, revealed, terrain } from '../sim/world';
-import { amounts, capital, duration, gains, listOf, num, placeReasons, roomHint } from './text';
+import {
+  amounts,
+  capital,
+  crowding,
+  duration,
+  gains,
+  listOf,
+  num,
+  placeReasons,
+  roomHint,
+} from './text';
 
 type Tile = { x: number; y: number };
 
@@ -283,7 +293,10 @@ function yieldHere(s: State, id: BuildingId, t: Tile, land: Set<string>): string
       num(n * factor * (1 + (lasting[res as Resource] ?? 0))),
     ]),
   );
-  return `${amounts(made)} a minute here`;
+  const lost = crowding(s, { type: id, ...t });
+  const less = Object.fromEntries(Object.entries(lost).map(([res, n]) => [res, num(n)]));
+  const shared = Object.keys(less).length ? `, ${amounts(less)} less from those beside it` : '';
+  return `${amounts(made)} a minute here${shared}`;
 }
 
 /**

@@ -3,7 +3,8 @@ import { FIND_NAMES, findAt, siteBoost } from '../sim/finds';
 import { BUILDINGS, surroundings, type BuildingId } from '../sim/buildings';
 import { placeBoosts, unlocked, type Effect } from '../sim/insights';
 import { favoured, type Age } from '../sim/lean';
-import type { Placed, Resource, State } from '../sim/state';
+import { rates } from '../sim/economy';
+import { RESOURCES, type Placed, type Resource, type State } from '../sim/state';
 import type { Season } from '../sim/time';
 
 export const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
@@ -135,6 +136,21 @@ export function placeReasons(state: State, b: Placed, land: Set<string>): string
   const site = siteBoost(state, b);
   const kind = findAt(state, b.x, b.y);
   if (site > 1 && kind) out.push(`${pct(site)} on ${FIND_NAMES[kind].toLowerCase()}`);
+  return out;
+}
+
+/**
+ * What the buildings already standing would make less a minute with `b` beside them, sharing
+ * their terrain (Review 16). `b` stands resting, so its own output is not counted.
+ */
+export function crowding(state: State, b: Placed): Partial<Record<Resource, number>> {
+  const before = rates(state);
+  const after = rates({ ...state, buildings: [...state.buildings, { ...b, resting: true }] });
+  const out: Partial<Record<Resource, number>> = {};
+  for (const res of RESOURCES) {
+    const lost = Math.round((before[res] - after[res]) * 100) / 100;
+    if (lost > 0) out[res] = lost;
+  }
   return out;
 }
 
