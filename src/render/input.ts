@@ -78,6 +78,9 @@ export function attachInput(el: HTMLElement, on: InputHandlers): void {
   };
   el.addEventListener('pointerleave', on.leave);
   el.addEventListener('pointerup', end);
+  // A tap is handled at pointerup; the click a phone sends after it would land on whatever just
+  // opened under the finger, such as a sheet's button.
+  el.addEventListener('touchend', (e) => e.preventDefault(), { passive: false });
   el.addEventListener('pointercancel', end);
 
   el.addEventListener(

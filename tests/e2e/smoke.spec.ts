@@ -262,6 +262,25 @@ test.describe('on a phone', () => {
     await expect(sheet(page)).toHaveAttribute('data-tile', '0,0');
   });
 
+  test('a tap that opens a sheet does not also press what opens under the finger', async ({
+    page,
+  }) => {
+    await open(page);
+    // Every click that reaches the page after the tap, wherever it lands.
+    await page.evaluate(() => {
+      const w = window as unknown as { clicks: string[] };
+      w.clicks = [];
+      document.addEventListener('click', (e) => w.clicks.push((e.target as Element).tagName), true);
+    });
+    const c = centre(page);
+    await page.touchscreen.tap(c.x, c.y);
+    await expect(sheet(page)).toHaveAttribute('data-tile', '0,0');
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => (window as unknown as { clicks: string[] }).clicks)).toEqual(
+      [],
+    );
+  });
+
   test('a pinch zooms and does not select', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'two-finger touches are sent through Chrome only');
     await open(page);
