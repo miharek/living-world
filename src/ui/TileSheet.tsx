@@ -1,6 +1,6 @@
 import type { Signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
-import { CLEAR, FINDS, GATHER, SEASON_FACTORS, SITE_FIND, WELL_FED } from '../balance';
+import { CLEAR, FINDS, GATHER, SITE_FIND, WELL_FED } from '../balance';
 import {
   cannotClear,
   cannotGather,
@@ -22,7 +22,7 @@ import {
 import { cannotExplore, exploreCost } from '../sim/explore';
 import { boost, unlocked } from '../sim/insights';
 import { AGE_NAMES, ageBoost, type Age } from '../sim/lean';
-import { caps, helpers, hunger, rates, wellFed } from '../sim/economy';
+import { caps, helpers, hunger, rates, seasonFactor, wellFed } from '../sim/economy';
 import { FIND_NAMES, findAt, findBonus, findGifts, findHere, siteBoost } from '../sim/finds';
 import { season, type Season } from '../sim/time';
 import { RESOURCES, type Resource, type State } from '../sim/state';
@@ -87,6 +87,7 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
         }
         place={placeReasons(s, s.buildings[index]!, land)}
         now={season(s)}
+        seasonal={seasonFactor(s, type)}
         work={hunger(s)}
         refund={costOf(s, type, s.buildings.filter((b) => b.type === type).length - 1)}
         lasting={findBonus(s)}
@@ -332,6 +333,8 @@ function BuildingInfo(props: {
   refund: Partial<Record<Resource, number>>;
   lasting: Partial<Record<Resource, number>>;
   age: number;
+  /** How the season changes this building's output, with the age's winter. */
+  seasonal: number;
   /** How much faster everyone works after a well-fed winter; 1 at other times. */
   fed: number;
   ageName: string;
@@ -347,7 +350,7 @@ function BuildingInfo(props: {
   act: Props['act'];
 }) {
   const { type, working, tile, act, now, work } = props;
-  const seasonal: number = (SEASON_FACTORS[now] as Partial<Record<BuildingId, number>>)[type] ?? 1;
+  const seasonal = props.seasonal;
   const factor = props.factor * seasonal * props.age * props.level * props.fed;
   const def = BUILDINGS[type];
   const [sure, setSure] = useState(false);

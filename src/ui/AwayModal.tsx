@@ -1,3 +1,4 @@
+import type { Age } from '../sim/lean';
 import type { AwayReport } from '../sim/explore';
 import { INSIGHTS } from '../sim/insights';
 import { RESOURCES, type Resource } from '../sim/state';
@@ -6,7 +7,15 @@ import { BUILDINGS } from '../sim/buildings';
 import { duration, effectText, listOf, seasonNews } from './text';
 
 /** What happened while the player was away (SPEC section 13). */
-export function AwayModal({ report, close }: { report: AwayReport; close: () => void }) {
+export function AwayModal({
+  report,
+  age,
+  close,
+}: {
+  report: AwayReport;
+  age: Age;
+  close: () => void;
+}) {
   // Food is said after eating, so the headline is what the store actually gained or lost.
   const change = (res: Resource) =>
     Math.round(res === 'food' ? report.gained.food - report.eaten : report.gained[res]);
@@ -59,7 +68,7 @@ export function AwayModal({ report, close }: { report: AwayReport; close: () => 
             : `${report.winters} winters came while you were away.`}
         </p>
       )}
-      {report.season && <p>{seasonNews(report.season, report.fed)}</p>}
+      {report.season && <p>{seasonNews(report.season, report.fed, age)}</p>}
       {report.eaten >= 1 && (
         <p>
           Your people ate {Math.floor(report.eaten)} food

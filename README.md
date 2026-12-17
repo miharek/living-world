@@ -33,7 +33,7 @@ Milestones M0 to M9:
   stone bring the sawmill and the stone house, three farms dig channels for irrigation, the
   first night brings lanterns, and six explorations bring maps. A toast says when.
 - The title card names the age your world is in, after what you build most: reeds, orchards
-  or chisels. The age's buildings make 20% more, so leaning one way pays. Tap it for the world panel: what your world leans to, what your people have
+  or chisels. The age's producers make 30% more and each age meets winter its own way, so leaning one way pays. Tap it for the world panel: what your world leans to, what your people have
   learned, and a hint.
 - A short intro greets you on your first visit.
 - At night homes, camps and lanterns glow. Water spills over the edge of the island. A

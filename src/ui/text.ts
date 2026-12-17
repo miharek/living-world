@@ -51,8 +51,20 @@ const SEASON_NEWS = {
   winter: 'Winter has come. Everyone eats from the store, and farms and docks make less.',
 } as const;
 
+/** Winter as each age meets it (AGE_WINTER). */
+const WINTER_NEWS = {
+  first: SEASON_NEWS.winter,
+  water:
+    'Winter has come. Everyone eats from the store and farms make less, but in the Age of Reeds the catch does not slow.',
+  growth:
+    'Winter has come. Everyone eats from the store and docks make less, but in the Age of Orchards farms still make half.',
+  stone:
+    'Winter has come. Everyone eats from the store and farms and docks make less, but in the Age of Chisels people eat a third less.',
+};
+
 /** Said when a season comes. Spring only comes after a winter, so it says how that went. */
-export function seasonNews(now: Season, fed: boolean): string {
+export function seasonNews(now: Season, fed: boolean, age: Age): string {
+  if (now === 'winter') return WINTER_NEWS[age];
   if (now !== 'spring') return SEASON_NEWS[now];
   return fed
     ? `Spring has come after a well-fed winter: everyone works ${FED} faster until summer.`
@@ -88,8 +100,18 @@ export function ageText(state: State): string {
         Object.keys(BUILDINGS[id].produces).length && !BUILDINGS[id].unique && unlocked(state, id),
     )
     .map((id) => plural(BUILDINGS[id].name));
-  return names.length ? `${capital(listOf(names))} make ${AGE.bonus * 100}% more.` : '';
+  const age = state.age as Age;
+  return names.length
+    ? `${capital(listOf(names))} make ${Math.round(AGE.bonus * 100)}% more. ${AGE_WINTER_TEXT[age as Exclude<Age, 'first'>]}`
+    : '';
 }
+
+/** What each age changes in winter (AGE_WINTER), said with the age. */
+const AGE_WINTER_TEXT = {
+  water: 'In winter the catch does not slow.',
+  growth: 'In winter farms make half, not a quarter.',
+  stone: 'In winter people eat a third less.',
+};
 
 /** "beside a fishing dock", "near a woodcutter" */
 const besideText = (e: { beside: BuildingId; radius: number }) =>

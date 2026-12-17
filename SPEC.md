@@ -494,12 +494,14 @@ and `balance.ts`.
 
 Three scores describe what the player has built:
 
-- water: fishing docks and smokehouses, plus 2 for each stilt house and
-  harbour, plus 3 for the lighthouse
+- water: fishing docks and smokehouses, plus 2 for each harbour, plus 3 for the
+  lighthouse
 - growth: farms and granaries, plus 0.5 for each woodcutter, plus 3 for the
   long hall
-- stone: quarries, plus 2 for each sawmill, plus 1 for each stone house, plus 3
-  for the stone tower
+- stone: quarries, plus 2 for each sawmill, plus 3 for the stone tower
+
+Homes do not count (Review 15): stilt houses went where water was, so the age
+followed where houses fit rather than a plan.
 
 The highest score names the age: "the Age of Reeds" for water, "the Age of
 Orchards" for growth, "the Age of Chisels" for stone. The first days last until
@@ -509,11 +511,16 @@ least 3 to take its place, so changing the age is a commitment. Ties keep the pr
 
 The age appears in the title card. It is a description of what happened, never
 a gate, but it rewards leaning one way: the buildings of the age's lean make
-20% more (in the Age of Chisels, quarries and sawmills). Landmarks count toward
-the lean like any building. The world panel says what the age gives, naming
+30% more (in the Age of Chisels, quarries and sawmills). Landmarks count toward
+the lean like any building. Each age also meets winter its own way: in the Age
+of Reeds docks and harbours keep their whole catch, in the Age of Orchards
+farms make half rather than a quarter, and in the Age of Chisels people eat a
+third less (twice their usual food rather than three times). The winter toast
+names it. The world panel says what the age gives, naming
 only buildings already discovered and leaving out the one-of-a-kind landmarks,
 and so does the toast when it changes while playing: "Your world has entered
-the Age of Chisels. Quarries and sawmills make 20% more." A building's sheet
+the Age of Chisels. Quarries and sawmills make 30% more. In winter people eat a
+third less." A building's sheet
 names the bonus apart from its place and the season. The place bonus is named
 reason by reason ("75% more for the water around it, 50% more beside a fishing
 dock"), so the player sees what moving or removing a neighbour would cost.

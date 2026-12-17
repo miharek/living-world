@@ -1,8 +1,15 @@
-import { EAT_PER_MINUTE, HUNGER_FLOOR, SEASON_FACTORS, WELL_FED, WINTER_EAT } from '../balance';
+import {
+  AGE_WINTER,
+  EAT_PER_MINUTE,
+  HUNGER_FLOOR,
+  SEASON_FACTORS,
+  WELL_FED,
+  WINTER_EAT,
+} from '../balance';
 import { BUILDINGS, caps, level, staffed, surroundings, type BuildingId } from './buildings';
 import { findBonus, siteBoost } from './finds';
 import { boost } from './insights';
-import { ageBoost } from './lean';
+import { ageBoost, type Age } from './lean';
 import { settle } from './progress';
 import { revealed } from './world';
 import { noResources, RESOURCES, type Resources, type State } from './state';
@@ -28,7 +35,6 @@ export function helpers(state: State): { total: number; used: number } {
 export function rates(state: State): Resources {
   const working = staffed(state);
   const rate = noResources();
-  const now: Partial<Record<BuildingId, number>> = SEASON_FACTORS[season(state)];
   const fed = wellFed(state) ? WELL_FED : 1;
   let known: Set<string> | undefined;
   const land = () => (known ??= revealed(state));
@@ -41,12 +47,21 @@ export function rates(state: State): Resources {
       siteBoost(state, b) *
       level(b) *
       fed *
-      (now[b.type] ?? 1);
+      seasonFactor(state, b.type);
     for (const [res, n] of Object.entries(BUILDINGS[b.type].produces))
       rate[res as keyof Resources] += n * factor;
   });
   for (const [res, n] of Object.entries(findBonus(state))) rate[res as keyof Resources] *= 1 + n;
   return rate;
+}
+
+/** How the season changes a building's output, with the age's own way through winter. */
+export function seasonFactor(state: State, type: BuildingId): number {
+  const now = season(state);
+  const age = state.age as Age;
+  const perk: Partial<Record<BuildingId, number>> | undefined =
+    now === 'winter' && age !== 'first' ? AGE_WINTER[age].factors : undefined;
+  return perk?.[type] ?? (SEASON_FACTORS[now] as Partial<Record<BuildingId, number>>)[type] ?? 1;
 }
 
 /** Spring after a winter the food lasted through: everyone works WELL_FED times as fast. */
@@ -61,7 +76,9 @@ export function wellFed(state: State): boolean {
  */
 export function upkeep(state: State): number {
   const { total, used } = helpers(state);
-  return season(state) === 'winter' ? total * EAT_PER_MINUTE * WINTER_EAT : used * EAT_PER_MINUTE;
+  if (season(state) !== 'winter') return used * EAT_PER_MINUTE;
+  const age = state.age as Age;
+  return total * EAT_PER_MINUTE * (age === 'first' ? WINTER_EAT : AGE_WINTER[age].eat);
 }
 
 /**

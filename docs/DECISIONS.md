@@ -102,6 +102,12 @@ A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hou
       work for a few minutes, which nobody noticed; now a winter has something visible to
       win or miss. Saved as an optional `hungryWinter` year, so no save version change;
       an older save counts as never hungry. The scripted player earns 14 of 16 springs.
+    - **The age is a plan: homes do not count, the bonus is 30%, and each age has its own
+      winter.** The review found greedy towns stuck in the Age of Reeds because stilt
+      houses counted 2, while their bottleneck was stone. Reeds keep docks and harbours
+      at full catch in winter, Orchards keep farms at half rather than a quarter, Chisels
+      let people eat a third less. An older save's age may change on load once its homes
+      stop counting; ids and the save format are unchanged.
     - **"Needs room for 1600 food" now says which buildings hold more**, naming only
       discovered ones. With food stored apart, a desktop check of a raised long hall
       showed the reason alone did not say where room comes from.

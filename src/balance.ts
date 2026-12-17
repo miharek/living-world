@@ -128,7 +128,7 @@ export const INSIGHT_NUMBERS = {
  * lead the current age's lean by `lead` to take its place. The buildings of the age's lean
  * make `bonus` more.
  */
-export const AGE = { start: 3, lead: 3, bonus: 0.2 };
+export const AGE = { start: 3, lead: 3, bonus: 0.3 };
 
 /**
  * A building that needs a terrain nearby works faster with more of it around (SPEC section
@@ -138,9 +138,9 @@ export const SURROUNDINGS = { step: 0.25, extra: 3 };
 
 /** What each building adds to the three leans that name the age (SPEC section 16). */
 export const LEAN = {
-  water: { dock: 1, 'stilt-house': 2, smokehouse: 1, harbour: 2, lighthouse: 3 },
+  water: { dock: 1, smokehouse: 1, harbour: 2, lighthouse: 3 },
   growth: { farm: 1, woodcutter: 0.5, granary: 1, 'long-hall': 3 },
-  stone: { quarry: 1, sawmill: 2, 'stone-house': 1, tower: 3 },
+  stone: { quarry: 1, sawmill: 2, tower: 3 },
 };
 
 /** What one tap gathers on each terrain (SPEC section 13). */
@@ -180,6 +180,19 @@ export const EAT_PER_MINUTE = 0.75;
 
 /** How much more everyone eats in winter, when there is nothing to forage. */
 export const WINTER_EAT = 3;
+
+/**
+ * Each age's own way through winter (Review 15): season factors it replaces, and how many
+ * times as much everyone eats.
+ */
+export const AGE_WINTER = {
+  water: { factors: { dock: 1, harbour: 1 }, eat: WINTER_EAT },
+  growth: { factors: { farm: 0.5 }, eat: WINTER_EAT },
+  stone: { factors: {}, eat: 2 },
+} as const satisfies Record<
+  string,
+  { factors: Partial<Record<keyof typeof BUILDING_NUMBERS, number>>; eat: number }
+>;
 
 /** Each building of a kind already standing makes the next one cost this much more. */
 export const COST_GROWTH = 1.15;

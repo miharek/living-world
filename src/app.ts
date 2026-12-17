@@ -193,7 +193,10 @@ let lastSeason = now.peek();
 effect(() => {
   const next = now.value;
   if (next !== lastSeason && !report.peek())
-    toasts.value = [...toasts.peek(), seasonNews(next, wellFed(state.peek()))];
+    toasts.value = [
+      ...toasts.peek(),
+      seasonNews(next, wellFed(state.peek()), state.peek().age as Age),
+    ];
   if (next !== lastSeason) warned = false;
   lastSeason = next;
 });

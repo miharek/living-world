@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { AGE } from '../../src/balance';
 import { apply } from '../../src/sim/actions';
 import { canBuild, surroundings } from '../../src/sim/buildings';
 import { advance, rates } from '../../src/sim/economy';
@@ -95,9 +96,9 @@ describe('insights', () => {
       ),
     });
     expect(fired(s, 'irrigation')).toBe(1);
-    // Three farms also begin the Age of Orchards, which gives farms 20% more.
+    // Three farms also begin the Age of Orchards, which gives farms its bonus.
     expect(s.age).toBe('growth');
-    expect(rates(s).food).toBeCloseTo((7.5 + 5 + 5) * 1.2);
+    expect(rates(s).food).toBeCloseTo((7.5 + 5 + 5) * (1 + AGE.bonus));
   });
 
   it('lanterns: fires once the first night has passed', () => {

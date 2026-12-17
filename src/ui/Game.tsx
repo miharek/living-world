@@ -3,6 +3,7 @@ import type { Settings } from '../save/settings';
 import type { importText } from '../save/transfer';
 import type { Action } from '../sim/actions';
 import type { AwayReport } from '../sim/explore';
+import type { Age } from '../sim/lean';
 import type { State } from '../sim/state';
 import { AwayModal } from './AwayModal';
 import { Intro } from './Intro';
@@ -35,7 +36,13 @@ export function Game(props: Props) {
   let modal = null;
   if (intro.value) modal = <Intro name={name} close={() => (intro.value = false)} />;
   else if (report.value)
-    modal = <AwayModal report={report.value} close={() => (report.value = null)} />;
+    modal = (
+      <AwayModal
+        report={report.value}
+        age={state.value.age as Age}
+        close={() => (report.value = null)}
+      />
+    );
   else if (panel.value)
     modal = (
       <WorldPanel
