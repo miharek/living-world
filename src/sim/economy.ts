@@ -134,6 +134,21 @@ export function warmth(
   return Math.max(HUNGER_FLOOR, cut / burn);
 }
 
+/**
+ * Food and firewood missing a minute while a store is empty and less comes in than people
+ * use: what more would end the shortage. Zero for a store that is not short.
+ */
+export function shortfall(state: State): { food: number; wood: number } {
+  const made = rates(state);
+  const eat = upkeep(state);
+  const burn = fuel(state);
+  const fed = hunger(state, made.food, eat);
+  return {
+    food: fed < 1 ? eat - made.food : 0,
+    wood: warmth(state, made, burn, fed) < 1 ? burn - made.wood * fed : 0,
+  };
+}
+
 /** How fast work other than food goes: the lower of the food and firewood shares. */
 export function workShare(state: State): number {
   const made = rates(state);

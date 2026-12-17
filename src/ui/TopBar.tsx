@@ -1,6 +1,6 @@
 import type { Signal } from '@preact/signals';
 import { idle as idleOf } from '../sim/buildings';
-import { caps, effectiveRates, helpers, hunger, warmth } from '../sim/economy';
+import { caps, effectiveRates, helpers, hunger, shortfall, warmth } from '../sim/economy';
 import { AGE_NAMES, type Age } from '../sim/lean';
 import { needOf } from '../sim/plans';
 import { PROJECTS, teaching } from '../sim/research';
@@ -28,11 +28,14 @@ export function TopBar(props: {
   const warm = warmth(s);
   const out = fed < 1 && warm < 1 ? 'food and firewood' : fed < 1 ? 'food' : 'firewood';
   const crew = helpers(s);
+  // Review 5: an empty store people use faster than it fills says how much is missing.
+  const missing = shortfall(s);
   // Buildings that need a helper and have none: said here so they are never missed.
   const idle = idleOf(s).filter(Boolean).length;
   const study = PROJECTS.find((p) => p.id === s.studying);
   const cell = (res: Resource) => {
     const amount = Math.floor(s.resources[res]);
+    const lack = res === 'food' || res === 'wood' ? missing[res] : 0;
     // An empty store that plans are taking from is filling them, not idle: say so.
     const toPlans =
       amount < 1 && rate[res] > 0 && s.plans.some((_, i) => (needOf(s, i)[res] ?? 0) > 0);
@@ -50,12 +53,14 @@ export function TopBar(props: {
           {short(amount)}
           <small>/{short(cap[res])}</small>
         </span>
-        <span class={rate[res] < 0 ? 'rate is-falling' : 'rate'}>
-          {toPlans
-            ? 'into plans'
-            : rate[res]
-              ? `${rate[res] > 0 ? '+' : '−'}${num(Math.abs(rate[res]))}/min`
-              : '\u00a0'}
+        <span class={rate[res] < 0 || lack > 0 ? 'rate is-falling' : 'rate'}>
+          {lack > 0
+            ? `−${num(lack)}/min`
+            : toPlans
+              ? 'into plans'
+              : rate[res]
+                ? `${rate[res] > 0 ? '+' : '−'}${num(Math.abs(rate[res]))}/min`
+                : '\u00a0'}
         </span>
       </span>
     );
@@ -99,8 +104,15 @@ export function TopBar(props: {
             {crew.used}
             <small>/{crew.total}</small>
           </span>
+          {/* Review 5: idle helpers, as the owner asked; with none, what would make some. */}
           <span class="rate is-falling" data-testid="bar-idle">
-            {idle ? `${idle} idle` : '\u00a0'}
+            {crew.total === 0
+              ? 'need a hut'
+              : crew.total > crew.used
+                ? `${crew.total - crew.used} idle`
+                : idle
+                  ? 'need homes'
+                  : '\u00a0'}
           </span>
         </span>
         {/* Materials join the grid, five to a row, once the player knows them. */}

@@ -23,7 +23,7 @@ import { disc, frontier, key, revealed, revealedTiles, worldName } from './sim/w
 import { BUILDINGS, caps, idle } from './sim/buildings';
 import { planCost } from './sim/plans';
 import { findAt, findHere, sightAt, siteOf, trailEdges, trailFrom } from './sim/finds';
-import { foundLine, trailLine } from './sim/names';
+import { foundLine, personAt, trailLine } from './sim/names';
 import { INSIGHTS, unlocked } from './sim/insights';
 import { AGE_NAMES, type Age } from './sim/lean';
 import { RESOURCES, type Placed, type Resource } from './sim/state';
@@ -111,6 +111,16 @@ function act(action: Action) {
   // New land is the reward for exploring: close the sheet and bring the land into view,
   // moving only if it is not already well inside the screen.
   if (result.ok && action.type === 'explore') {
+    // The card closes so the walk can be seen; a message says who goes, and when (cycle 5).
+    const trip = result.state.trips.find((t) => t.x === action.x && t.y === action.y)!;
+    const who = personAt(before.seed, ...trip.home);
+    const ahead = before.trips.some((t) => t.home.join() === trip.home.join());
+    toasts.value = [
+      ...toasts.peek(),
+      ahead
+        ? `${who} will go there after the trip before it.`
+        : `${who} sets out into the mist. It rolls back as they walk.`,
+    ];
     selected.value = null;
     const { innerWidth: w, innerHeight: h } = window;
     const side = Math.min(w * 0.3, 220);

@@ -2,6 +2,19 @@
 
 A short log of decisions made while building. Newest milestone first.
 
+## Loop cycle 5, review 17 (UX pass), 17 December 2026
+
+- **Helpers show idle helpers,** as the owner asked ("idle workers"). The line used to
+  count buildings without a helper, which read as idle people. With no free helper and an
+  idle building it says "need homes"; before any home, "need a hut".
+- **An empty food or wood store people use faster than it fills shows what is missing a
+  minute,** "−164.4/min" in amber, in place of the rate. The title card keeps its numberless
+  warning (screen rule 2); tapped, the panel says how much more would end it and what makes
+  it.
+- **A scout setting out is said in a message,** since the card closes to show the walk.
+- Findings left for later are in the backlog under UX, so section 4b item 3 (scarcity) and
+  the ladder past 2 h 10 min come with evidence.
+
 ## Loop cycle 4, planting trees (Build), 17 December 2026
 
 - **Evolve:** the land could only be taken away (clearing), never shaped back. Planting lets

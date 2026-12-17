@@ -6,7 +6,8 @@ import { INSIGHTS } from '../../src/sim/insights';
 import { AROUND, disc, key, revealed, revealedTiles, terrain } from '../../src/sim/world';
 import { apply } from '../../src/sim/actions';
 import { canBuild, idle } from '../../src/sim/buildings';
-import { helpers } from '../../src/sim/economy';
+import { helpers, rates, upkeep } from '../../src/sim/economy';
+import { num } from '../../src/ui/text';
 import { noResources, newWorld, type State } from '../../src/sim/state';
 import { START_RESOURCES } from '../../src/balance';
 import { toSave } from '../../src/save/format';
@@ -241,6 +242,19 @@ test('a click selects a tile, a drag pans instead, and the wheel zooms', async (
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
+  test('the world panel tabs show their whole names', async ({ page }) => {
+    // Review 5: "Your world" was cut to "Your worl" at 390 px.
+    await open(page);
+    await page.getByRole('button', { name: /world panel/ }).click();
+    const tabs = page.getByRole('group', { name: 'Panel' }).getByRole('button');
+    await expect(tabs).toHaveCount(4);
+    for (const tab of await tabs.all()) {
+      const [scroll, client] = await tab.evaluate((el) => [el.scrollWidth, el.clientWidth]);
+      expect(scroll).toBeLessThanOrEqual(client);
+      expect((await tab.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+  });
+
   test('a tile is at least 44 px tall, the touch target rule', async ({ page }) => {
     await page.goto('/?seed=1&still');
     await page.waitForSelector('#scene canvas[data-frames]');
@@ -425,8 +439,10 @@ test('a scout walks out, and the mist rolls back as they go', async ({ page }) =
   await expect(sheet(page).getByRole('heading')).toHaveText('Unknown land');
   await expect(sheet(page)).toContainText('can walk out and see what lies here');
   await sheet(page).getByRole('button', { name: 'Send a scout 6 supplies' }).click();
-  // The sheet closes, the supplies go with the scout, and the new land is well inside the screen.
+  // The sheet closes, a message names who set out, the supplies go with the scout, and the
+  // new land is well inside the screen.
   await expect(sheet(page)).toHaveCount(0);
+  await expect(page.getByRole('status')).toContainText(/\w+ sets out into the mist\./);
   expect((await current(page)).resources.supplies).toBe(6);
   expect((await current(page)).trips).toHaveLength(1);
   // Four cells there at a cell a second.
@@ -727,6 +743,26 @@ test('the title card names the season and says when the food has run out', async
   await expect(card).toContainText('Day 10 · winter · midday');
   // No number on the main screen (screen rule 2): the ledger has the details.
   await expect(card).toContainText('Out of food: work is slower');
+  // Review 5: the bar says how much food a minute is missing, where food's rate would be...
+  const short = upkeep(winter) - rates(winter).food;
+  expect(short).toBeGreaterThan(0);
+  await expect(page.getByTestId('stock-food')).toContainText(`−${num(short)}/min`);
+  // ...and the warning, tapped, says what makes food.
+  await card.click();
+  await expect(page.getByRole('dialog')).toContainText(
+    `Your people are out of food, so work goes slower. ${num(short)} more food a minute would feed everyone. A fishing dock or a farm makes it.`,
+  );
+});
+
+test('helpers say how many are idle, and what to build when there are none', async ({ page }) => {
+  await open(page);
+  await expect(page.getByTestId('bar-idle')).toHaveText('need a hut');
+  const c = centre(page);
+  await page.mouse.click(c.x, c.y);
+  await sheet(page).getByRole('button', { name: /^Hut/ }).click();
+  // Two helpers live in the hut, and nothing gives them work yet.
+  await expect(page.getByTestId('bar-helpers')).toHaveText('0/2');
+  await expect(page.getByTestId('bar-idle')).toHaveText('2 idle');
 });
 
 test('clearing a forest tile turns it to grass you can build on', async ({ page }) => {

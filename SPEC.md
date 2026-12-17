@@ -787,10 +787,14 @@ Components:
 
 - **Title card**, top left: world name, day, season, phase and age. Tapping it
   opens the world panel. When food or firewood has run out it says "Out of
-  food: work is slower". Toasts carry no numbers.
+  food: work is slower", and the panel it opens starts with how much more a
+  minute would end it and what makes it. Toasts carry no numbers; one names
+  the scout who sets out.
 - **Resource bar**, top: the four resources, each with its icon, amount and
   cap, and the rate a minute in small text, and helpers at work out of all,
-  with how many buildings stand idle. A store at 0 that plans are taking
+  with how many are idle ("need a hut" before any home, "need homes" when a
+  building has no helper). An empty food or wood store used faster than it
+  fills shows the shortfall, "−12/min", in place of its rate. A store at 0 that plans are taking
   from says "into plans" in place of its rate, so stock going into a
   scaffold never looks like nothing being made. On a wide screen it sits in the middle
   of the screen, in larger text from 1280 px. Tapping it opens the ledger.

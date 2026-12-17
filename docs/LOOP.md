@@ -197,6 +197,23 @@ one cycle.
 
 UX:
 
+- No real choice after minute 5: stock is plentiful, so doing one thing never
+  rules out another (review 5). Section 4b item 3.
+- Nothing new after 2 h 10 min in the scripted game: the last insight is pottery
+  (review 5). The ladder needs rungs past it.
+- 49 helpers idle while the town is 164 food a minute short (review 5): nothing
+  points idle helpers at what is missing.
+- The first storehouse plan takes the last stone, and "A quarry cuts it" does not
+  say a quarry needs rock beside it (review 5).
+- On a phone, one known material alone on a second row of the bar (review 5).
+- Names come unintroduced: "Tess" on the mist card, "Ilse" in the journal
+  (review 5).
+- The away report says food was eaten but has no food line in the stores, and
+  "stores full after 1 h 24 min" reads as time lost with nothing to do about it
+  (review 5).
+- On a new hut, Upgrade is the dark main button, spending all the wood seconds
+  into the game (review 5).
+- The mist at the edge does not look tappable at the start (review 5).
 - A study that would open only buildings already known says so before it is
   picked. The Research tab always shows a next study (the owner, 17 December
   2026: "i learned everything which didnt open anything for me").

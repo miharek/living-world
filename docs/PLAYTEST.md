@@ -221,3 +221,44 @@ Also fixed: one long `advance` missed a boost found at dawn (fish racks), so 10 
 | Idle      | 3/5   | Storage sets time away as intended (2-3 h, 4-5.5 h with 6 more storehouses), but the bot comes back to 16-27k wood with nothing to spend it on.      | Open: a use for the stockpile.                                                                                                                                                                                                         |
 | Strategy  | 2/5   | The Age of Chisels out-produced Reeds 4x, since stone is the bottleneck; raising adds less than building more.                                       | Partly fixed: Chisels' easy winter is now half the firewood, not a third less food; with a mixed build the ages make within 10% of each other. A player building only one age's buildings still does best with stone, since food caps. |
 | Survival  | 2/5   | A prepared town is never hungry; a town that skips food stores loses little.                                                                         | Partly fixed: winter also burns 2 wood a minute per person, and running out slows work like hunger and costs the well-fed spring.                                                                                                      |
+
+## Review 17, 17 December 2026 (loop cycle 5: full UX pass at 390 px, fresh reader)
+
+Played by taps on a 390 px phone as a new player (intro, first hut, a plan that waits, a
+scout, the journal, the ledger), then on the scripted player's world at one hour (upgrade,
+research, journal, three hours away) and at three hours. A fresh agent that had not seen the
+code read the 15 screenshots cold.
+
+**The five questions**
+
+1. Numbers and cards against the world: 7 of the 11 new-player screens have a card or
+   panel over half the phone. Every action opens one; the world shows between actions.
+2. Refusals and costs as problems: nothing red, and anything can be started as a plan. A
+   greyed "Plant trees" with "Ready once food comes in" still read as "can't afford" to the
+   fresh reader.
+3. Places and stories: the journal names six places by day 2 ("The Juniper Oak. One tree
+   three times the size of the others."). Two berry places share almost the same sentence.
+4. Moving without input: birds, water, deer, smoke, the scout walking out, saplings.
+5. What looks like the player's own: where buildings stand, forest planted or cleared.
+
+**Section 4b** (scripted player, seed 1): things to do now at minutes 5, 20, 60 and 180:
+8, 18, 21 and 23. A real choice (doing one rules out another) only at minute 5; from
+minute 20 on, stock is plentiful enough that nothing rules anything out.
+
+**Something new every 20 minutes:** yes until 2 h 10 min (the last insight, pottery), then
+nothing new for the rest of an 8-hour game.
+
+**Taps for the ten most common actions:** gather 2, build 2, upgrade 2, send a scout 2, look
+closer at a find 2, plant 2, trade 2 (the market picks the fullest and emptiest stores), see
+the ledger 1, choose a study 3, show a journal place 3, remove a building 3. None over three.
+
+**Quality bars:** 196 kB of script gzipped (bar 350 kB); the 2,000-cell world stays within 40
+draw calls and 600,000 triangles (browser test). Frame time not measurable here.
+
+| Finding (fresh reader first)                                                                 | Status                                                                                   |
+| -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| A starving town: food 0 with no rate, and nothing says what would help.                      | Fixed: "−164.4/min" under Food; the warning opens the panel, which says what makes food. |
+| "Helpers 73/122" reads as amount and cap; "idle" counted buildings, not the 49 idle helpers. | Fixed: under Helpers, "49 idle"; "need a hut" before any home; "need homes" when short.  |
+| After Send a scout the card closes and nothing says anything happened.                       | Fixed: "Tess sets out into the mist. It rolls back as they walk."                        |
+| "Your world" cut to "Your worl" in the panel tabs at 390 px.                                 | Fixed: tabs as wide as their names, with a phone test.                                   |
+| The rest                                                                                     | In the backlog under UX (docs/LOOP.md section 7).                                        |

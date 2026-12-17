@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks';
 import type { Settings } from '../save/settings';
 import { importText } from '../save/transfer';
 import { BUILDINGS, idle, type BuildingId } from '../sim/buildings';
-import { caps, effectiveRates, helpers } from '../sim/economy';
+import { caps, effectiveRates, helpers, shortfall } from '../sim/economy';
 import { blocked, needOf, planReady } from '../sim/plans';
 import { Icon } from './Cost';
 import { findBonus, placeAt } from '../sim/finds';
@@ -181,8 +181,22 @@ function Overview({ state: s }: Props) {
   const top = Math.max(1, ...Object.values(score));
   const found = INSIGHTS.filter((i) => s.insights.includes(i.id));
   const hint = nextHint(s);
+  const missing = shortfall(s);
   return (
     <>
+      {/* Review 5: the warning on the title card opens this, so it says what helps. */}
+      {missing.food > 0 && (
+        <p class="hint">
+          Your people are out of food, so work goes slower. {num(missing.food)} more food a minute
+          would feed everyone. A fishing dock or a farm makes it.
+        </p>
+      )}
+      {missing.wood > 0 && (
+        <p class="hint">
+          Your people are out of firewood, so work goes slower. {num(missing.wood)} more wood a
+          minute would keep everyone warm. A woodcutter cuts it.
+        </p>
+      )}
       <p>
         Day {clock(s).day}, {AGE_NAMES[s.age as Age]}. {ageText(s)}
       </p>
