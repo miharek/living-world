@@ -384,6 +384,7 @@ function BuildingInfo(props: {
     status = `Holds ${holds(def.storage, props.level, ' more')}${keeps(def.keeps * props.level, ' more')}`;
   else status = 'A light at night';
   if (props.raise) status = `Level ${props.level} · ${status}`;
+  if (props.level > 1) status += `, and ${island(def.raised, props.level - 1)}`;
   return (
     <>
       <p class="status">{status}</p>
@@ -399,7 +400,7 @@ function BuildingInfo(props: {
           {props.raise.why && (
             <p class="why">{[props.raise.why, props.raise.hint].filter(Boolean).join('. ')}</p>
           )}
-          <p class="note">Each level adds what the first one does.</p>
+          <p class="note">Each level adds what the first one does, and {island(def.raised, 1)}.</p>
         </>
       )}
       <div class="menu">
@@ -434,6 +435,15 @@ function holds(storage: Partial<Record<Resource, number>>, times = 1, more = '')
   return new Set(list.map(([, n]) => n)).size === 1
     ? `${list[0]![1]}${more} ${listOf(list.map(([res]) => res))}`
     : listOf(list.map(([res, n]) => `${n}${more} ${res}`));
+}
+
+/** What a landmark's levels add to the whole island: "10% more stone across the island". */
+function island(raised: Partial<Record<Resource, number>>, levels: number): string {
+  const list = Object.entries(raised) as [Resource, number][];
+  const pct = `${num(list[0]![1] * levels * 100)}%`;
+  const what =
+    list.length === RESOURCES.length ? 'of everything' : listOf(list.map(([res]) => res));
+  return `${pct} more ${what} across the island`;
 }
 
 /** The time of output a store keeps besides its own amount: ", and 30 minutes of what producers make". */

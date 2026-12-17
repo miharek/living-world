@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { apply, cannotRaise, raiseCost } from '../../src/sim/actions';
 import { BUILDINGS } from '../../src/sim/buildings';
-import { caps, helpers, rates } from '../../src/sim/economy';
+import { caps, helpers, raisedBonus, rates } from '../../src/sim/economy';
 import { discover } from '../../src/sim/insights';
 import { ageBoost } from '../../src/sim/lean';
 import type { State } from '../../src/sim/state';
@@ -40,8 +40,31 @@ describe('raising a landmark', () => {
     expect(helpers(raise(hall.s, hall.at)).total - helpers(hall.s).total).toBe(8);
     const light = landmark('lighthouse');
     const up = raise(light.s, light.at);
-    const made = (s: State) => rates(s).supplies / ageBoost(s, 'lighthouse');
+    // Its own output, apart from the age and the island-wide boost of its levels.
+    const made = (s: State) =>
+      rates(s).supplies / ageBoost(s, 'lighthouse') / (1 + raisedBonus(s).supplies);
     expect(made(up) - made(light.s)).toBeCloseTo(BUILDINGS.lighthouse.produces.supplies!);
+  });
+
+  // Review 15: a raise only repeated the landmark's own effect, which was worth little late.
+  // Each level above the first now also makes the whole island make more.
+  it('makes the whole island make more with each level above the first', () => {
+    const tower = landmark('tower');
+    const quarried = place(tower.s, 'quarry');
+    const at = tower.at;
+    expect(raisedBonus(quarried)).toEqual({ wood: 0, stone: 0, food: 0, supplies: 0 });
+    const twice = raise(raise(quarried, at), at);
+    expect(raisedBonus(twice).stone).toBeCloseTo(0.2);
+    expect(rates(twice).stone / rates(quarried).stone).toBeCloseTo(1.2);
+    const hall = landmark('long-hall');
+    expect(raisedBonus(raise(hall.s, hall.at))).toEqual({
+      wood: 0.05,
+      stone: 0.05,
+      food: 0.05,
+      supplies: 0.05,
+    });
+    const light = landmark('lighthouse');
+    expect(raisedBonus(raise(light.s, light.at)).supplies).toBeCloseTo(0.1);
   });
 
   it('is only for landmarks, and says what is short', () => {

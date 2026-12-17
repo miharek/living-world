@@ -71,6 +71,8 @@ export interface BuildingDef extends Rules {
   storage: Partial<Record<Resource, number>>;
   /** Minutes more of every producer's own output the stores keep. */
   keeps: number;
+  /** For a landmark: how much more the whole island makes of each, per level above the first. */
+  raised: Partial<Record<Resource, number>>;
 }
 
 /** The buildings table: rules from here, numbers from balance.ts (SPEC section 11). */
@@ -83,6 +85,7 @@ export const BUILDINGS = Object.fromEntries(
       produces: {},
       storage: {},
       keeps: 0,
+      raised: {},
       ...BUILDING_NUMBERS[id],
       ...RULES[id],
     },

@@ -96,12 +96,18 @@ export const BUILDING_NUMBERS = {
     cost: { wood: 400, stone: 400, supplies: 150 },
     workers: 1,
     produces: { supplies: 6 },
+    raised: { supplies: 0.1 },
   },
-  'long-hall': { cost: { wood: 600, stone: 300, food: 400 }, homes: 8 },
+  'long-hall': {
+    cost: { wood: 600, stone: 300, food: 400 },
+    homes: 8,
+    raised: { wood: 0.05, stone: 0.05, food: 0.05, supplies: 0.05 },
+  },
   tower: {
     cost: { stone: 700, wood: 300 },
     storage: { wood: 500, stone: 500, supplies: 500 },
     keeps: 120,
+    raised: { stone: 0.1 },
   },
 };
 

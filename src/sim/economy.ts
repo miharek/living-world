@@ -52,7 +52,17 @@ export function rates(state: State): Resources {
       rate[res as keyof Resources] += n * factor;
   });
   for (const [res, n] of Object.entries(findBonus(state))) rate[res as keyof Resources] *= 1 + n;
+  for (const [res, n] of Object.entries(raisedBonus(state))) rate[res as keyof Resources] *= 1 + n;
   return rate;
+}
+
+/** How much more the whole island makes of each resource from its raised landmarks. */
+export function raisedBonus(state: State): Resources {
+  const bonus = noResources();
+  for (const b of state.buildings)
+    for (const [res, n] of Object.entries(BUILDINGS[b.type].raised))
+      bonus[res as keyof Resources] += n * (level(b) - 1);
+  return bonus;
 }
 
 /** How the season changes a building's output, with the age's own way through winter. */

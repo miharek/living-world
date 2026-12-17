@@ -267,8 +267,13 @@ Rules:
   surplus. Each level costs twice the last, from its building cost (a tower's
   second level is 1,400 stone and 600 wood), and adds what the first level does
   once more: a level 2 tower holds 1,000 more, a long hall houses 16, a
-  lighthouse makes 12 supplies a minute. A raised landmark stands a little
-  taller. The level is saved as an optional `level` (2 or more; absent means 1),
+  lighthouse makes 12 supplies a minute. Each level above the first also makes
+  the whole island make more: the tower 10% more stone, the lighthouse 10% more
+  supplies, the long hall 5% more of everything (Review 15: a raise that only
+  repeated its own effect was worth little late). The sheet says it: "Level 2 ·
+  Home for 16 helpers, and 5% more of everything across the island", and under
+  the raise button "Each level adds what the first one does, and 5% more of
+  everything across the island." A raised landmark stands a little taller. The level is saved as an optional `level` (2 or more; absent means 1),
   so older saves load unchanged. A raise does not count as another building for
   insights, and removing a raised landmark refunds half its building cost only.
   The sheet shows "Level 2 · ...", a "Raise to level 3 · 2800 stone, 1200 wood"

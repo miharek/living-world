@@ -108,6 +108,11 @@ A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hou
       at full catch in winter, Orchards keep farms at half rather than a quarter, Chisels
       let people eat a third less. An older save's age may change on load once its homes
       stop counting; ids and the save format are unchanged.
+    - **Each landmark level above the first boosts the whole island**: tower +10% stone,
+      lighthouse +10% supplies, long hall +5% of everything. With storage now set by time,
+      the scripted player's wood, stone or supplies store is full 0 to 2% of the time
+      after minute 120 (it was 6 to 51%); it reaches lighthouse 3 or 4, long hall 2 and
+      tower 2 or 3 by minute 240.
     - **"Needs room for 1600 food" now says which buildings hold more**, naming only
       discovered ones. With food stored apart, a desktop check of a raised long hall
       showed the reason alone did not say where room comes from.
