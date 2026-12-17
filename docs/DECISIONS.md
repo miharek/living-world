@@ -48,6 +48,10 @@ A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hou
     to change it. The age was decoration: water led every run and changed nothing. Now
     specialising pays and switching is a commitment. Landmarks count toward the lean but
     are left out of the text, since there is only one of each.
+  - **The away report says when the stores filled**, estimated from the rates at leaving:
+    "full about 37 min after you left". Idle scored 2/5 because an hour away gave the same
+    as eight. The cap stays the reason to come back; now the report shows what more
+    storage would have kept, so building it before leaving is a choice the player can see.
   - Not done yet: building-beside-building boosts and far finds that teach something.
 - **Buildings can rest.** Helpers went to buildings strictly in build order, so the only way
   to choose who works was to remove a building. Resting one frees its helpers for the next

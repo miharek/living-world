@@ -496,7 +496,9 @@ Components:
   - Building: name, status, rate, a rest or back-to-work button for buildings
     with workers, and a remove button.
 - **Toasts** for insights.
-- **Away report**, a modal on return.
+- **Away report**, a modal on return. When stores filled, it says about when,
+  from the rates at leaving: "The wood store was full about 37 min after you
+  left. A storehouse makes room for more."
 - **Intro**, a modal on first run, three short lines.
 - **World panel**: lean bars, discovered insights, one hint.
 - **Menu**: export save, import save, new world, with a built-in confirm step.

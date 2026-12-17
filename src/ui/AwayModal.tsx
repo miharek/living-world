@@ -39,8 +39,8 @@ export function AwayModal({ report, close }: { report: AwayReport; close: () => 
       )}
       {report.full.length > 0 && (
         <p>
-          The {listOf(report.full)} {report.full.length > 1 ? 'stores' : 'store'} filled up while
-          you were away. A storehouse makes room for more.
+          The {listOf(report.full)} {report.full.length > 1 ? 'stores were' : 'store was'}{' '}
+          {filled(report.filledAfter ?? 0)}. A storehouse makes room for more.
         </p>
       )}
       {report.idle.length > 0 && (
@@ -73,4 +73,11 @@ export function AwayModal({ report, close }: { report: AwayReport; close: () => 
       ))}
     </Modal>
   );
+}
+
+/** When the stores filled, said so the player sees what more storage would have kept. */
+function filled(seconds: number): string {
+  if (seconds === 0) return 'already full when you left';
+  if (seconds < 60) return 'full within a minute of you leaving';
+  return `full about ${duration(seconds)} after you left`;
 }

@@ -76,10 +76,19 @@ describe('away report', () => {
       eaten: 0,
       hungry: true,
       season: 'autumn',
-      // Wood reached its cap of 150, so the store stopped it.
+      // Wood reached its cap of 150, so the store stopped it: at 4 a minute, after 37.5 minutes.
       full: ['wood'],
+      filledAfter: 2250,
       idle: [],
     });
+  });
+
+  it('says a store was full from the start, and nothing when none filled', () => {
+    const s = place(place(rich(1, 100), 'hut'), 'woodcutter');
+    const full = { ...s, resources: { ...s.resources, wood: 150 } };
+    expect(awayReport(full, advance(full, 600)).filledAfter).toBe(0);
+    const empty = { ...s, resources: { ...s.resources, wood: 0 } };
+    expect(awayReport(empty, advance(empty, 60)).filledAfter).toBeNull();
   });
 
   it('names the buildings that stood idle for want of a helper', () => {

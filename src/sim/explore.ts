@@ -1,5 +1,5 @@
 import { caps, idle, type BuildingId } from './buildings';
-import { hunger, rates } from './economy';
+import { effectiveRates, hunger, rates } from './economy';
 import { EXPLORE } from '../balance';
 import { noResources, RESOURCES, type Resource, type Resources, type State } from './state';
 import { exploreRadius } from './insights';
@@ -49,6 +49,11 @@ export interface AwayReport {
   winters: number;
   /** Resources that reached their cap, so the store stopped what was made. */
   full: Resource[];
+  /**
+   * About how many seconds after leaving the last of the full stores filled, from the rates
+   * at leaving; 0 if they were full already, null if none filled.
+   */
+  filledAfter: number | null;
   /** Kinds of building standing idle for want of a helper, once each, in build order. */
   idle: BuildingId[];
 }
@@ -64,9 +69,15 @@ function wintersBetween(from: number, to: number): number {
 export function awayReport(before: State, after: State): AwayReport {
   const gained = noResources();
   const standing = idle(after);
+  const seconds = after.time - before.time;
+  const net = effectiveRates(before);
+  // Every store at its cap that something is made for, full before leaving or not.
+  const full = RESOURCES.filter(
+    (res) => rates(after)[res] > 0 && after.resources[res] >= caps(after),
+  );
   for (const res of RESOURCES) gained[res] = after.produced[res] - before.produced[res];
   return {
-    seconds: after.time - before.time,
+    seconds,
     gained,
     nights: nights(after) - nights(before),
     learned: after.insights.filter((id) => !before.insights.includes(id)),
@@ -74,8 +85,17 @@ export function awayReport(before: State, after: State): AwayReport {
     hungry: hunger(after) < 1,
     season: season(after) === season(before) ? null : season(after),
     winters: wintersBetween(before.time, after.time),
-    // Every store at its cap that something is made for, full before leaving or not.
-    full: RESOURCES.filter((res) => rates(after)[res] > 0 && after.resources[res] >= caps(after)),
+    full,
+    filledAfter: full.length
+      ? Math.max(
+          ...full.map((res) => {
+            const room = caps(before) - before.resources[res];
+            const perSecond = net[res] / 60;
+            if (room <= 0) return 0;
+            return perSecond > 0 ? Math.min(seconds, room / perSecond) : seconds;
+          }),
+        )
+      : null,
     idle: [...new Set(after.buildings.filter((_, i) => standing[i]).map((b) => b.type))],
   };
 }
