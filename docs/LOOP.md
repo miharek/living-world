@@ -342,3 +342,4 @@ One line for each cycle, newest last:
 - [shipped] 2026-12-17 · Build · trade 20 of a full store for 10 of a short one at a market, more once upgraded · 7edcf52
 - [shipped] 2026-12-17 · Explore · follow trails from ruins, cairns and standing stones to a named sight, marked by an amber ring at the edge of the mist · 1728cf7
 - [shipped] 2026-12-17 · Build · plant trees on grass that grow into forest in a day, for a woodcutter to work · 1288264
+- [review] 2026-12-17 · review 17: fresh reader of 15 phone screenshots; fixed the starving town's missing rate and next step, idle helpers in the bar, a message when a scout sets out, clipped panel tabs; no real choice after minute 5 and nothing new after 2 h 10 min went to the UX backlog · b54b619
