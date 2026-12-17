@@ -36,10 +36,12 @@ A short log of decisions made while building. Newest milestone first.
   building's sheet opens it, and so does a Stores button beside the title card: four icons
   and a word, no numbers. The owner could not find their stock after the update with only
   the title card's tab and the storehouse's sheet leading there.
-- **The owner overrode screen rule 2 for the stock**: "I want to see my numbers at a
-  glance." The Stores button shows the four amounts in store, two by two, and opens the
-  ledger. Caps, rates and helpers stay in the ledger, and nothing else on the main screen is
-  a number. CLAUDE.md's rule 2 now says so; REWORK.md is the owner's brief and is left as
+- **The owner brought the resource bar back the same day**, over screen rule 2: "I liked my
+  HUD better before, where I could see everything: storage, speed per minute and idle
+  workers." First the Stores button got the four amounts; that was not enough. The bar is
+  as before R2, with each resource's icon, and tapping it opens the ledger. It has no
+  label of its own, so a screen reader reads the amounts. Nothing else on the main screen
+  is a number. CLAUDE.md's rule 2 says so; REWORK.md is the owner's brief and is left as
   written.
 - **Piles show each resource's share of its cap, in five sizes** (none, then 1, 3, 5 and 6
   pieces), at every store and producer of that resource; all piles of a resource are the

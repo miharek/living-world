@@ -1,15 +1,16 @@
 import type { Signal } from '@preact/signals';
-import { hunger, warmth } from '../sim/economy';
+import { idle as idleOf } from '../sim/buildings';
+import { caps, effectiveRates, helpers, hunger, warmth } from '../sim/economy';
 import { AGE_NAMES, type Age } from '../sim/lean';
 import { RESOURCES, type State } from '../sim/state';
 import { clock, phaseAt, season } from '../sim/time';
 import { Icon } from './Cost';
-import { capital, short } from './text';
+import { capital, num, short } from './text';
 
 /**
- * The title card (SPEC section 17): world name, day, season and age. The only number on the
- * main screen is the day; stock is drawn in the world, and counted in the ledger (REWORK R2).
- * Tapping it opens the world panel.
+ * The title card and the resource bar (SPEC section 17). The owner wants everything at a
+ * glance: each store's amount, cap and rate a minute, and helpers at work with the idle ones.
+ * The title card opens the world panel; the bar opens the ledger.
  */
 export function TopBar(props: {
   name: string;
@@ -19,9 +20,14 @@ export function TopBar(props: {
 }) {
   const s = props.state.value;
   const { day, hour } = clock(s);
+  const cap = caps(s);
+  const rate = effectiveRates(s);
   const fed = hunger(s);
   const warm = warmth(s);
   const out = fed < 1 && warm < 1 ? 'food and firewood' : fed < 1 ? 'food' : 'firewood';
+  const crew = helpers(s);
+  // Buildings that need a helper and have none: said here so they are never missed.
+  const idle = idleOf(s).filter(Boolean).length;
   return (
     <header class="top">
       <button
@@ -36,19 +42,42 @@ export function TopBar(props: {
         <span class="age">{capital(AGE_NAMES[s.age as Age])}</span>
         {Math.min(fed, warm) < 1 && <span class="hungry">Out of {out}: work is slower</span>}
       </button>
-      {/* Stock at a glance, the owner's call over screen rule 2; caps and rates are in the ledger. */}
-      <button class="card stores" onClick={props.ledger}>
-        <span class="sr-only">Stores: </span>
-        {RESOURCES.map((res, i) => (
-          <span key={res} class="stock" data-testid={`stock-${res}`}>
-            <Icon res={res} />
-            {short(Math.floor(s.resources[res]))}
-            <span class="sr-only">
-              {` ${res}`}
-              {i < RESOURCES.length - 1 ? ',' : ''}
+      {/* No label, so a screen reader reads the amounts themselves. */}
+      <button class="card resource-bar" onClick={props.ledger}>
+        {RESOURCES.map((res) => {
+          const amount = Math.floor(s.resources[res]);
+          return (
+            <span
+              key={res}
+              class={amount >= cap[res] ? 'cell is-full' : 'cell'}
+              data-testid={`stock-${res}`}
+            >
+              <span class="label">
+                <Icon res={res} />
+                {capital(res)}
+              </span>
+              <span class="amount">
+                {short(amount)}
+                <small>/{short(cap[res])}</small>
+              </span>
+              <span class={rate[res] < 0 ? 'rate is-falling' : 'rate'}>
+                {rate[res]
+                  ? `${rate[res] > 0 ? '+' : '−'}${num(Math.abs(rate[res]))}/min`
+                  : '\u00a0'}
+              </span>
             </span>
+          );
+        })}
+        <span class="cell">
+          <span class="label">Helpers</span>
+          <span class="amount" data-testid="bar-helpers">
+            {crew.used}
+            <small>/{crew.total}</small>
           </span>
-        ))}
+          <span class="rate is-falling" data-testid="bar-idle">
+            {idle ? `${idle} idle` : '\u00a0'}
+          </span>
+        </span>
       </button>
     </header>
   );

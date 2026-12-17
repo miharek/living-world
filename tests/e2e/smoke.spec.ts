@@ -471,8 +471,8 @@ test('a reload keeps the world, and a later return reports the time away', async
     Math.min(cap, Math.floor(wood) + gained),
     -2,
   );
-  // The ledger says the same; Stores opens it straight away.
-  await page.getByRole('button', { name: 'Stores' }).click();
+  // The ledger says the same; the resource bar opens it straight away.
+  await page.locator('.resource-bar').click();
   await expect(page.locator('.ledger tbody tr').first()).toContainText('1.1k');
 });
 
@@ -833,7 +833,7 @@ test('no message anywhere says the player cannot afford something', async ({ pag
     expect(await why.evaluate((e) => getComputedStyle(e).color)).not.toBe('rgb(181, 72, 47)');
 });
 
-test('with nothing selected, the only numbers on screen are the day and the stock', async ({
+test('the resource bar shows the stores and helpers, and nothing else is a number', async ({
   page,
 }) => {
   await open(page, 8, false);
@@ -846,12 +846,15 @@ test('with nothing selected, the only numbers on screen are the day and the stoc
   });
   await page.keyboard.press('Escape');
   await page.waitForTimeout(1500);
-  // The owner wants the stock at a glance; nothing else on the main screen is a number.
-  const wood = Math.floor((await current(page)).resources.wood);
-  await expect(page.getByTestId('stock-wood')).toHaveText(new RegExp(`^${wood} wood`));
+  // The owner wants it all at a glance: amount, cap and rate, and helpers at work.
+  await expect(page.getByTestId('stock-wood')).toHaveText(
+    /^Wood\d+\/\d+(\.\d)?k?\+\d+(\.\d)?\/min$/,
+  );
+  const { used, total } = helpers(await current(page));
+  await expect(page.getByTestId('bar-helpers')).toHaveText(`${used}/${total}`);
   const text = await page.evaluate(() => {
-    const stores = (document.querySelector('.stores') as HTMLElement).innerText;
-    return document.body.innerText.replace(stores, '');
+    const bar = (document.querySelector('.resource-bar') as HTMLElement).innerText;
+    return document.body.innerText.replace(bar, '');
   });
   expect(text.replace(/Day \d+/, '')).not.toMatch(/\d/);
 });
