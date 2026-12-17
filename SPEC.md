@@ -253,7 +253,8 @@ Rules:
 - `canBuild` returns either ok or one clear reason, such as "Needs forest next
   to it" or "Not enough wood". The UI shows that reason.
 - When a cost is more than the stores can hold, the reason says so: "Needs
-  room for 700 stone", not "Not enough stone".
+  room for 700 stone", not "Not enough stone". The sheet adds which discovered
+  buildings hold more of it: "Smokehouses and granaries hold more food."
 - A landmark that already stands gives "Only one can be built" on every tile,
   and its card leaves the build row. Building one is told in a toast, from its
   `news` in the buildings table: "The lighthouse is lit. Its light reaches far

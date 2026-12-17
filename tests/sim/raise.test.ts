@@ -5,6 +5,7 @@ import { caps, helpers, rates } from '../../src/sim/economy';
 import { discover } from '../../src/sim/insights';
 import { ageBoost } from '../../src/sim/lean';
 import type { State } from '../../src/sim/state';
+import { roomHint } from '../../src/ui/text';
 import { must, place, rich } from './helpers';
 
 // Review 14: late stores overflow with nothing worth spending on. A landmark can be raised,
@@ -64,5 +65,18 @@ describe('raising a landmark', () => {
     let up = s;
     for (let i = 0; i < 5; i++) up = raise(up, at);
     expect(discover(up).insights).toEqual(discover(s).insights);
+  });
+});
+
+describe('room hints', () => {
+  it('name the discovered buildings that hold more of what is short', () => {
+    const s = rich();
+    expect(roomHint(s, 'Needs room for 1600 food')).toBe(
+      'Smokehouses and granaries hold more food.',
+    );
+    expect(roomHint(s, 'Needs room for 1400 stone')).toBe('Storehouses hold more stone.');
+    expect(roomHint({ ...s, insights: [] }, 'Needs room for 1600 food')).toBeNull();
+    expect(roomHint(s, 'Not enough stone')).toBeNull();
+    expect(roomHint(s, null)).toBeNull();
   });
 });

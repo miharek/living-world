@@ -83,6 +83,9 @@ A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hou
       found nothing far out worth building on; this gives an outpost a reason. Checked
       after common finds and the stones with its own salt, so no existing find moves.
       Not a new effect kind for insights: a find property, in `siteBoost`.
+    - **"Needs room for 1600 food" now says which buildings hold more**, naming only
+      discovered ones. With food stored apart, a desktop check of a raised long hall
+      showed the reason alone did not say where room comes from.
     - **Timber yards at 28 buildings, not 30.** With fewer full stores the bot builds fewer
       storehouses and reached 30 too late on one seed; it now comes at minutes 88 to 104.
     - **Lanterns no longer count toward great works and timber yards.** They house, work

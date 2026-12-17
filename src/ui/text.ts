@@ -100,3 +100,15 @@ export function placeReasons(state: State, b: Placed, land: Set<string>): string
   if (site > 1) out.push(`${pct(site)} on ${FIND_NAMES[SITE_FIND.kind].toLowerCase()}`);
   return out;
 }
+
+/** For "Needs room for 1600 food": the discovered buildings that hold more of it, or null. */
+export function roomHint(state: State, why: string | null): string | null {
+  const res = why?.match(/^Needs room for \d+ (\w+)$/)?.[1] as Resource | undefined;
+  if (!res) return null;
+  const holders = (Object.keys(BUILDINGS) as BuildingId[]).filter(
+    (id) => (BUILDINGS[id].storage[res] ?? 0) > 0 && !BUILDINGS[id].unique && unlocked(state, id),
+  );
+  return holders.length
+    ? `${capital(listOf(holders.map((id) => plural(BUILDINGS[id].name))))} hold more ${res}.`
+    : null;
+}

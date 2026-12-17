@@ -27,7 +27,7 @@ import { FIND_NAMES, findAt, findBonus, findGifts, findHere, siteBoost } from '.
 import { season, type Season } from '../sim/time';
 import { RESOURCES, type Resource, type State } from '../sim/state';
 import { key, revealed, terrain } from '../sim/world';
-import { amounts, capital, gains, listOf, num, placeReasons } from './text';
+import { amounts, capital, gains, listOf, num, placeReasons, roomHint } from './text';
 
 type Tile = { x: number; y: number };
 
@@ -95,7 +95,11 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
         level={level(s.buildings[index]!)}
         raise={
           BUILDINGS[type].unique
-            ? { cost: raiseCost(s.buildings[index]!), why: cannotRaise(s, t.x, t.y) }
+            ? {
+                cost: raiseCost(s.buildings[index]!),
+                why: cannotRaise(s, t.x, t.y),
+                hint: roomHint(s, cannotRaise(s, t.x, t.y)),
+              }
             : null
         }
         tile={t}
@@ -209,7 +213,11 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
                         Object.keys(BUILDINGS[id].produces).length > 0 && (
                           <span class="here">{yieldHere(s, id, t, land)}</span>
                         )}
-                      {why && <span class="why">{why}</span>}
+                      {why && (
+                        <span class="why">
+                          {[why, roomHint(s, why)].filter(Boolean).join('. ')}
+                        </span>
+                      )}
                       {lonely && <span class="heads-up">Will stand idle: no free helper</span>}
                     </button>
                   </li>
@@ -327,7 +335,11 @@ function BuildingInfo(props: {
   /** A landmark's level; 1 for everything else. */
   level: number;
   /** What raising a landmark costs and why it cannot be raised now; null if not a landmark. */
-  raise: { cost: Partial<Record<Resource, number>>; why: string | null } | null;
+  raise: {
+    cost: Partial<Record<Resource, number>>;
+    why: string | null;
+    hint: string | null;
+  } | null;
   tile: Tile;
   act: Props['act'];
 }) {
@@ -376,7 +388,9 @@ function BuildingInfo(props: {
           >
             Raise to level {props.level + 1} · {amounts(props.raise.cost)}
           </button>
-          {props.raise.why && <p class="why">{props.raise.why}</p>}
+          {props.raise.why && (
+            <p class="why">{[props.raise.why, props.raise.hint].filter(Boolean).join('. ')}</p>
+          )}
           <p class="note">Each level adds what the first one does.</p>
         </>
       )}
