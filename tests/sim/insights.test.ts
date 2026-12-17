@@ -3,9 +3,10 @@ import { apply } from '../../src/sim/actions';
 import { canBuild } from '../../src/sim/buildings';
 import { advance, rates } from '../../src/sim/economy';
 import { findHere } from '../../src/sim/finds';
-import { discover, exploreRadius, INSIGHTS, unlocked } from '../../src/sim/insights';
+import { boost, discover, exploreRadius, INSIGHTS, unlocked } from '../../src/sim/insights';
 import { newWorld, type State } from '../../src/sim/state';
 import { disc, terrain } from '../../src/sim/world';
+import { effectText } from '../../src/ui/text';
 import { must, near, place, rich, spot } from './helpers';
 
 const DAY = 480;
@@ -15,7 +16,7 @@ const fired = (s: State, id: string) => s.insights.filter((i) => i === id).lengt
 const bare = (): State => ({ ...rich(), insights: [] });
 
 describe('insights', () => {
-  it('are the eleven of SPEC section 15, each with a toast and a hint', () => {
+  it('are the thirteen of SPEC section 15, each with a toast and a hint', () => {
     expect(INSIGHTS.map((i) => i.id)).toEqual([
       'stilts',
       'saw-blades',
@@ -28,6 +29,8 @@ describe('insights', () => {
       'granaries',
       'shipwrights',
       'great-works',
+      'fish-racks',
+      'timber-yards',
     ]);
     for (const i of INSIGHTS) {
       expect(i.toast, i.id).toMatch(/^[A-Z].*\.$/);
@@ -184,6 +187,42 @@ describe('insights', () => {
     expect(fired(s, 'great-works')).toBe(1);
     for (const id of ['lighthouse', 'long-hall', 'tower'] as const)
       expect(unlocked(s, id)).toBe(true);
+  });
+
+  // Late insights reward building one kind beside another, so placement matters after m71.
+  it('fish racks: after 12 nights, smokehouses beside a fishing dock make 50% more', () => {
+    const s = place(place(bare(), 'hut'), 'dock');
+    const dock = s.buildings[1]!;
+    const beside = { type: 'smokehouse' as const, x: dock.x + 1, y: dock.y };
+    const apart = { type: 'smokehouse' as const, x: dock.x + 6, y: dock.y };
+    const dawn = ((12 * 24 + 5 - 8) / 24) * DAY;
+    const before = advance(s, dawn - 10);
+    expect(fired(before, 'fish-racks')).toBe(0);
+    expect(boost(before, beside)).toBe(1);
+    const after = advance(s, dawn + 10);
+    expect(fired(after, 'fish-racks')).toBe(1);
+    expect(boost(after, beside)).toBe(1.5);
+    expect(boost(after, apart)).toBe(1);
+  });
+
+  it('timber yards: at 30 buildings, sawmills within 2 of a woodcutter make 25% more', () => {
+    const huts = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({ type: 'hut' as const, x: i, y: 40 }));
+    const cutter = { type: 'woodcutter' as const, x: 0, y: 0 };
+    const near = { type: 'sawmill' as const, x: 2, y: 0 };
+    const far = { type: 'sawmill' as const, x: 4, y: 0 };
+    const before = discover({ ...bare(), buildings: [cutter, ...huts(28)] });
+    expect(fired(before, 'timber-yards')).toBe(0);
+    const after = discover({ ...bare(), buildings: [cutter, ...huts(29)] });
+    expect(fired(after, 'timber-yards')).toBe(1);
+    expect(boost(after, near)).toBe(1.25);
+    expect(boost(after, far)).toBe(1);
+  });
+
+  it('say what the late boosts give, beside or near', () => {
+    const text = (id: string) => effectText(INSIGHTS.find((i) => i.id === id)!.effect);
+    expect(text('fish-racks')).toBe('Smokehouses beside a fishing dock make 50% more.');
+    expect(text('timber-yards')).toBe('Sawmills near a woodcutter make 25% more.');
   });
 
   it('keep locked buildings out of reach until they are discovered', () => {

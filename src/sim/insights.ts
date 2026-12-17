@@ -17,6 +17,7 @@ type Condition =
 export type Effect =
   | { unlock: BuildingId | BuildingId[] }
   | { boost: BuildingId; near: Terrain; radius: number; factor: number }
+  | { boost: BuildingId; beside: BuildingId; radius: number; factor: number }
   | { exploreRadius: number };
 
 export interface Insight {
@@ -124,6 +125,32 @@ export const INSIGHTS: Insight[] = [
     toast: 'Your people want to build something that will last.',
     hint: 'Your people sketch tall shapes in the dirt.',
   },
+  {
+    id: 'fish-racks',
+    name: 'Fish racks',
+    when: { nights: N.fishRacks.nights },
+    effect: {
+      boost: 'smokehouse',
+      beside: 'dock',
+      radius: N.fishRacks.radius,
+      factor: N.fishRacks.factor,
+    },
+    toast: 'After a winter of smoked fish, your people dry the catch where it lands.',
+    hint: 'The smokehouse fires smell of the sea.',
+  },
+  {
+    id: 'timber-yards',
+    name: 'Timber yards',
+    when: { buildings: N.timberYards.buildings },
+    effect: {
+      boost: 'sawmill',
+      beside: 'woodcutter',
+      radius: N.timberYards.radius,
+      factor: N.timberYards.factor,
+    },
+    toast: 'Logs now go straight from the axe to the saw.',
+    hint: 'Logs pile up between the woodcutters and the sawmills.',
+  },
 ];
 
 function met(state: State, when: Condition): boolean {
@@ -173,10 +200,15 @@ export function boost(state: State, building: Placed, land = () => revealed(stat
   let factor = 1;
   for (const e of effects(state)) {
     if (!('boost' in e) || e.boost !== building.type) continue;
-    const known = land();
-    const near = disc(building.x, building.y, e.radius).some(
-      ([x, y]) => known.has(key(x, y)) && terrain(state, x, y) === e.near,
-    );
+    const around = disc(building.x, building.y, e.radius);
+    let near: boolean;
+    if ('beside' in e) {
+      const spots = new Set(around.map(([x, y]) => key(x, y)));
+      near = state.buildings.some((b) => b.type === e.beside && spots.has(key(b.x, b.y)));
+    } else {
+      const known = land();
+      near = around.some(([x, y]) => known.has(key(x, y)) && terrain(state, x, y) === e.near);
+    }
     if (near) factor *= e.factor;
   }
   return factor;

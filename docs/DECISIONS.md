@@ -52,7 +52,13 @@ A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hou
     "full about 37 min after you left". Idle scored 2/5 because an hour away gave the same
     as eight. The cap stays the reason to come back; now the report shows what more
     storage would have kept, so building it before leaving is a choice the player can see.
-  - Not done yet: building-beside-building boosts and far finds that teach something.
+  - **Two late insights reward building one kind beside another**: fish racks (12 nights,
+    smokehouses beside a fishing dock make 50% more) and timber yards (30 buildings,
+    sawmills within 2 of a woodcutter make 25% more). All earlier insights came by minute
+    71; these come at about minute 93 and later, so placement keeps mattering. A boost can
+    now name a building nearby as well as a terrain; any standing building counts, resting
+    or not. New ids only, so saves are unchanged. Both fall within the bot's two hours.
+  - Not done yet: far finds that teach something.
 - **Buildings can rest.** Helpers went to buildings strictly in build order, so the only way
   to choose who works was to remove a building. Resting one frees its helpers for the next
   in line, and Back to work returns it to its place. A calm choice with no way to fail, for

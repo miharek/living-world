@@ -95,6 +95,8 @@ export const INSIGHT_NUMBERS = {
   granaries: { food: 1500 },
   shipwrights: { explorations: 12 },
   greatWorks: { buildings: 25 },
+  fishRacks: { nights: 12, radius: 1, factor: 1.5 },
+  timberYards: { buildings: 30, radius: 2, factor: 1.25 },
 };
 
 /**

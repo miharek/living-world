@@ -427,9 +427,13 @@ around."
 | Granaries | 1,500 food made in total | Granary | Your people learned to keep grain dry and safe. | There is more food than there are baskets. |
 | Shipwrights | 12 explorations | Harbour | Your people learned to build boats that go farther out. | The explorers want to cross the water. |
 | Great works | 25 buildings stand | Lighthouse, long hall, stone tower | Your people want to build something that will last. | Your people sketch tall shapes in the dirt. |
+| Fish racks | 12 nights have passed (after the first winter) | Smokehouses beside a fishing dock make 50% more | After a winter of smoked fish, your people dry the catch where it lands. | The smokehouse fires smell of the sea. |
+| Timber yards | 30 buildings stand | Sawmills within 2 tiles of a woodcutter make 25% more | Logs now go straight from the axe to the saw. | Logs pile up between the woodcutters and the sawmills. |
 
 Preserving, old stories, granaries and shipwrights came after 0.1, in M8;
-great works in M9.
+great works in M9. Fish racks and timber yards came after the depth review
+(Review 13), so placement keeps mattering after the first hour: a boost can
+name a building nearby as well as a terrain.
 
 The world panel shows discovered insights and one hint for an undiscovered one.
 

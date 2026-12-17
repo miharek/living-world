@@ -54,6 +54,9 @@ Milestones M0 to M9:
   shipwrights after twelve explorations (the harbour).
 - Great works once 25 buildings stand: a lighthouse, a long hall and a stone tower, one of
   each per world, each told in a toast when it is built.
+- Two late lessons reward building side by side: after the first winter, smokehouses
+  beside a fishing dock make 50% more; at 30 buildings, sawmills near a woodcutter make
+  25% more.
 - Helpers stand at their workplaces by day and go home at dusk.
 - Clear forest or rock to grass to make room for a town. The sheet says first what the
   buildings beside it would lose.

@@ -59,6 +59,10 @@ export const gains = (list: Partial<Record<Resource, number>>) =>
 export function effectText(effect: Effect): string {
   if ('unlock' in effect)
     return `New to build: ${listOf([effect.unlock].flat().map((id) => BUILDINGS[id].name.toLowerCase()))}.`;
+  if ('beside' in effect) {
+    const where = effect.radius > 1 ? 'near' : 'beside';
+    return `${capital(plural(BUILDINGS[effect.boost].name))} ${where} a ${BUILDINGS[effect.beside].name.toLowerCase()} make ${num((effect.factor - 1) * 100)}% more.`;
+  }
   if ('boost' in effect)
     return `${BUILDINGS[effect.boost].name}s near ${effect.near} make ${num((effect.factor - 1) * 100)}% more.`;
   return `Exploring now shows land ${effect.exploreRadius} tiles around.`;
