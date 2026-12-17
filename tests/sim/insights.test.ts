@@ -121,10 +121,11 @@ describe('insights', () => {
     expect(s.reveals.at(-1)).toEqual([10, 0, 3]);
   });
 
-  it('preserving: fires once the first winter has begun, and unlocks the smokehouse', () => {
+  // Learned in the first autumn, so the smokehouse can be ready before the first winter.
+  it('preserving: fires as the first autumn begins, and unlocks the smokehouse', () => {
     const s = bare();
-    // The ninth night ends at dawn on day 10, the first morning of winter.
-    const dawn = ((9 * 24 + 5 - 8) / 24) * DAY;
+    // The sixth night ends at dawn on day 7, the first morning of autumn.
+    const dawn = ((6 * 24 + 5 - 8) / 24) * DAY;
     expect(fired(advance(s, dawn - 10), 'preserving')).toBe(0);
     const later = advance(s, dawn + 10);
     expect(fired(later, 'preserving')).toBe(1);
@@ -141,7 +142,11 @@ describe('insights', () => {
     const finds = disc(0, 0, 30).filter(([x, y]) => findHere(s, x, y));
     finds.slice(0, 3).forEach(([x, y], i) => {
       expect(fired(s, 'old-stories'), `before find ${i + 1}`).toBe(0);
-      s = must(s, { type: 'search', x, y });
+      // Emptied after each search: far finds fill the stores, and a find waits while they are full.
+      s = {
+        ...must(s, { type: 'search', x, y }),
+        resources: { wood: 0, stone: 0, food: 0, supplies: 0 },
+      };
     });
     expect(fired(s, 'old-stories')).toBe(1);
     expect(exploreRadius(s)).toBe(4);

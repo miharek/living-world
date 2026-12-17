@@ -90,7 +90,7 @@ export const INSIGHT_NUMBERS = {
   irrigation: { farms: 3, radius: 2, factor: 1.5 },
   lanterns: { nights: 1 },
   mapMaking: { explorations: 6, radius: 3 },
-  preserving: { nights: 9 },
+  preserving: { nights: 6 },
   oldStories: { finds: 3, radius: 4 },
   granaries: { food: 1500 },
   shipwrights: { explorations: 12 },
@@ -149,7 +149,7 @@ export const SEASON_FACTORS = {
 export const EAT_PER_MINUTE = 0.75;
 
 /** How much more everyone eats in winter, when there is nothing to forage. */
-export const WINTER_EAT = 1.5;
+export const WINTER_EAT = 3;
 
 /** Each building of a kind already standing makes the next one cost this much more. */
 export const COST_GROWTH = 1.15;
@@ -179,8 +179,12 @@ export const FINDS = {
  */
 export const RARE_FIND = { kind: 'stones', distance: 15, chance: 0.008 } as const;
 
-/** Each find searched makes each resource it gives this much faster to make, for good. */
+/**
+ * The first find searched makes each resource it gives this much faster to make, for good.
+ * Each later one adds a little less, so the total levels off at FIND_BOOST_MAX.
+ */
 export const FIND_BOOST = 0.03;
+export const FIND_BOOST_MAX = 1;
 
 /** The share of land tiles that hold a find. */
 export const FIND_CHANCE = 0.05;

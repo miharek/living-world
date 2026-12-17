@@ -1,7 +1,7 @@
 import type { Signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
-import { CLEAR, FIND_BOOST, FINDS, GATHER, SEASON_FACTORS } from '../balance';
-import { cannotClear, cannotGather, type Action } from '../sim/actions';
+import { CLEAR, FINDS, GATHER, SEASON_FACTORS } from '../balance';
+import { cannotClear, cannotGather, cannotSearch, type Action } from '../sim/actions';
 import {
   BUILDINGS,
   canBuild,
@@ -82,17 +82,33 @@ export function TileSheet({ state, tile, notice, act, close }: Props) {
   } else if (findHere(s, t.x, t.y)) {
     const find = findHere(s, t.x, t.y)!;
     title = FIND_NAMES[find];
+    // A full store it fills disables the button, with the reason under it; the find waits.
+    const full = cannotSearch(s, t.x, t.y);
+    // Each find adds a little less than the last, so say what this one would add.
+    const now = findBonus(s);
+    const next = findBonus({ ...s, found: [...s.found, key(t.x, t.y)] });
+    const more = (Object.keys(FINDS[find].gives) as Resource[]).map((res) => ({
+      res,
+      pct: num(((next[res] ?? 0) - (now[res] ?? 0)) * 100),
+    }));
     body = (
       <>
         <p class="status">
           Something lies here on the {terrain(s, t.x, t.y)}. Search it before you build.
         </p>
-        <button class="primary" onClick={() => act({ type: 'search', ...t })}>
+        <button
+          class="primary"
+          disabled={full !== null}
+          onClick={() => act({ type: 'search', ...t })}
+        >
           Search · {gains(findGifts(find, t.x, t.y))}
         </button>
+        {full && <p class="why">{full}. The find waits until there is room.</p>}
         <p class="note">
-          And for good: {listOf(Object.keys(FINDS[find].gives))} made {num(FIND_BOOST * 100)}%
-          faster.
+          And for good:{' '}
+          {new Set(more.map((m) => m.pct)).size === 1
+            ? `${listOf(more.map((m) => m.res))} made ${more[0]!.pct}% faster.`
+            : `${listOf(more.map((m) => `${m.res} ${m.pct}%`))} faster.`}
         </p>
       </>
     );

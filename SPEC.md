@@ -350,8 +350,9 @@ A gentle survival layer. Hard rule 4 still holds: nothing is ever lost.
   make half as much in winter.
 - Each working helper eats 0.75 food a minute. Helpers without work find their
   own food, so homes cost nothing to keep. In winter there is nothing to
-  find: everyone living in a home eats from the store, half as much again
-  (1.125 a minute). A big town has to stock food before winter. The resource
+  find: everyone living in a home eats from the store, three times as much
+  (2.25 a minute). A big town has to stock food before winter, or build a
+  smokehouse in autumn. The resource
   bar shows food after eating, so it can fall.
 - When the food store is empty and people eat more than is made, other work
   slows to the share of food they get, never below half. Food buildings keep
@@ -383,20 +384,24 @@ A gentle survival layer. Hard rule 4 still holds: nothing is ever lost.
   by the seed: old ruins on grass, a berry thicket in forest, driftwood on
   sand, a stone cairn on rock. A gold marker floats above each.
 - `{ type: 'search', x, y }` searches a find once, on explored land. It gives
-  its resources, plus 10% for each tile of distance beyond the first 5. A find
-  fills the store past its cap, so it is never wasted; the cap never takes back
-  what is above it.
+  its resources, plus 10% for each tile of distance beyond the first 5, up to
+  the cap. While a store it fills is full, the find waits: the search button
+  is off and says "Stone storage is full. The find waits until there is
+  room.", as gathering does. A store already above its cap from an older save
+  keeps what it has.
 - Rare and far out: a ring of standing stones lies on about 0.8% of the land
   tiles at least 15 from the start that hold no other find. It gives 60 wood,
   stone and food and 20 supplies before the distance bonus, so it makes every
   resource faster. It never takes another find's place, so no searched find
   changes kind in an old save.
 - A find blocks building on its tile until it is searched.
-- Each find searched also makes each resource it gives 3% faster to make, for
-  good: a ruin makes stone and supplies 3% faster. The steps add up. This keeps
-  exploring worth its supplies however big the stores grow. The bonus follows
-  from `found`, so the save does not change. The find's sheet says it, and the
-  world panel lists what finds gave so far.
+- Each find searched also makes each resource it gives faster to make, for
+  good. The first adds 3%, and each later one a little less, so the total for a
+  resource levels off at +100%: `1 − (1 − 0.03)^n`. About 23 finds of a kind
+  give +50%. This keeps exploring worth its supplies without letting output run
+  away. The bonus follows from `found`, so the save does not change. The find's
+  sheet says what this find would add, and the world panel lists what finds
+  gave so far.
 - The save keeps the searched tiles as `found`. Save version 2 adds it; a
   version 1 save loads with nothing searched.
 
@@ -417,7 +422,7 @@ around."
 | Irrigation | 3 farms stand | Farms near water grow 50% more | Channels now carry water to the fields. | The farmers are digging little channels. |
 | Lanterns | 1 night has passed | Lantern | Someone has made a light that lasts the night. | The nights are very dark. |
 | Map making | 6 explorations | Exploring reveals radius 3 | Your explorers started drawing maps. | Someone is scratching lines in the sand. |
-| Preserving | 9 nights have passed (the first winter) | Smokehouse | Your people learned to smoke and dry food for the cold months. | Your people worry about the cold months. |
+| Preserving | 6 nights have passed (the first autumn) | Smokehouse | Your people learned to smoke and dry food for the cold months. | Your people worry about the cold months. |
 | Old stories | 3 finds searched | Exploring reveals radius 4 | The old finds tell of lands farther out. Explorers now see more. | The old things your people found keep them talking at night. |
 | Granaries | 1,500 food made in total | Granary | Your people learned to keep grain dry and safe. | There is more food than there are baskets. |
 | Shipwrights | 12 explorations | Harbour | Your people learned to build boats that go farther out. | The explorers want to cross the water. |

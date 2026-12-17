@@ -70,7 +70,8 @@ describe('away report', () => {
       winters: 0,
       gained: { wood: 150, stone: 0, food: 0, supplies: 0 },
       nights: 7,
-      learned: ['lanterns'],
+      // The first night brings lanterns, the sixth preserving.
+      learned: ['lanterns', 'preserving'],
       // No food at all: two people went hungry from the start, at half speed.
       eaten: 0,
       hungry: true,

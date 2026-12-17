@@ -61,9 +61,10 @@ describe('upkeep (SPEC section 13a)', () => {
     for (const day of [1, 4, 7]) expect(upkeep(on(town(), day)), `day ${day}`).toBe(0.75);
   });
 
-  it('feeds everyone half as much again in winter', () => {
-    expect(upkeep(on(town(), 10))).toBe(4 * 0.75 * 1.5);
-    expect(upkeep(on(place(place(rich(), 'hut'), 'hut'), 10))).toBe(4.5);
+  // Winter takes a real share of the store, so autumn is for laying food in (Review 13).
+  it('feeds everyone three times as much in winter', () => {
+    expect(upkeep(on(town(), 10))).toBe(4 * 0.75 * 3);
+    expect(upkeep(on(place(place(rich(), 'hut'), 'hut'), 10))).toBe(9);
   });
 
   it('eats the store down to zero and never below', () => {
@@ -93,10 +94,10 @@ describe('hunger', () => {
   it('slows other work to the share of food people get, never below half', () => {
     expect(effectiveRates(cutters(0)).wood).toBe(4);
     expect(advance(cutters(0), 60).resources.wood).toBeCloseTo(4);
-    // In winter six people eat 6.75 a minute; a farm and a dock make 1.25 + 3 of it.
-    const farmed = on(cutters(0, 'hut', 'hut', 'farm', 'dock'), 10, 0);
-    expect(hunger(farmed)).toBeCloseTo(4.25 / 6.75);
-    expect(effectiveRates(farmed).wood).toBeCloseTo(8 * (4.25 / 6.75));
+    // In winter four people eat 9 a minute; a farm and two docks make 1.25 + 3 + 3 of it.
+    const farmed = on(cutters(0, 'hut', 'farm', 'dock', 'dock'), 10, 0);
+    expect(hunger(farmed)).toBeCloseTo(7.25 / 9);
+    expect(effectiveRates(farmed).wood).toBeCloseTo(8 * (7.25 / 9));
     expect(effectiveRates(farmed).food).toBe(0);
   });
 

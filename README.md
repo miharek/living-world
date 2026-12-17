@@ -47,8 +47,9 @@ Milestones M0 to M9:
   food again, and nothing is ever lost.
 - Explored land holds finds, marked in gold: old ruins, berry thickets, driftwood and stone
   cairns, and far out a rare ring of standing stones. Search each once: the farther out, the
-  more it gives, and each find makes what it gives 3% faster for good.
-- Four more things to learn later on: preserving in the first winter (the smokehouse),
+  more it gives, and each find makes what it gives a little faster for good, up to twice as
+  fast. A find waits while a store it fills is full.
+- Four more things to learn later on: preserving in the first autumn (the smokehouse),
   old stories after three finds (explorers see farther), granaries once food piles up, and
   shipwrights after twelve explorations (the harbour).
 - Great works once 25 buildings stand: a lighthouse, a long hall and a stone tower, one of

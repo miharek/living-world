@@ -1,5 +1,6 @@
 import {
   FIND_BOOST,
+  FIND_BOOST_MAX,
   FIND_CHANCE,
   FIND_GROWTH,
   FIND_MIN_DISTANCE,
@@ -46,15 +47,21 @@ export function findAt(land: Land, x: number, y: number): FindId | null {
  * (SPEC section 14a). It follows from the save's list of searched tiles.
  */
 export function findBonus(state: Land & { found: string[] }): Partial<Record<Resource, number>> {
-  const bonus: Partial<Record<Resource, number>> = {};
+  const count: Partial<Record<Resource, number>> = {};
   for (const tile of state.found) {
     const [x, y] = tile.split(',').map(Number) as [number, number];
     const find = findAt(state, x, y);
     if (!find) continue;
     for (const res of Object.keys(FINDS[find].gives) as Resource[])
-      bonus[res] = Math.round(((bonus[res] ?? 0) + FIND_BOOST) * 1e6) / 1e6;
+      count[res] = (count[res] ?? 0) + 1;
   }
-  return bonus;
+  return Object.fromEntries(Object.entries(count).map(([res, n]) => [res, lastingBonus(n)]));
+}
+
+/** The lasting bonus of `n` finds for one resource: each adds a little less, up to the max. */
+export function lastingBonus(n: number): number {
+  const total = FIND_BOOST_MAX * (1 - (1 - FIND_BOOST / FIND_BOOST_MAX) ** n);
+  return Math.round(total * 1e6) / 1e6;
 }
 
 /** A find not yet searched, or null. */

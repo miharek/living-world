@@ -90,12 +90,23 @@ function rest(state: State, x: number, y: number): Result {
 
 /** Searches a find once, for what it holds (SPEC section 14a). */
 function search(state: State, x: number, y: number): Result {
-  if (!revealed(state).has(key(x, y))) return fail('Explore this land first');
-  const find = findAt(state, x, y);
-  if (!find) return fail('Nothing to find here');
-  if (state.found.includes(key(x, y))) return fail('Already searched');
-  const after = addPastCap(state, findGifts(find, x, y));
+  const reason = cannotSearch(state, x, y);
+  if (reason) return fail(reason);
+  const after = addCapped(state, findGifts(findAt(state, x, y)!, x, y));
   return { ok: true, state: { ...after, found: [...state.found, key(x, y)] } };
+}
+
+/** Null if (x, y) can be searched now, otherwise the one reason it cannot. */
+export function cannotSearch(state: State, x: number, y: number): string | null {
+  if (!revealed(state).has(key(x, y))) return 'Explore this land first';
+  const find = findAt(state, x, y);
+  if (!find) return 'Nothing to find here';
+  if (state.found.includes(key(x, y))) return 'Already searched';
+  // The find waits while a store it fills is full, as gathering does, so nothing is wasted.
+  const full = (Object.keys(findGifts(find, x, y)) as Resource[]).find(
+    (res) => state.resources[res] >= caps(state),
+  );
+  return full ? `${capital(full)} storage is full` : null;
 }
 
 /** Turns a forest or rock tile into grass, for its cost, giving what it held (SPEC 11a). */
@@ -130,17 +141,6 @@ export function cannotClear(state: State, x: number, y: number): string | null {
     ([res, n]) => state.resources[res] < n,
   );
   return short ? `Not enough ${short[0]}` : null;
-}
-
-/** Adds a one-off gift, filling the store past its cap so it is never wasted. */
-function addPastCap(state: State, gives: Partial<Record<Resource, number>>): State {
-  const resources = { ...state.resources };
-  const produced = { ...state.produced };
-  for (const [res, n] of Object.entries(gives) as [Resource, number][]) {
-    resources[res] += n;
-    produced[res] += n;
-  }
-  return { ...state, resources, produced };
 }
 
 function gather(state: State, x: number, y: number): Result {

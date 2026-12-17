@@ -29,6 +29,23 @@ A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hou
   computer, the mouse wheel). The playtest found nothing hinted at it.
 - **The lighthouse is bigger:** a third wider and taller, so it stands above the houses
   as a landmark should. Its lamp's night light moved up with it.
+- **Depth review fixes** (Review 13). A designer agent played 4-hour games with greedy and
+  calm players and found the economy ran away:
+  - **The find bonus levels off at +100%.** It added 3% per find with no limit: 945 finds
+    made wood 5 times and supplies 20 times faster, and every other number drowned. Each
+    find now adds a little less, `1 − 0.97^n`. Rates in an existing world with many finds
+    drop; nothing stored is lost.
+  - **Finds wait while a store they fill is full.** This reverses the earlier "finds fill
+    the store past its cap". That rule let stores reach 4 times their cap, which made
+    storage, time away and winter meaningless. Gathering already worked this way.
+  - **Winter eating is three times, not half as much again**, and **preserving comes after
+    6 nights**, in the first autumn, not two minutes into the first winter. Measured on the
+    bot's towns left alone for 3 hours after an hour of play: at 1.5 the food store never
+    fell below two thirds; at 3 without a smokehouse one town ran out; at 3 with the
+    smokehouse learned in autumn and built, every town came through with 20% to 60% left.
+    Running out still only slows work, never below half.
+  - Not done yet: an effect for the age, building-beside-building boosts and far finds that
+    teach something, the review's other ideas.
 - **Buildings can rest.** Helpers went to buildings strictly in build order, so the only way
   to choose who works was to remove a building. Resting one frees its helpers for the next
   in line, and Back to work returns it to its place. A calm choice with no way to fail, for

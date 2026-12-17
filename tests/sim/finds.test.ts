@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FIND_CHANCE, FIND_MIN_DISTANCE, FINDS, RARE_FIND } from '../../src/balance';
 import { apply } from '../../src/sim/actions';
 import { canBuild } from '../../src/sim/buildings';
-import { findAt, findBonus, findGifts } from '../../src/sim/finds';
+import { findAt, findBonus, findGifts, lastingBonus } from '../../src/sim/finds';
 import { rates } from '../../src/sim/economy';
 import { fromSave, toSave } from '../../src/save/format';
 import { newWorld, type State } from '../../src/sim/state';
@@ -89,14 +89,20 @@ describe('searching', () => {
     });
   });
 
-  it('fills the store past its cap, so a find is never wasted', () => {
+  // Finds once filled stores past their cap, which made storage, time away and winter
+  // meaningless (Review 13). Now a find waits while a store it fills is full, as gathering does.
+  it('waits while a store it fills is full, and gives up to the cap', () => {
     const gifts = findGifts(first.find!, first.x, first.y);
     const res = Object.keys(gifts)[0] as keyof typeof gifts;
     const full = { ...world, resources: { ...world.resources, [res]: 150 } };
-    const result = apply(full, { type: 'search', x: first.x, y: first.y });
+    expect(apply(full, { type: 'search', x: first.x, y: first.y })).toEqual({
+      ok: false,
+      reason: `${res[0]!.toUpperCase()}${res.slice(1)} storage is full`,
+    });
+    const nearly = { ...world, resources: { ...world.resources, [res]: 149 } };
+    const result = apply(nearly, { type: 'search', x: first.x, y: first.y });
     if (!result.ok) throw new Error(result.reason);
-    expect(result.state.resources[res]).toBe(150 + gifts[res]!);
-    expect(result.state.produced[res]).toBe(full.produced[res] + gifts[res]!);
+    expect(result.state.resources[res]).toBe(150);
   });
 
   it('comes before building: a find blocks the tile until it is searched', () => {
@@ -109,7 +115,8 @@ describe('searching', () => {
 });
 
 describe('lasting finds (SPEC section 14a)', () => {
-  const world = place(opened(rich(3, 1000)), 'hut');
+  // Stores with room, so every search below can give.
+  const world = place(opened(rich(3, 100)), 'hut');
   const all = findsNear(world);
   const search = (s: State, f: { x: number; y: number }) => must(s, { type: 'search', ...f });
 
@@ -123,11 +130,20 @@ describe('lasting finds (SPEC section 14a)', () => {
     expect(findBonus(search(working, ruin))).toEqual({ stone: 0.03, supplies: 0.03 });
   });
 
-  it('add up, one step for each find searched, and touch nothing else', () => {
+  it('add up, each a little less than the last, and touch nothing else', () => {
     const ruins = all.filter((f) => f.find === 'ruins').slice(0, 2);
     const s = ruins.reduce(search, world);
-    expect(findBonus(s)).toEqual({ stone: 0.06, supplies: 0.06 });
+    expect(findBonus(s)).toEqual({ stone: 0.0591, supplies: 0.0591 });
     expect(findBonus(world)).toEqual({});
+  });
+
+  // Unbounded, 945 finds made wood 5 times and supplies 20 times faster (Review 13).
+  it('level off: never more than twice as fast, however many are searched', () => {
+    expect(lastingBonus(0)).toBe(0);
+    expect(lastingBonus(1)).toBe(0.03);
+    expect(lastingBonus(23)).toBeCloseTo(0.5, 1);
+    expect(lastingBonus(1000)).toBeLessThanOrEqual(1);
+    expect(lastingBonus(1000)).toBeGreaterThan(0.99);
   });
 
   it('are kept by the save, which already lists what was searched', () => {
@@ -162,7 +178,7 @@ describe('standing stones, the rare far find (SPEC section 14a)', () => {
   it('make every resource 3% faster, for good, once searched', () => {
     const [stones] = ring(1);
     const s = {
-      ...rich(1, 1000),
+      ...rich(1, 100),
       reveals: [[stones!.x, stones!.y, 1]] as [number, number, number][],
     };
     const searched = must(s, { type: 'search', x: stones!.x, y: stones!.y });
