@@ -125,8 +125,11 @@ const besideText = (e: { beside: BuildingId; radius: number }) =>
 export function placeReasons(state: State, b: Placed, land: Set<string>): string[] {
   const pct = (f: number) => `${num((f - 1) * 100)}% more`;
   const around = surroundings(state, b.type, b.x, b.y, land);
+  // Shared tiles count less (Review 16): said, so the player sees why and that spreading out helps.
+  const shared = surroundings({ ...state, buildings: [b] }, b.type, b.x, b.y, land) > around;
+  const terrain = `the ${BUILDINGS[b.type].needsNearby} ${shared ? 'it shares' : 'around it'}`;
   const out =
-    around > 1 ? [`${pct(around)} for the ${BUILDINGS[b.type].needsNearby} around it`] : [];
+    around > 1 || shared ? [`${around > 1 ? pct(around) : 'nothing more'} for ${terrain}`] : [];
   for (const e of placeBoosts(state, b, () => land))
     out.push(`${pct(e.factor)} ${'beside' in e ? besideText(e) : `near ${e.near}`}`);
   const site = siteBoost(state, b);

@@ -149,7 +149,9 @@ export function costOf(
 
 /**
  * How much faster a building at (x, y) works for the terrain around it: 1, plus a step for
- * each explored tile of the terrain it needs beyond the first (SPEC section 12).
+ * each explored tile of the terrain it needs beyond the first (SPEC section 12). A tile beside
+ * several buildings that need it is shared: it counts 1/n for each (Review 16). A building not
+ * yet standing at (x, y) counts as if it stood there, so the build card shows what it would get.
  */
 export function surroundings(
   state: State,
@@ -160,10 +162,32 @@ export function surroundings(
 ): number {
   const needs = BUILDINGS[type].needsNearby;
   if (!needs || needs === 'land') return 1;
-  const count = AROUND.filter(
-    ([dx, dy]) => land.has(key(x + dx, y + dy)) && terrain(state, x + dx, y + dy) === needs,
-  ).length;
+  const users = usersOf(state.buildings);
+  let count = 0;
+  for (const [dx, dy] of AROUND) {
+    const tx = x + dx;
+    const ty = y + dy;
+    if (!land.has(key(tx, ty)) || terrain(state, tx, ty) !== needs) continue;
+    // Others beside this tile that need the same terrain, and this building itself.
+    let n = 1;
+    for (const [ex, ey] of AROUND) {
+      const other = users.get(key(tx + ex, ty + ey));
+      if (other === needs && !(tx + ex === x && ty + ey === y)) n++;
+    }
+    count += 1 / n;
+  }
   return 1 + SURROUNDINGS.step * Math.min(SURROUNDINGS.extra, Math.max(0, count - 1));
+}
+
+/** Where each standing building is, with the terrain it needs; kept per buildings list. */
+const byPlace = new WeakMap<readonly Placed[], Map<string, Terrain | 'land' | undefined>>();
+function usersOf(buildings: readonly Placed[]): Map<string, Terrain | 'land' | undefined> {
+  let map = byPlace.get(buildings);
+  if (!map) {
+    map = new Map(buildings.map((b) => [key(b.x, b.y), BUILDINGS[b.type].needsNearby]));
+    byPlace.set(buildings, map);
+  }
+  return map;
 }
 
 /** A landmark raised to level n does its table effect n times (homes, output, storage). */

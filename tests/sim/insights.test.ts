@@ -7,7 +7,7 @@ import { findAt, findHere } from '../../src/sim/finds';
 import { boost, discover, exploreRadius, INSIGHTS, unlocked } from '../../src/sim/insights';
 import { newWorld, type State } from '../../src/sim/state';
 import { disc, revealed, terrain } from '../../src/sim/world';
-import { effectText, placeReasons } from '../../src/ui/text';
+import { effectText, num, placeReasons } from '../../src/ui/text';
 import { must, near, place, rich, spot } from './helpers';
 
 const DAY = 480;
@@ -267,10 +267,11 @@ describe('insights', () => {
     expect(placeReasons(s, { ...beside, x: dock.x + 6 }, land)).not.toContain(
       '50% more beside a fishing dock',
     );
-    // The water around it is named first, when there is more than one tile of it.
+    // The water around it is named first. Restated in Review 16: the dock beside it needs
+    // water too, so the tiles they both touch are shared and said to be.
     const around = surroundings(s, 'smokehouse', beside.x, beside.y, land);
     expect(reasons).toEqual([
-      ...(around > 1 ? [`${(around - 1) * 100}% more for the water around it`] : []),
+      `${around > 1 ? `${num((around - 1) * 100)}% more` : 'nothing more'} for the water it shares`,
       '50% more beside a fishing dock',
     ]);
   });

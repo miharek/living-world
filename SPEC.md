@@ -329,6 +329,16 @@ for example to grow a town into the woods or level a rock outcrop.
   tiles). A woodcutter in a clearing makes 8 wood a minute; one with forest on
   four sides makes 14. Buildings that need only land, or nothing, are not
   affected. Clearing a tile lowers what the buildings beside it make.
+- A tile is shared (Review 16): beside several buildings that need its
+  terrain, of any kind, it counts 1/n for each. Two woodcutters on the same
+  four forests count three each, so spreading producers out pays and packing
+  them together does not. Only the bonus is shared; no building ever makes less
+  than its base. The build card counts the new building as if it stood there.
+  A building's sheet says "12.5% more for the rock it shares", or "nothing more
+  for the forest it shares" when sharing leaves no bonus. Added because Review
+  16 found producers packed side by side all counted the same tiles; the
+  scripted player, which does not spread out, makes 6 to 10% less over 4
+  hours, with 7 to 9 buildings sharing.
 - Each build card says what the building would make a minute on that tile,
   before season and hunger: "12 wood a minute here". A building's sheet says
   its bonus apart from the season's.

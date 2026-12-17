@@ -148,6 +148,14 @@ A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hou
     to 50k, Chisels 51 to 56k. The review's four-fold gap came from a player that built
     only its age's buildings, where stone always has a use and surplus food does not;
     that remains, and is noted in the playtest log.
+  - **Terrain tiles are shared.** A tile beside n buildings that need its terrain
+    counts 1/n for each, so packed producers lose part of their surroundings bonus and
+    spread-out ones keep it. Only the bonus is shared, never the base output, so a
+    crowded town is slower, not broken. A tile split by kind (woodcutters among
+    woodcutters only) was simpler to explain but let a sawmill and woodcutter stack on
+    one forest. The bot, which places greedily and never spreads out, makes 6 to 10%
+    less over 4 hours and still meets every insight on time. Cost growth (1.15) is
+    left alone: sharing already makes the twentieth woodcutter worth less.
   - **"Needs room for 1600 food" now says which buildings hold more**, naming only
     discovered ones. With food stored apart, a desktop check of a raised long hall
     showed the reason alone did not say where room comes from.
