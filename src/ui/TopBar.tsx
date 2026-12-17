@@ -1,8 +1,9 @@
 import type { Signal } from '@preact/signals';
 import { hunger, warmth } from '../sim/economy';
 import { AGE_NAMES, type Age } from '../sim/lean';
-import type { State } from '../sim/state';
+import { RESOURCES, type State } from '../sim/state';
 import { clock, phaseAt, season } from '../sim/time';
+import { Icon } from './Cost';
 import { capital } from './text';
 
 /**
@@ -10,7 +11,12 @@ import { capital } from './text';
  * main screen is the day; stock is drawn in the world, and counted in the ledger (REWORK R2).
  * Tapping it opens the world panel.
  */
-export function TopBar(props: { name: string; state: Signal<State>; open: () => void }) {
+export function TopBar(props: {
+  name: string;
+  state: Signal<State>;
+  open: () => void;
+  ledger: () => void;
+}) {
   const s = props.state.value;
   const { day, hour } = clock(s);
   const fed = hunger(s);
@@ -29,6 +35,15 @@ export function TopBar(props: { name: string; state: Signal<State>; open: () => 
         </span>
         <span class="age">{capital(AGE_NAMES[s.age as Age])}</span>
         {Math.min(fed, warm) < 1 && <span class="hungry">Out of {out}: work is slower</span>}
+      </button>
+      {/* The way to the counts, with no count on it (screen rule 2). */}
+      <button class="card stores" onClick={props.ledger}>
+        <span class="stores-icons" aria-hidden="true">
+          {RESOURCES.map((res) => (
+            <Icon key={res} res={res} />
+          ))}
+        </span>
+        Stores
       </button>
     </header>
   );

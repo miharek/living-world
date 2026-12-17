@@ -66,6 +66,10 @@ export function Game(props: Props) {
           selected.value = null;
           panel.value = 'world';
         }}
+        ledger={() => {
+          selected.value = null;
+          panel.value = 'ledger';
+        }}
       />
       <Toasts toasts={toasts} />
       <Pops pops={pops} />

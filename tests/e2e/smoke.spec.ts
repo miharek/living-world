@@ -471,9 +471,8 @@ test('a reload keeps the world, and a later return reports the time away', async
     Math.min(cap, Math.floor(wood) + gained),
     -2,
   );
-  // The ledger says the same, the short way.
-  await page.locator('.title-card').click();
-  await page.getByRole('button', { name: 'Ledger' }).click();
+  // The ledger says the same; Stores opens it straight away.
+  await page.getByRole('button', { name: 'Stores' }).click();
   await expect(page.locator('.ledger tbody tr').first()).toContainText('1.1k');
 });
 
