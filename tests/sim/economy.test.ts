@@ -31,16 +31,27 @@ describe('storage', () => {
     const base = cutting(300);
     const store = caps(place(base, 'storehouse'));
     expect(store.food).toBe(150);
-    expect(store.wood - caps(base).wood).toBe(200);
+    expect(store.stone - caps(base).stone).toBe(200);
     const grain = caps(place(place(base, 'storehouse'), 'granary'));
     expect(grain.food).toBe(550);
     expect(grain.wood).toBe(store.wood);
   });
 
-  it('lets each producer keep 4 hours of its own output, but no food', () => {
+  // Restated in Review 15: producers keep 2 hours, not 4, so storage is the setting for time
+  // away. A storehouse adds 30 minutes of every producer's output, a tower 2 hours a level.
+  it('lets each producer keep 2 hours of its own output, but no food', () => {
     const base = place(rich(), 'hut');
-    expect(caps(place(base, 'woodcutter')).wood - caps(base).wood).toBe(8 * 240);
+    expect(caps(place(base, 'woodcutter')).wood - caps(base).wood).toBe(8 * 120);
     expect(caps(place(base, 'dock')).food).toBe(caps(base).food);
+  });
+
+  it('lets a storehouse keep 30 minutes more of what every producer makes', () => {
+    const base = place(place(place(rich(), 'hut'), 'woodcutter'), 'quarry');
+    const store = caps(place(base, 'storehouse'));
+    expect(store.wood - caps(base).wood).toBe(200 + 8 * 30);
+    expect(store.stone - caps(base).stone).toBe(200 + 5 * 30);
+    expect(store.supplies - caps(base).supplies).toBe(200);
+    expect(store.food).toBe(caps(base).food);
   });
 
   it('stops each resource at its own cap', () => {
@@ -77,7 +88,8 @@ describe('advance', () => {
     const store = state.buildings.at(-1)!;
     state = must(state, { type: 'remove', x: store.x, y: store.y });
     const cap = caps(state).wood;
-    expect(stored - cap).toBe(200);
+    // Its 200, plus 30 minutes of the woodcutter's 8 a minute (Review 15).
+    expect(stored - cap).toBe(200 + 8 * 30);
     const wood = state.resources.wood;
     expect(wood).toBeGreaterThan(cap);
     expect(advance(state, 600).resources.wood).toBe(wood);

@@ -91,6 +91,12 @@ A new agent played seed 5 from the intro to about 40 minutes, a winter and 3 hou
       reached 700+ tiles by minute 30, where a ruin gave 2,178 stone for a 364-supply
       exploration; finds made over 80% of its stone and it raised every landmark to level
       4 or 5 by minute 30. Past 40 the explore cost keeps rising, which bounds it.
+    - **Storage sets the time away.** Producers keep 2 hours of their own output, not 4,
+      and each storehouse adds 30 minutes of every producer's output (the tower 2 hours a
+      level) on top of its own amount. The review found 4 and 8 hours away gave exactly
+      the same, and a storehouse's flat 200 was 4% of a minute-30 wood cap. Measured on
+      the bot's minute-120 towns, stores emptied: wood fills in 2.2 to 3.1 hours, 3.8 to
+      5.3 with 6 more storehouses, 5.3 to 7.5 with 12. The 4-hour line above is replaced.
     - **"Needs room for 1600 food" now says which buildings hold more**, naming only
       discovered ones. With food stored apart, a desktop check of a raised long hall
       showed the reason alone did not say where room comes from.

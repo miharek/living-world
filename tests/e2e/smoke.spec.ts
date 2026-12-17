@@ -357,15 +357,20 @@ test('a reload keeps the world, and a later return reports the time away', async
   await page.goto('/');
   const report = page.getByRole('dialog', { name: 'While you were away' });
   await expect(report).toContainText('2 h went by, and 15 nights passed.');
-  // The woodcutter keeps 4 hours of its own output, so 2 hours away do not fill the store:
-  // the bar shows what was there plus what the report says was gained, under the cap.
+  // The woodcutter keeps 2 hours of its table output (Review 15), and the forest beside it may
+  // make it faster, so the store may fill: the bar shows what was there plus what the report
+  // says was gained, up to the cap.
   const gained = Number((await report.textContent())!.match(/\+(\d+) wood/)![1]);
   expect(gained).toBeGreaterThan(300);
   await report.getByRole('button', { name: 'Carry on' }).click();
   await expect(report).toHaveCount(0);
   const after = await page.locator('.resource-bar .amount').first().textContent();
-  expect(Number(after!.split('/')[0])).toBeCloseTo(Number(wood!.split('/')[0]) + gained, -1);
-  expect(after).toMatch(/\/2k$/);
+  const cap = 150 + 8 * 120;
+  expect(Number(after!.replace('k', 'e3').split('/')[0])).toBeCloseTo(
+    Math.min(cap, Number(wood!.split('/')[0]) + gained),
+    -2,
+  );
+  expect(after).toMatch(/\/1\.1k$/);
 });
 
 test('resting a building frees its helper for one that stands idle', async ({ page }) => {

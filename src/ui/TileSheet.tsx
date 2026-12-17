@@ -27,7 +27,7 @@ import { FIND_NAMES, findAt, findBonus, findGifts, findHere, siteBoost } from '.
 import { season, type Season } from '../sim/time';
 import { RESOURCES, type Resource, type State } from '../sim/state';
 import { key, revealed, terrain } from '../sim/world';
-import { amounts, capital, gains, listOf, num, placeReasons, roomHint } from './text';
+import { amounts, capital, duration, gains, listOf, num, placeReasons, roomHint } from './text';
 
 type Tile = { x: number; y: number };
 
@@ -252,7 +252,7 @@ function what(id: BuildingId): string | null {
   const does = def.homes
     ? `Home for ${def.homes}`
     : Object.keys(def.storage).length
-      ? `Holds ${holds(def.storage)}`
+      ? `Holds ${holds(def.storage)}${keeps(def.keeps)}`
       : 'A light at night';
   return def.unique ? `Landmark · ${does}` : does;
 }
@@ -373,7 +373,7 @@ function BuildingInfo(props: {
     if (working && work < 1 && !def.produces.food) status += '. Slower while food is out';
   } else if (def.homes) status = `Home for ${def.homes * props.level} helpers`;
   else if (Object.keys(def.storage).length)
-    status = `Holds ${holds(def.storage, props.level, ' more')}`;
+    status = `Holds ${holds(def.storage, props.level, ' more')}${keeps(def.keeps * props.level, ' more')}`;
   else status = 'A light at night';
   if (props.raise) status = `Level ${props.level} · ${status}`;
   return (
@@ -426,6 +426,11 @@ function holds(storage: Partial<Record<Resource, number>>, times = 1, more = '')
   return new Set(list.map(([, n]) => n)).size === 1
     ? `${list[0]![1]}${more} ${listOf(list.map(([res]) => res))}`
     : listOf(list.map(([res, n]) => `${n}${more} ${res}`));
+}
+
+/** The time of output a store keeps besides its own amount: ", and 30 minutes of what producers make". */
+function keeps(minutes: number, more = ''): string {
+  return minutes ? `, and ${duration(minutes * 60)}${more} of what producers make` : '';
 }
 
 /** What a far site is for, said on its tile: "A farm here makes twice as much." */

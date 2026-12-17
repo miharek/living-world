@@ -59,8 +59,9 @@ export const BASE_CAP = 150;
 /**
  * Each producer keeps this many minutes of its own output, at its table rate, so time away
  * pays for longer as the island grows. Food is left out: its stores are built on purpose.
+ * A building's `keeps` adds more minutes, so storage is how a player sets their time away.
  */
-export const PRODUCER_STORE_MINUTES = 240;
+export const PRODUCER_STORE_MINUTES = 120;
 
 /**
  * The numbers of each building (SPEC section 11): cost, helpers housed, workers needed,
@@ -74,7 +75,11 @@ export const BUILDING_NUMBERS = {
   dock: { cost: { wood: 15 }, workers: 1, produces: { food: 6 } },
   farm: { cost: { wood: 10, stone: 5 }, workers: 1, produces: { food: 5 } },
   camp: { cost: { wood: 20, food: 20 }, workers: 1, produces: { supplies: 3 } },
-  storehouse: { cost: { wood: 30, stone: 15 }, storage: { wood: 200, stone: 200, supplies: 200 } },
+  storehouse: {
+    cost: { wood: 30, stone: 15 },
+    storage: { wood: 200, stone: 200, supplies: 200 },
+    keeps: 30,
+  },
   'stilt-house': { cost: { wood: 30 }, homes: 3 },
   sawmill: { cost: { wood: 40, stone: 30 }, workers: 1, produces: { wood: 20 } },
   'stone-house': { cost: { stone: 50, wood: 20 }, homes: 4 },
@@ -93,7 +98,11 @@ export const BUILDING_NUMBERS = {
     produces: { supplies: 6 },
   },
   'long-hall': { cost: { wood: 600, stone: 300, food: 400 }, homes: 8 },
-  tower: { cost: { stone: 700, wood: 300 }, storage: { wood: 500, stone: 500, supplies: 500 } },
+  tower: {
+    cost: { stone: 700, wood: 300 },
+    storage: { wood: 500, stone: 500, supplies: 500 },
+    keeps: 120,
+  },
 };
 
 /** The numbers in each insight's condition and effect (SPEC section 15). */

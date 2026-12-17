@@ -59,8 +59,8 @@ Milestones M0 to M9:
   beside a fishing dock make 50% more; at 28 buildings, sawmills near a woodcutter make
   25% more.
 - Each resource has its own store. Food keeps apart, in granaries and smokehouses, so a
-  winter stockpile is built on purpose. Every producer keeps 4 hours of its own output, so
-  time away pays for longer as the island grows.
+  winter stockpile is built on purpose. Every producer keeps 2 hours of its own output, and
+  each storehouse adds 30 minutes more, so storage sets how long you can be away.
 - Landmarks can be raised level by level, each costing twice the last and doing its work once
   more, so a big island's surplus has somewhere to go.
 - Farther out, past 25 tiles, clear springs lie on the grass: once searched, a farm on one

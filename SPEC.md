@@ -209,10 +209,14 @@ Four resources: wood, stone, food, supplies.
   buildings hold (section 11). Food keeps apart: only granaries and smokehouses
   raise it, so a winter stockpile is built on purpose. Storehouses and the tower
   hold wood, stone and supplies.
-- Each producer also keeps 4 hours of its own output at its table rate (a
-  woodcutter adds 1,920 to the wood cap), except food. So time away pays for
-  longer as the island grows: stores emptied at minute 120 hold about twice as
-  much after 2 hours as after 1, and fill at about 4.
+- Each producer also keeps 2 hours of its own output at its table rate (a
+  woodcutter adds 960 to the wood cap), except food. Each storehouse adds 30
+  minutes more of every producer's output, and the tower 2 hours a level, on top
+  of their own amounts. So storage is how a player sets their time away: a town
+  at minute 120 with its stores emptied fills wood in about 2 to 3 hours, about
+  2 hours later with 6 more storehouses, and about 2 more with 12 (Review 15).
+  The sheet says it: "Holds 200 more wood, stone and supplies, and 30 min more
+  of what producers make".
 - Production stops at the cap. Nothing is lost when a storehouse is removed, but
   production stays stopped until the amount is under the cap.
 - Lifetime totals produced are tracked separately for insights.

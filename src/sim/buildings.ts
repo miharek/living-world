@@ -69,13 +69,23 @@ export interface BuildingDef extends Rules {
   produces: Partial<Record<Resource, number>>;
   /** Added to the cap of each resource named. Food keeps apart from the rest (Review 14). */
   storage: Partial<Record<Resource, number>>;
+  /** Minutes more of every producer's own output the stores keep. */
+  keeps: number;
 }
 
 /** The buildings table: rules from here, numbers from balance.ts (SPEC section 11). */
 export const BUILDINGS = Object.fromEntries(
   (Object.keys(RULES) as BuildingId[]).map((id) => [
     id,
-    { homes: 0, workers: 0, produces: {}, storage: {}, ...BUILDING_NUMBERS[id], ...RULES[id] },
+    {
+      homes: 0,
+      workers: 0,
+      produces: {},
+      storage: {},
+      keeps: 0,
+      ...BUILDING_NUMBERS[id],
+      ...RULES[id],
+    },
   ]),
 ) as Record<BuildingId, BuildingDef>;
 
@@ -157,12 +167,16 @@ export const level = (b: Placed) => b.level ?? 1;
 /** The most of each resource the stores hold: the base cap plus every building's storage. */
 export function caps(state: State): Record<Resource, number> {
   const cap = { wood: BASE_CAP, stone: BASE_CAP, food: BASE_CAP, supplies: BASE_CAP };
+  const minutes = state.buildings.reduce(
+    (m, b) => m + BUILDINGS[b.type].keeps * level(b),
+    PRODUCER_STORE_MINUTES,
+  );
   for (const b of state.buildings) {
     const def = BUILDINGS[b.type];
     for (const [res, n] of Object.entries(def.storage) as [Resource, number][])
       cap[res] += n * level(b);
     for (const [res, n] of Object.entries(def.produces) as [Resource, number][])
-      if (res !== 'food') cap[res] += n * level(b) * PRODUCER_STORE_MINUTES;
+      if (res !== 'food') cap[res] += n * level(b) * minutes;
   }
   return cap;
 }
